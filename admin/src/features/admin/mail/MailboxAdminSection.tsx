@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { Modal } from '@shared/components/dialogs/Modal';
 import { FilterBar } from '../../../components/admin/FilterBar';
+import { MoreActions } from '../../../components/admin/MoreActions';
 import { Notice } from '@shared/components/dialogs/Notice';
 import { SectionHeader } from '@shared/components/dialogs/SectionHeader';
 import { Button } from '@shared/components/ui/Button';
@@ -136,8 +137,13 @@ export function MailboxAdminSection() {
                 <div className={styles.actions}>
                   <Button variant="outline" size="compact" onClick={() => setOpen(open === box.id ? null : box.id)}>{open === box.id ? 'Hide mail' : 'View mail'}</Button>
                   <Button variant="outline" size="compact" onClick={() => { setAction({ kind: 'rename', box }); setValue(box.local_part); }}>Rename</Button>
-                  {box.kind === 'personal' ? <Button variant="outline" size="compact" onClick={() => { setAction({ kind: 'reassign', box }); setValue(''); }}>Reassign</Button> : null}
-                  <Button variant="danger-outline" size="compact" disabled={!box.can_delete} onClick={() => { setAction({ kind: 'delete', box }); setValue(''); }}>Delete</Button>
+                  <MoreActions
+                    size="compact"
+                    actions={[
+                      ...(box.kind === 'personal' ? [{ label: 'Reassign', onSelect: () => { setAction({ kind: 'reassign', box }); setValue(''); } }] : []),
+                      { label: 'Delete', danger: true, disabled: !box.can_delete, onSelect: () => { setAction({ kind: 'delete', box }); setValue(''); } },
+                    ]}
+                  />
                 </div>
                 {!box.can_delete && box.delete_blocked_reason ? <div className={styles.meta}>{box.delete_blocked_reason}</div> : null}
                 {open === box.id ? (

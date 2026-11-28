@@ -7,6 +7,7 @@ import { dialogs } from '@shared/lib/dialogs';
 import { cellText, headerFor } from '@shared/lib/tableText';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { Button } from '@shared/components/ui/Button';
+import { MoreActions, type MoreAction } from '../../../../components/admin/MoreActions';
 import type { DataColumn } from '../../../../components/admin/DataTable';
 import { hasScopes } from '../../auth/hasScopes';
 import { pickDevice, pickNurse, pickSupervisor } from '../pickers';
@@ -43,6 +44,54 @@ export function buildCareScreenColumns({
       .filter((k) => screen !== 'nurses' || (k !== 'user_id' && k !== 'supervisor_id'))
       .filter((v, i, a) => a.indexOf(v) === i)
       .slice(0, 5);
+    /**
+     * A nurse row keeps one visible action ("Details") and tucks the rest under "More".
+     * The profile page offers the same actions; the destructive one is always last and in the danger style.
+     */
+    const nurseActions = (r: Row): MoreAction[] => {
+      const userId = String(r.user_id ?? '');
+      const path = `/admin/care/nurses/${encodeURIComponent(userId)}`;
+      return [
+        ...(r.dual_account ? [] : [{ label: 'Resend invite', onSelect: () => act(`${path}/invite`) }]),
+        {
+          label: 'Revoke device',
+          onSelect: async () => {
+            const device = await pickDevice(userId);
+            if (device) await act(`${path}/revoke-device`, { device_id: device });
+          },
+        },
+        {
+          label: r.active ? 'Deactivate nurse access' : 'Activate nurse access',
+          onSelect: () => act(path, { active: !r.active }, 'patch'),
+        },
+        {
+          label: 'Change supervisor',
+          onSelect: async () => {
+            const supervisor = await pickSupervisor();
+            if (supervisor === null) return;
+            await act(`${path}/supervisor`, { supervisor_id: supervisor || null }, 'patch');
+          },
+        },
+        {
+          label: r.dual_account ? 'Remove nurse access' : 'Delete',
+          danger: true,
+          onSelect: async () => {
+            const confirmation = r.dual_account
+              ? 'Remove this person’s nurse access? Their existing staff account will remain. This cannot be undone.'
+              : 'Delete this nurse permanently? This cannot be undone.';
+            if (!(await dialogs.confirm(confirmation))) return;
+            try {
+              setNotice('');
+              await apiClient.delete(path);
+              setNotice(r.dual_account ? 'Nurse access removed. The staff account remains.' : 'Nurse deleted.');
+              await load();
+            } catch (e) {
+              setError(e instanceof Error ? e.message : 'Delete failed');
+            }
+          },
+        },
+      ];
+    };
     const base: DataColumn<Row>[] = screen === 'audit'
       ? (['at', 'severity', 'action', 'message', 'user_name', 'source', 'http_status', 'request_id'] as const).map((key) => ({
           key,
@@ -78,81 +127,7 @@ export function buildCareScreenColumns({
                   Details
                 </Button>
                 {Boolean(r.dual_account) && <small>Also an admin</small>}
-                {hasScopes(user, ['nurses:write']) && (
-                  <>
-                    {!r.dual_account && <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() =>
-                        act(`/admin/care/nurses/${encodeURIComponent(String(r.user_id ?? ''))}/invite`)
-                      }
-                    >
-                      Resend invite
-                    </Button>}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={async () => {
-                        const device = await pickDevice(String(r.user_id ?? ''));
-                        if (device)
-                          void act(
-                            `/admin/care/nurses/${encodeURIComponent(String(r.user_id ?? ''))}/revoke-device`,
-                            { device_id: device },
-                          );
-                      }}
-                    >
-                      Revoke device
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() =>
-                        void act(
-                          `/admin/care/nurses/${encodeURIComponent(String(r.user_id ?? ''))}`,
-                          { active: !r.active },
-                          'patch',
-                        )
-                      }
-                    >
-                      {r.active ? 'Deactivate nurse access' : 'Activate nurse access'}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={async () => {
-                        const supervisor = await pickSupervisor();
-                        if (supervisor === null) return;
-                        void act(
-                          `/admin/care/nurses/${encodeURIComponent(String(r.user_id ?? ''))}/supervisor`,
-                          { supervisor_id: supervisor || null },
-                          'patch',
-                        );
-                      }}
-                    >
-                      Supervisor
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={async () => {
-                        const confirmation = r.dual_account
-                          ? 'Remove this person’s nurse access? Their existing staff account will remain. This cannot be undone.'
-                          : 'Delete this nurse permanently? This cannot be undone.';
-                        if (!(await dialogs.confirm(confirmation))) return;
-                        try {
-                          setNotice('');
-                          await apiClient.delete(`/admin/care/nurses/${encodeURIComponent(String(r.user_id ?? ''))}`);
-                          setNotice(r.dual_account ? 'Nurse access removed. The staff account remains.' : 'Nurse deleted.');
-                          await load();
-                        } catch (e) {
-                          setError(e instanceof Error ? e.message : 'Delete failed');
-                        }
-                      }}
-                    >
-                      {r.dual_account ? 'Remove nurse access' : 'Delete'}
-                    </Button>
-                  </>
-                )}
+                {hasScopes(user, ['nurses:write']) && <MoreActions actions={nurseActions(r)} />}
               </>
             )}
             {screen === 'visits' && (

@@ -34,6 +34,7 @@ __pycache__/
 htmlcov/
 
 # Test output
+playwright-output.txt
 coverage/
 playwright-report/
 test-results/

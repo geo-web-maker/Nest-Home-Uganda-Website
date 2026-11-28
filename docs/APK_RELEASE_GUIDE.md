@@ -49,7 +49,7 @@ base64 -w0 nurse-release.jks    # macOS: base64 -i nurse-release.jks
 
 | Variable | Value |
 |---|---|
-| `VITE_API_URL` | backend origin the apps call, e.g. `https://YOUR-HOST/nest` (same value as `nurse/.env.production.example`) |
+| `VITE_API_URL` | backend origin the apps call, e.g. `https://YOUR-HOST/nest` (the Android and web-bundle builds need it; the Cloudflare web build leaves it empty and uses the Worker, see `nurse/.env.production.example`) |
 | `VITE_MAIL_STORAGE_URL` | origin only of your S3/R2 endpoint (needed for attachment uploads) |
 | `MIN_NATIVE_VERSION_CODE` | optional, defaults to `1`; raise it when a web bundle needs new native code |
 

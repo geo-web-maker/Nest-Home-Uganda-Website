@@ -1,0 +1,12 @@
+{
+  "max": 3,
+  "keys": [
+    "admin/src/features/admin/diagnostics/TestClientPanel.tsx::div::Next day|Previous day|Skip forward|Skip back|Back to today",
+    "admin/src/guide/guide.tsx::div::Skip this page / Skip|Stop tour|Back|Next / Next page / Done",
+    "frontend-thread/src/features/dev/DesignPage.tsx::div::Primary|Outline|WhatsApp|Main action",
+    "frontend/src/features/dev/DesignPage.tsx::div::Book a home visit|WhatsApp us|Outline|Header size",
+    "nurse/src/features/careforms/SignatureMethodPicker.tsx::div::Draw|Fingerprint / Face|staff / Account password / Passp|Thumbprint",
+    "nurse/src/guide/guide.tsx::div::Skip this page / Skip|Stop tour|Back|Next / Next page / Done",
+    "shared/mail-rich/react/MessageActionBar.tsx::div::ICON.back|labels.editDraft|ICON.reply|ICON.replyAll|ICON.forward|props.starred ? ICON.starOn : IC|ICON.restore|ICON.trash"
+  ]
+}

@@ -1,4 +1,4 @@
-import { apiRequest } from './client';
+import { apiRequest, isStaticHostAnswer } from './client';
 import { CLIENT_BUILD, isUpgradeRequired, resetUpgradeRequired } from '../clientBuild';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
@@ -46,5 +46,29 @@ describe('apiRequest and the client build', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(403, { error: { code: 'client_blocked', message: 'Paused.' } })));
     await expect(apiRequest('/mail/unread')).rejects.toMatchObject({ status: 403, code: 'client_blocked' });
     expect(isUpgradeRequired()).toBe(false);
+  });
+});
+
+describe('telling a missing API Worker apart from a real API answer', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('recognises the answers a static host gives when /api is not forwarded', () => {
+    expect(isStaticHostAnswer(405, 'text/plain', false)).toBe(true);
+    expect(isStaticHostAnswer(404, 'text/html', false)).toBe(true);
+    expect(isStaticHostAnswer(200, 'text/html; charset=utf-8', true)).toBe(true);
+  });
+
+  it('never mistakes a real API answer for it', () => {
+    expect(isStaticHostAnswer(200, 'application/json', true)).toBe(false);
+    expect(isStaticHostAnswer(204, null, true)).toBe(false);
+    expect(isStaticHostAnswer(404, 'application/json', true)).toBe(false);
+    expect(isStaticHostAnswer(405, 'application/json', true)).toBe(false);
+    expect(isStaticHostAnswer(503, 'application/json', true)).toBe(false);
+    expect(isStaticHostAnswer(500, 'text/plain', false)).toBe(false);
+  });
+
+  it('keeps the normal error for a plain-text 405 during local development', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('Method Not Allowed', { status: 405 })));
+    await expect(apiRequest('/auth/login', { method: 'POST', body: '{}' })).rejects.toMatchObject({ status: 405 });
   });
 });

@@ -21,6 +21,27 @@ Now the browser only talks to `bhcug.com`. A Worker (`frontend/worker/index.js`)
 - Removes the backend's mount prefix and Domain from `Set-Cookie`, so login and agreement session cookies work on bhcug.com.
 - Marks every API response `Cache-Control: no-store`.
 
+## Admin and nurse apps use the same Worker
+
+Each Cloudflare site has its own copy, so a site works even if another is redeployed:
+
+| App | Host | Worker | Config |
+| --- | --- | --- | --- |
+| Public site | `bhcug.com` | `frontend/worker/index.js` | `frontend/wrangler.jsonc` |
+| Public site (thread) | `bhcug.com` | `frontend-thread/worker/index.js` | `frontend-thread/wrangler.jsonc` |
+| Admin | `admin.bhcug.com` | `admin/worker/index.js` | `admin/wrangler.jsonc` |
+| Nurse | `nurse.bhcug.com` | `nurse/worker/index.js` | `nurse/wrangler.jsonc` |
+
+The code is identical in all four except the comments. `scripts/__tests__/api-proxy-workers.test.mjs` fails if one drifts, or if a `BACKEND_URL` differs. Change the proxy in one place, then copy it to the others.
+
+Nurse specifics:
+
+- **Web build:** leave `VITE_API_URL` empty (see `nurse/.env.production.example`). The nurse client already treats an empty value as same-origin.
+- **Android and web-bundle builds:** keep `VITE_API_URL` set to the backend. There is no Worker in front of an APK. Do not clear the GitHub variable.
+- **Service worker:** `nurse/vite.config.ts` denies `/api/`, `/assets/`, `/sw.js` and the manifest from the app-shell fallback, as admin's `sw.ts` does. Without it, opening an attachment or form PDF in a tab would show the app instead of the file.
+- **Domain:** `nurse.bhcug.com` must be attached to the nurse Worker as a custom domain (dashboard), as for the public site. `nurse/wrangler.jsonc` has no `routes` entry, so deploying it does not change how the domain is attached.
+- **Vercel:** a Vercel deployment cannot run the Worker. If nurse is served from Vercel, add a rewrite from `/api/(.*)` to the backend instead, or deploy to Cloudflare.
+
 ## Backend settings
 CORS is no longer needed for the website (same origin). Cookies can stay `Secure`; `SameSite=Lax` is enough.
 

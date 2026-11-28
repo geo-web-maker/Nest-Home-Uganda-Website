@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../../components/admin/PageHeader';
 import { FilterTabs } from '../../../components/admin/FilterTabs';
 import { FilterBar } from '../../../components/admin/FilterBar';
+import { MoreActions } from '../../../components/admin/MoreActions';
 import { Pagination } from '../../../components/admin/Pagination';
 import { Notice } from '@shared/components/dialogs/Notice';
 import { DataTable } from '../../../components/admin/DataTable';
@@ -613,28 +614,26 @@ export function BillingPage() {
                         {t('billing.emailReceipt')}
                       </Button>
                     ) : null}
-                    {canVoid && row.status === 'valid' ? (
-                      <Button
-                        variant="outline"
-                        size="compact"
-                        onClick={() => {
-                          setSelectedPayment(row);
-                          setVoidReason('');
-                          setShowVoidPayment(true);
-                        }}
-                      >
-                        {t('billing.voidReceipt')}
-                      </Button>
-                    ) : null}
-                    {canVoid ? (
-                      <Button
-                        variant="outline"
-                        size="compact"
-                        onClick={() => openDelete('receipt', row)}
-                      >
-                        {t('billing.deleteRecord')}
-                      </Button>
-                    ) : null}
+                    <MoreActions
+                      size="compact"
+                      actions={[
+                        ...(canVoid && row.status === 'valid'
+                          ? [
+                              {
+                                label: t('billing.voidReceipt'),
+                                onSelect: () => {
+                                  setSelectedPayment(row);
+                                  setVoidReason('');
+                                  setShowVoidPayment(true);
+                                },
+                              },
+                            ]
+                          : []),
+                        ...(canVoid
+                          ? [{ label: t('billing.deleteRecord'), danger: true, onSelect: () => openDelete('receipt', row) }]
+                          : []),
+                      ]}
+                    />
                   </div>
                 ),
               },

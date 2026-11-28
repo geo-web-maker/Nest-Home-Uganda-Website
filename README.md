@@ -4,6 +4,8 @@ Monorepo: `frontend/` (public React 18 + Vite + TypeScript), `frontend-thread/` 
 
 Start here: `docs/STATE.md` (what is done, what is next) and `docs/BUILDER_INSTRUCTIONS.md` (rules, pinned versions, scope model, SMS).
 
+AI code generators: read `AGENTS.md`, then `docs/REPO_MAP.md` (where everything is). UI button and navigation rules are in `docs/UI_RULES.md`.
+
 ## UI reference and browser tests
 
 Before changing public-site, nurse-app or admin UI, use `reference/nest-all-features-mockups.html` as the canonical design and navigation reference. `docs/UI_REFERENCE_GUIDE.md` maps the mockup to implemented routes, records intentional implementation gaps, and documents local UI tests. Earlier HTML previews are supplementary and must not override the canonical mockup.

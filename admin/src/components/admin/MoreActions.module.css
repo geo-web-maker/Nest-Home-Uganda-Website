@@ -1,0 +1,20 @@
+/* Sits in a ButtonGroup row beside the visible actions. Opens downward in the flow, never as a floating layer. */
+.more {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+}
+.panel {
+  display: grid;
+  gap: 8px;
+  min-width: min(100%, 12rem);
+}
+/* Every item the full width of the list so each is an easy target, and the labels line up. */
+.panel > * {
+  width: 100%;
+  justify-content: flex-start;
+}
+.more > button[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--leaf, #1f6b4a) 14%, transparent);
+}

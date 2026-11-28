@@ -28,6 +28,11 @@ const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const OSM_ATTRIBUTION = '&copy; OpenStreetMap contributors';
 const SATELLITE_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const SATELLITE_ATTRIBUTION = 'Imagery &copy; Esri, Maxar, Earthstar Geographics';
+// Esri has no imagery past this zoom in much of rural Uganda and serves a grey "not available" tile instead of an error.
+// Tiles are stretched beyond it (up to maxZoom), so the picture goes soft rather than blank.
+const SATELLITE_MAX_NATIVE_ZOOM = 18;
+// One slow tile is normal on mobile data; warn only when several fail in a row.
+const TILE_ERRORS_BEFORE_WARNING = 3;
 // Kampala. Used only to centre the empty map; nothing is saved from it.
 const DEFAULT_CENTER: [number, number] = [0.3476, 32.5825];
 
@@ -54,6 +59,7 @@ export function MapPicker({ tileUrl, lat, lng, radius, onChange, markers = NO_MA
   const [locating, setLocating] = useState(false);
   const [satellite, setSatellite] = useState(false);
   const [mapState, setMapState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [tilesFailed, setTilesFailed] = useState(false);
 
   const container = useRef<HTMLDivElement | null>(null);
   const leaflet = useRef<typeof Leaflet | null>(null);
@@ -122,13 +128,25 @@ export function MapPicker({ tileUrl, lat, lng, radius, onChange, markers = NO_MA
     if (mapState !== 'ready' || !L || !instance) return;
     base.current?.remove();
     const url = satellite ? SATELLITE_TILES : tileUrl?.trim() || OSM_TILES;
+    setTilesFailed(false);
+    let failures = 0;
     base.current = L.tileLayer(url, {
       maxZoom: 19,
+      ...(satellite ? { maxNativeZoom: SATELLITE_MAX_NATIVE_ZOOM } : {}),
       // The app sends Referrer-Policy: no-referrer; OpenStreetMap blocks tile requests with no Referer (HTTP 403).
       referrerPolicy: 'strict-origin-when-cross-origin',
       attribution: satellite ? SATELLITE_ATTRIBUTION : OSM_ATTRIBUTION,
     }).addTo(instance);
-    base.current.on('tileerror', () => setMessage('Map tiles could not load. You can still enter the coordinates below.'));
+    base.current.on('tileerror', () => {
+      failures += 1;
+      if (failures >= TILE_ERRORS_BEFORE_WARNING) setTilesFailed(true);
+    });
+    // Any tile arriving means the connection is back, so the warning goes away by itself.
+    base.current.on('tileload', () => {
+      if (failures === 0) return;
+      failures = 0;
+      setTilesFailed(false);
+    });
   }, [mapState, satellite, tileUrl]);
 
   // Pin and radius ring follow the values the parent holds.
@@ -251,7 +269,8 @@ export function MapPicker({ tileUrl, lat, lng, radius, onChange, markers = NO_MA
     );
   }
 
-  const status = message || (point && !readOnly ? 'Check that the pin sits on the right house before saving.' : '');
+  const tileWarning = readOnly ? 'Map tiles could not load.' : 'Map tiles could not load. You can still enter the coordinates below.';
+  const status = tilesFailed ? tileWarning : message || (point && !readOnly ? 'Check that the pin sits on the right house before saving.' : '');
 
   return (
     <section className={styles.wrap} aria-label="Map location picker">
@@ -264,7 +283,7 @@ export function MapPicker({ tileUrl, lat, lng, radius, onChange, markers = NO_MA
           value={addressQuery}
           onChange={(event) => setAddressQuery(event.target.value)}
           onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void searchAddress(); } }}
-          placeholder="For example, a trading centre, church or school"
+          placeholder="Trading centre, church, school"
         />
         <Button type="button" variant="outline" className={styles.searchButton} onClick={() => void searchAddress()} disabled={searching}>
           {searching ? 'Searching…' : 'Search'}

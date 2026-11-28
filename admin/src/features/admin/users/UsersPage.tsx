@@ -6,6 +6,7 @@ import type { Translate } from './userManagementShared';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { DataTable, type DataColumn } from '../../../components/admin/DataTable';
 import { PageHeader } from '../../../components/admin/PageHeader';
+import { MoreActions } from '../../../components/admin/MoreActions';
 import { Badge } from '@shared/components/ui/Badge';
 import { Button } from '@shared/components/ui/Button';
 import { apiClient } from '@shared/lib/api/client';
@@ -188,34 +189,33 @@ export function UsersPage() {
           >
             {t('users.editScopes')}
           </Button>
-          <Button
-            variant="outline"
-            disabled={!canWrite || reset.isPending}
-            onClick={() => {
-              setResetting(item);
-              setResetDelivery(['email']);
-              reset.reset();
-            }}
-          >
-            {t('users.resetPassword')}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={!canWrite || signOut.isPending}
-            onClick={() => signOut.mutate(item.id)}
-          >
-            {t('users.forceSignOut')}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={!canWrite || remove.isPending || item.id === current?.id}
-            onClick={async () => {
-              if (await dialogs.confirm(t('users.confirmDelete', { name: item.name || item.email }), { confirmLabel: 'Delete', danger: true }))
-                remove.mutate(item.id);
-            }}
-          >
-            {t('users.delete')}
-          </Button>
+          <MoreActions
+            actions={[
+              {
+                label: t('users.resetPassword'),
+                disabled: !canWrite || reset.isPending,
+                onSelect: () => {
+                  setResetting(item);
+                  setResetDelivery(['email']);
+                  reset.reset();
+                },
+              },
+              {
+                label: t('users.forceSignOut'),
+                disabled: !canWrite || signOut.isPending,
+                onSelect: () => signOut.mutate(item.id),
+              },
+              {
+                label: t('users.delete'),
+                danger: true,
+                disabled: !canWrite || remove.isPending || item.id === current?.id,
+                onSelect: async () => {
+                  if (await dialogs.confirm(t('users.confirmDelete', { name: item.name || item.email }), { confirmLabel: 'Delete', danger: true }))
+                    remove.mutate(item.id);
+                },
+              },
+            ]}
+          />
         </ButtonGroup>
       ),
     },

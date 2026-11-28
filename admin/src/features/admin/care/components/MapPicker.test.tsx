@@ -9,8 +9,9 @@ const fake = vi.hoisted(() => {
     ring: null as null | { latlng: [number, number]; radius: number },
     views: [] as Array<[[number, number], number]>,
     tiles: [] as string[],
+    tileOptions: [] as Array<Record<string, unknown>>,
+    tileHandlers: {} as Record<string, () => void>,
   };
-  const layer = () => ({ addTo: () => layer(), remove: vi.fn(), on: vi.fn(), bindTooltip() { return this; }, clearLayers: vi.fn() });
   const L = {
     map: () => ({
       on: (name: string, handler: (event: { latlng: { lat: number; lng: number } }) => void) => { state.handlers[name] = handler; },
@@ -20,7 +21,16 @@ const fake = vi.hoisted(() => {
       getBounds: () => ({ contains: () => true }),
     }),
     layerGroup: () => ({ addTo() { return this; }, clearLayers: vi.fn() }),
-    tileLayer: (url: string) => { state.tiles.push(url); return layer(); },
+    tileLayer: (url: string, options: Record<string, unknown>) => {
+      state.tiles.push(url);
+      state.tileOptions.push(options);
+      const tileLayer = {
+        addTo: () => tileLayer,
+        remove: vi.fn(),
+        on: (name: string, handler: () => void) => { state.tileHandlers[name] = handler; return tileLayer; },
+      };
+      return tileLayer;
+    },
     divIcon: () => ({}),
     marker: (position: [number, number], options: { draggable: boolean }) => {
       const pin = { latlng: position, draggable: options.draggable, dragend: undefined as undefined | (() => void) };
@@ -58,6 +68,8 @@ beforeEach(() => {
   fake.state.ring = null;
   fake.state.views = [];
   fake.state.tiles = [];
+  fake.state.tileOptions = [];
+  fake.state.tileHandlers = {};
 });
 
 afterEach(() => {
@@ -183,5 +195,37 @@ describe('MapPicker', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Show satellite' }));
     await waitFor(() => expect(fake.state.tiles.at(-1)).toContain('World_Imagery'));
+  });
+
+  it('stretches satellite tiles past the last zoom Esri covers instead of showing grey tiles', async () => {
+    render(<MapPicker lat="" lng="" radius="150" onChange={vi.fn()} />);
+    await waitFor(() => expect(fake.state.tileOptions.length).toBeGreaterThan(0));
+    expect(fake.state.tileOptions.at(-1)).not.toHaveProperty('maxNativeZoom');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show satellite' }));
+    await waitFor(() => expect(fake.state.tileOptions.at(-1)).toMatchObject({ maxNativeZoom: 18, maxZoom: 19 }));
+  });
+
+  it('warns about map tiles only after several fail, and clears the warning when one loads', async () => {
+    render(<MapPicker lat="" lng="" radius="150" onChange={vi.fn()} />);
+    await waitFor(() => expect(fake.state.tileHandlers.tileerror).toBeTypeOf('function'));
+
+    act(() => { fake.state.tileHandlers.tileerror?.(); fake.state.tileHandlers.tileerror?.(); });
+    expect(screen.getByRole('status')).not.toHaveTextContent('could not load');
+
+    act(() => fake.state.tileHandlers.tileerror?.());
+    expect(screen.getByRole('status')).toHaveTextContent('Map tiles could not load. You can still enter the coordinates below.');
+
+    act(() => fake.state.tileHandlers.tileload?.());
+    expect(screen.getByRole('status')).not.toHaveTextContent('could not load');
+  });
+
+  it('does not point at the coordinate fields when the map is view-only', async () => {
+    render(<MapPicker lat="0.31" lng="32.58" radius="150" onChange={vi.fn()} readOnly />);
+    await waitFor(() => expect(fake.state.tileHandlers.tileerror).toBeTypeOf('function'));
+
+    act(() => { for (let n = 0; n < 3; n += 1) fake.state.tileHandlers.tileerror?.(); });
+    expect(screen.getByRole('status')).toHaveTextContent('Map tiles could not load.');
+    expect(screen.getByRole('status')).not.toHaveTextContent('coordinates');
   });
 });

@@ -10,6 +10,12 @@ jobs:
       - name: Shared mail-rich mirrors are current
         working-directory: .
         run: node scripts/sync-mail-rich.mjs --check
+      - name: Repo map is current and every folder is described
+        run: node scripts/generate-repo-map.mjs --check
+      - name: No new groups of more than three buttons (docs/UI_RULES.md)
+        run: node scripts/audit-button-clusters.mjs --check docs/button-clusters.baseline.json
+      - name: Script tests
+        run: node --test scripts/__tests__/*.test.mjs
       - name: No .env or dependency folders tracked
         run: |
           if git ls-files | grep -E '(^|/)\.env$|node_modules|\.venv'; then echo "tracked file that must not be tracked"; exit 1; fi

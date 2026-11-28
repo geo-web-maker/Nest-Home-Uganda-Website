@@ -2,6 +2,7 @@ import { Button } from '@shared/components/ui/Button';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { Notice } from '@shared/components/dialogs/Notice';
 import { FilterBar } from '../../../components/admin/FilterBar';
+import { MoreActions } from '../../../components/admin/MoreActions';
 import { Field } from '@shared/components/ui/Field';
 import styles from './AgreementsPage.module.css';
 
@@ -217,8 +218,12 @@ export function MessageTemplatePanel({
             <ButtonGroup>
               <Button onClick={onSaveMessage} disabled={busy}>Save message</Button>
               <Button variant="outline" onClick={onPreviewMessage} disabled={busy}>Preview</Button>
-              <Button variant="outline" onClick={onTestSendMessage} disabled={busy}>Send test to me</Button>
-              <Button variant="outline" onClick={onResetMessage} disabled={busy}>Reset to default</Button>
+              <MoreActions
+                actions={[
+                  { label: 'Send test to me', onSelect: onTestSendMessage, disabled: busy },
+                  { label: 'Reset to default', onSelect: onResetMessage, disabled: busy },
+                ]}
+              />
             </ButtonGroup>
             {messagePreview && (
               <section className={styles.messagePreview}>

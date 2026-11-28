@@ -5,6 +5,8 @@ Superseded reports, audits and build logs live in [`archive/`](archive/). Everyt
 
 ## Start here
 
+- [REPO_MAP.md](REPO_MAP.md) (generated map of every folder; source is `repo-map.json`)
+- [UI_RULES.md](UI_RULES.md) (button and navigation rules)
 - [BRANDING_RULES.md](BRANDING_RULES.md)
 - [BUILDER_INSTRUCTIONS.md](BUILDER_INSTRUCTIONS.md)
 - [BUILD_LOG.md](BUILD_LOG.md)

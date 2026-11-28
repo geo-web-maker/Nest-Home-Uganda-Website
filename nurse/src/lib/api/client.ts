@@ -12,13 +12,25 @@ export function apiAssetUrl(path: string): string {
 }
 export type ApiError = { status: number; detail: string; code?: string; requestId?: string; endpoint?: string };
 
-/** A static host answers POST with 405. Fail with a clear message when the API origin was never set at build time. */
-function assertApiConfigured(): void {
-  if (apiBase || Capacitor.isNativePlatform()) return;
-  const host = typeof location !== 'undefined' ? location.hostname : '';
-  if (host && host !== 'localhost' && host !== '127.0.0.1') {
-    throw { status: 0, detail: 'This app was built without an API address (VITE_API_URL). Rebuild it with VITE_API_URL set to the backend.' } satisfies ApiError;
-  }
+const isLocalHostname = (host: string): boolean => host === '' || host === 'localhost' || host === '127.0.0.1';
+
+/**
+ * A web build without VITE_API_URL calls its own origin and relies on the Worker (worker/index.js, see
+ * docs/CLOUDFLARE_API_PROXY.md) to forward /api/* to the backend. When that Worker is missing, the static host
+ * answers instead: 405 or 404 for a request with a body, or the app page itself for a GET. Real API answers are always JSON.
+ */
+export function isStaticHostAnswer(status: number, contentType: string | null, bodyWasJson: boolean): boolean {
+  if (status >= 200 && status < 300) return (contentType ?? '').toLowerCase().includes('text/html');
+  return (status === 405 || status === 404) && !bodyWasJson;
+}
+
+function apiNotForwarded(method: string, path: string): ApiError {
+  return {
+    status: 0,
+    code: 'api_not_forwarded',
+    endpoint: `${method} /api/v1${path}`,
+    detail: 'The app reached its own website instead of the API. Requests to /api are not being forwarded to the backend. Deploy the Worker with BACKEND_URL set (docs/CLOUDFLARE_API_PROXY.md), or rebuild the app with VITE_API_URL set to the backend.',
+  };
 }
 
 /** Browser (PWA): exchange the HttpOnly refresh cookie for a new access token, using the stored CSRF twin. */
@@ -79,7 +91,8 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (token) headers.set(BUILD_HEADER, String(CLIENT_BUILD));
   if (Capacitor.isNativePlatform() && (path.startsWith('/auth/native/') || path === '/auth/handoff/redeem')) headers.set('X-Client','native');
-  assertApiConfigured();
+  // Only a web build without VITE_API_URL on a real host depends on the Worker. Local development and native builds do not.
+  const sameOriginOnRealHost = !apiBase && !Capacitor.isNativePlatform() && !isLocalHostname(typeof location !== 'undefined' ? location.hostname : '');
   let response: Response;
   try {
     response = await fetch(`${apiBase}/api/v1${path}`, { ...init, headers, credentials: apiBase ? 'include' : 'same-origin' });
@@ -102,14 +115,18 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     let detail = `The API returned HTTP ${response.status} for ${init.method ?? 'GET'} ${path}.`;
     let code: string | undefined;
     let requestId = response.headers.get('X-Request-ID') ?? undefined;
+    let bodyWasJson = false;
     try {
       const body = await response.json() as { error?: { code?: string; message?: string; request_id?: string }; detail?: string; message?: string };
       detail = body.error?.message ?? body.detail ?? body.message ?? detail;
       code = body.error?.code;
       requestId = body.error?.request_id ?? requestId;
+      bodyWasJson = true;
     } catch { /* proxy may return plain text or HTML */ }
+    if (sameOriginOnRealHost && isStaticHostAnswer(response.status, response.headers.get('content-type'), bodyWasJson)) throw apiNotForwarded(init.method ?? 'GET', path);
     throw { status: response.status, detail, code, requestId, endpoint: `${init.method ?? 'GET'} /api/v1${path}` } satisfies ApiError;
   }
+  if (sameOriginOnRealHost && isStaticHostAnswer(response.status, response.headers.get('content-type'), true)) throw apiNotForwarded(init.method ?? 'GET', path);
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }

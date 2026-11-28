@@ -179,7 +179,10 @@
 }
 .care-places-pick > h3,
 .care-places-stay > h3 { margin: 0; font-size: 1rem; }
-.care-places button {
+/* Direct children only. A descendant selector here also matched the buttons inside the map picker
+   (the satellite toggle and Search), stretching the toggle to 14rem so it covered the map. */
+.care-places-pick > button,
+.care-places-stay > button {
   justify-self: start;
   min-width: min(100%, 14rem);
 }

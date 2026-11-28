@@ -49,7 +49,13 @@ export default defineConfig(({ mode }) => {
       registerType: 'prompt',
       includeAssets: ['icons/apple-touch-icon-180.png', 'icons/icon.svg'],
       manifest,
-      workbox: { navigateFallback: '/index.html', globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      // The API is same-origin (/api/* is proxied by worker/index.js), so opening an attachment or a PDF in a tab is a
+      // navigation to /api/... and must reach the Worker, never be answered with the app shell.
+      workbox: {
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//, /^\/assets\//, /^\/sw\.js$/, /^\/manifest\.webmanifest$/],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+      },
     }),
   ],
   define: { __BUNDLE_VERSION__: JSON.stringify(appVersion) },

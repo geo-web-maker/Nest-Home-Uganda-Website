@@ -175,6 +175,7 @@ describe('BillingPage', () => {
         <BillingPage />
       </MemoryRouter>,
     );
+    fireEvent.click(await screen.findByRole('button', { name: 'More' }));
     fireEvent.click(await screen.findByText('billing.deleteRecord'));
     expect(screen.getByText('billing.deleteReceiptTitle')).toBeTruthy();
     const confirm = (await screen.findByText('billing.confirmDelete')).closest(
