@@ -1,3 +1,4 @@
+import { Button } from '../ui/Button';
 import { Link } from 'react-router-dom';
 import type { ServicePublic } from '../../types';
 import { cx } from '../../lib/cx';
@@ -39,9 +40,9 @@ export function ServiceCard({ service, photoUrl, ask, compact = false }: Service
         {service.summary && <span className={styles.summary}>{service.summary}</span>}
       </div>
       {ask && (
-        <a className={styles.ask} href={ask.href} target="_blank" rel="noopener noreferrer" aria-label={ask.label} onClick={ask.onClick}>
+        <Button className={styles.ask} variant="outline" size="control" href={ask.href} target="_blank" rel="noopener noreferrer" aria-label={ask.label} onClick={ask.onClick}>
           {ask.text}
-        </a>
+        </Button>
       )}
     </div>
   );

@@ -63,7 +63,8 @@ export function PageHero({ rule, title, lead, breadcrumb, variant, photo }: Page
       </div>
       {service && (
         <svg className={styles.tw} viewBox="0 0 1440 46" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 30C160 6 300 44 480 24S800 4 960 26 1260 40 1440 14" />
+          <path className="fill" d="M0 30C160 6 300 44 480 24S800 4 960 26 1260 40 1440 14V46H0Z" />
+          <path className="line" d="M0 30C160 6 300 44 480 24S800 4 960 26 1260 40 1440 14" />
         </svg>
       )}
     </section>

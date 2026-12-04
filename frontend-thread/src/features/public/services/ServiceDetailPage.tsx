@@ -16,7 +16,6 @@ import { trackClick } from '../booking/bookingApi';
 import { bookingCopyEn } from '../../../locales/en/booking';
 import { apiClient } from '../../../lib/api/client';
 import { normaliseUgPhone } from '../../../lib/phone';
-import { plainWhatsappUrl } from '../../../lib/whatsapp';
 import { useService, useServices } from '../../../lib/queries/services';
 import { useSiteSettings } from '../../../lib/queries/site';
 import type { ServicePublicDetail } from '../../../types';
@@ -81,20 +80,9 @@ export function ServiceDetailPage() {
             <Link to="/faq">{t('serviceDetail.allFaqs')}</Link>
           </Reveal>
         </div>
-        <aside className={styles.booking} aria-label={t('serviceDetail.bookingLabel')}>
-          <div className={styles.bookCard}>
-            <span className={styles.bookLabel}>{t('serviceDetail.bookingLabel')}</span>
-            <strong className={styles.bookTitle}>{t('serviceDetail.bookingTitle')}</strong>
-            <a className={styles.bookPhone} href={callHref}>{phone}</a>
-            <Button href="#book-this-care" fullWidth onClick={(event) => { event.preventDefault(); document.getElementById('book-this-care')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }}>{tc('actions.book')}</Button>
-            <Button href={plainWhatsappUrl(site.business.whatsapp)} variant="whatsapp" fullWidth target="_blank" rel="noopener noreferrer" onClick={() => trackClick('whatsapp', pathname, baseUrl)}>{tc('actions.whatsapp')}</Button>
-          </div>
-        </aside>
-      </div>
-      <section id="book-this-care" className={styles.formSection}>
-        <div className="container">
-          <p className={styles.bookLabel}>{t('serviceDetail.bookSectionRule')}</p>
+        <aside id="book-this-care" className={styles.booking} aria-label={t('serviceDetail.bookingLabel')}>
           <BookingForm
+            compact
             copy={{ ...bookingCopyEn, title: t('serviceDetail.bookingTitle') }}
             services={(services.data ?? []).map((item) => ({ id: item.id, name: item.name }))}
             preselectedServiceIds={[service.id]}
@@ -103,8 +91,8 @@ export function ServiceDetailPage() {
             submit={submitEnquiryViaClient}
             onContactClick={(channel) => trackClick(channel, pathname, baseUrl)}
           />
-        </div>
-      </section>
+        </aside>
+      </div>
       {service.related.length > 0 ? <section className={styles.related}><div className="container"><h2>{t('serviceDetail.relatedHeading')}</h2><ul className={styles.relatedGrid}>{service.related.map((related, index) => <Reveal as="li" index={index} key={related.id}><ServiceCard service={related} photoUrl={servicePhotoUrl(related)} compact /></Reveal>)}</ul></div></section> : null}
     </>
   );

@@ -1,3 +1,4 @@
+import { Button } from '../../../components/ui/Button';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { CtaBand } from '../../../components/site/CtaBand';
@@ -84,9 +85,9 @@ export function HowItWorksPage() {
           {pricing.isError ? (
             <div role="alert">
               <p>{t('howItWorks.error')}</p>
-              <button type="button" className={styles.retry} onClick={() => void pricing.refetch()}>
+              <Button variant="outline" size="control" onClick={() => void pricing.refetch()}>
                 {tc('actions.retry')}
-              </button>
+              </Button>
             </div>
           ) : pricing.data ? (
             <Reveal className={styles.cards}>

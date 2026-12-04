@@ -19,6 +19,8 @@ export type BookingFormProps = {
   copy: BookingCopy;
   /** Published services, in display order. */
   services: ReadonlyArray<{ id: string; name: string }>;
+  /** Short form for a service page: the service is preselected, so email, care list, start date and note are hidden. */
+  compact?: boolean;
   /** Pre-selected on a service page. */
   preselectedServiceIds?: string[];
   /** Suggestions for the area field (the Areas list). Free text stays allowed. */
@@ -39,6 +41,7 @@ type Phase = 'editing' | 'sending' | 'sent' | 'failed' | 'rate_limited';
 
 export function BookingForm({
   copy,
+  compact = false,
   services,
   preselectedServiceIds = [],
   areaSuggestions = [],
@@ -176,14 +179,14 @@ export function BookingForm({
         error={errors.phone?.message}
         {...bind('phone')}
       />
-      <Field
+      {!compact && <Field
         label={copy.email}
         type="email"
         inputMode="email"
         autoComplete="email"
         error={errors.email?.message}
         {...bind('email')}
-      />
+      />}
       <Field
         kind="select"
         label={copy.relationship}
@@ -203,13 +206,13 @@ export function BookingForm({
         ))}
       </Field>
 
-      <BookingServiceSelector
+      {!compact && <BookingServiceSelector
         control={control}
         errors={errors}
         services={services}
         copy={copy}
         firstChipRef={firstChipRef}
-      />
+      />}
 
       <Field
         label={copy.area}
@@ -226,15 +229,16 @@ export function BookingForm({
         ))}
       </datalist>
 
-      <Field kind="select" label={copy.preferredStart} {...bind('preferred_start')}>
+      {!compact && <Field kind="select" label={copy.preferredStart} {...bind('preferred_start')}>
         <option value="">{copy.preferredStartPlaceholder}</option>
         {START_OPTIONS.map((key) => (
           <option key={key} value={key}>
             {copy.preferredStartOptions[key]}
           </option>
         ))}
-      </Field>
+      </Field>}
 
+      {!compact && <>
       <p className={styles.medicalDetailsWarning} role="note">
         {copy.medicalDetailsWarning}
       </p>
@@ -249,6 +253,7 @@ export function BookingForm({
       <p id="note-hint" className={styles.hint}>
         {copy.noteHint} {copy.noteCount(noteLength, NOTE_MAX)}
       </p>
+      </>}
 
       <Checkbox
         className={styles.consent}
