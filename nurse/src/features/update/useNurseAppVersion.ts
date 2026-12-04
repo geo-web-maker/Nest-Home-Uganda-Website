@@ -30,16 +30,25 @@ export function useNurseAppVersion({ token, signedIn, setMessage }: UseNurseAppV
     void getInstalledVersion().then(setInstalledVersion).catch(() => setInstalledVersion(null));
   }, []);
 
-  const checkForUpdate = useCallback(async () => {
+  /**
+   * `silent` is for the automatic check after sign-in: it must never put a warning on screen, because a failure
+   * there is usually the session still being renewed or the server still waking, not a real problem.
+   * A person pressing "check again" gets a clear answer.
+   */
+  const checkForUpdate = useCallback(async (options: { silent?: boolean } = {}) => {
+    const silent = options.silent === true;
     try {
       const platform = Capacitor.getPlatform();
       const version = await apiRequest<{
-        latest: string;
+        latest: string | null;
         min_supported: string;
+        has_releases?: boolean;
         download_path?: string | null;
       }>(`/field/app/version?platform=${platform === 'ios' || platform === 'android' ? platform : 'web'}`);
       // Reject malformed responses before they can reach the version comparator or render path.
-      if (typeof version?.latest !== 'string' || typeof version?.min_supported !== 'string') {
+      // "No release published yet" is a valid answer (latest is null), not an outage.
+      const latestOk = typeof version?.latest === 'string' || (version?.latest === null && version?.has_releases === false);
+      if (!latestOk || typeof version?.min_supported !== 'string') {
         throw new Error('Invalid version response');
       }
       let apk_info: NurseVersionInfo['apk_info'] = null;
@@ -52,14 +61,17 @@ export function useNurseAppVersion({ token, signedIn, setMessage }: UseNurseAppV
         }
       }
       setVersionInfo({ ...version, apk_info });
-      setMessage(copy.messages.versionRefreshed);
-    } catch {
+      if (!silent) setMessage(copy.messages.versionRefreshed);
+    } catch (error) {
+      // A refused session is handled by the sign-in flow; saying "update service unavailable" there would be false.
+      const status = typeof error === 'object' && error !== null && 'status' in error ? Number((error as { status?: unknown }).status) : -1;
+      if (silent || status === 401 || status === 403) return;
       setMessage(copy.messages.updateUnavailable);
     }
   }, [setMessage]);
 
   useEffect(() => {
-    if (token) void checkForUpdate();
+    if (token) void checkForUpdate({ silent: true });
   }, [token, checkForUpdate]);
 
   useEffect(() => {
