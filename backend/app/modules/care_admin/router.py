@@ -36,6 +36,7 @@ from app.modules.visits.models import (
     Visit,
     VisitAnnotation,
     VisitEvent,
+    VisitTrackPoint,
     VisitNote,
     VisitPhoto,
     VisitSyncTombstone,
@@ -649,6 +650,7 @@ async def visit_detail(
     return {
         "visit": row,
         "events": await VisitEvent.find(VisitEvent.visit_id == visit_id).to_list(),
+        "track": await VisitTrackPoint.find(VisitTrackPoint.visit_id == visit_id).sort("device_time").to_list(),
         "notes": await VisitNote.find(VisitNote.visit_id == visit_id).to_list(),
         "flags": await VisitFlag.find(VisitFlag.visit_id == visit_id).to_list(),
         # Return metadata only. Permanent storage identifiers must stay server-side;

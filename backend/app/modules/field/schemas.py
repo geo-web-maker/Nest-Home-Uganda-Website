@@ -56,3 +56,19 @@ class FieldVisitResponse(BaseModel):
     photo_types: list[str] = Field(default_factory=list)
     photo_rules: dict[str, bool | str | None]
     safety_state: str
+
+
+class TrackPointIn(BaseModel):
+    id: str = Field(min_length=8, max_length=160)
+    client_op_id: str = Field(min_length=8, max_length=160)
+    device_time: datetime
+    elapsed_s: int = Field(default=0, ge=0, le=7 * 24 * 3600)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+    accuracy_m: float = Field(default=0, ge=0, le=100000)
+    state: Literal["good", "low_accuracy", "denied", "unavailable"] = "good"
+    background: bool = False
+
+
+class TrackBatchIn(BaseModel):
+    points: list[TrackPointIn] = Field(min_length=1, max_length=100)

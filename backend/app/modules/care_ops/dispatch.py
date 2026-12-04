@@ -76,7 +76,7 @@ async def _notify_sos(case: SOSCase) -> dict:
             "sos",
             "Staff safety alert",
             "A staff safety alert needs a response.",
-            {"case_id": case.id},
+            {"case_id": case.id, "deep_link": f"/care/sos/{case.id}"},
             critical=True,
         )
     return {"sms_sent": sms, "test": False}
@@ -102,7 +102,7 @@ async def _notify_alert(alert: CareAlert) -> None:
         "care_alert",
         "Care alert",
         "A care operations alert needs review.",
-        {"alert_id": alert.id},
+        {"alert_id": alert.id, "deep_link": "/care/alerts"},
         critical=alert.severity == "critical",
     )
     if alert.severity == "critical":

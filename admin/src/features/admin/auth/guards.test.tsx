@@ -6,6 +6,7 @@ import { createQueryClient } from '@shared/lib/queries/queryClient';
 import { scopesFor } from '../nav';
 import { RequireAuth, RequireScopes } from './guards';
 import { useAuth } from './useAuth';
+import { retryPolicy } from './appAccessCheck';
 
 vi.mock('./useAuth', () => ({ useAuth: vi.fn() }));
 vi.mock('@shared/lib/api/client', async (importOriginal) => {
@@ -22,7 +23,7 @@ function serveAppAccess(result: () => Promise<unknown>) {
     path === '/auth/app-access' ? result() : Promise.reject(new Error('offline'))) as never);
 }
 
-beforeEach(() => serveAppAccess(async () => appAccess(true)));
+beforeEach(() => { localStorage.clear(); retryPolicy.delays = []; serveAppAccess(async () => appAccess(true)); });
 
 function LoginProbe() {
   const state = useLocation().state as { from?: string } | null;
@@ -121,5 +122,24 @@ describe('route guards', () => {
     serveAppAccess(() => Promise.reject(new ApiError(404, 'not_found', 'Not found')));
     setup('/enquiries', { status: 'signedIn', scopes: ['enquiries:read'] });
     expect(await screen.findByText('enquiries')).toBeInTheDocument();
+  });
+
+  it('opens the shell from the account scopes when app access cannot be reached (server asleep)', async () => {
+    serveAppAccess(() => Promise.reject(new ApiError(503, 'unavailable', 'Starting up')));
+    setup('/enquiries', { status: 'signedIn', scopes: ['enquiries:read'] });
+    expect(await screen.findByText('enquiries')).toBeInTheDocument();
+  });
+
+  it('still shows no access when the server cannot be reached and the account has no admin screen', async () => {
+    serveAppAccess(() => Promise.reject(new ApiError(0, 'network_error', 'offline')));
+    setup('/', { status: 'signedIn', scopes: [] });
+    expect(await screen.findByRole('heading', { name: 'No access has been granted to this account' })).toBeInTheDocument();
+  });
+
+  it('keeps the shell closed when the server itself refuses (403)', async () => {
+    serveAppAccess(() => Promise.reject(new ApiError(403, 'forbidden', 'Not allowed')));
+    setup('/enquiries', { status: 'signedIn', scopes: ['enquiries:read'] });
+    expect(await screen.findByRole('heading', { name: 'No access has been granted to this account' })).toBeInTheDocument();
+    expect(screen.queryByText('enquiries')).toBeNull();
   });
 });

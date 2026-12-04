@@ -162,9 +162,17 @@ async def refresh(raw_token: str, user_agent: str | None, now: datetime | None =
     stored = await repo.refresh_token_by_hash(token_hash)
     if stored is None:
         raise Unauthorised()
-    if stored.revoked_at is not None or not await repo.revoke_if_active(token_hash, now):
-        await repo.revoke_all_for_user(stored.user_id, now)
-        raise Unauthorised()
+    cfg = get_settings()
+    rotated = stored.revoked_at is None and await repo.rotate_if_active(token_hash, now)
+    if not rotated:
+        # A token rotated a moment ago is usually a lost reply or a parallel request, not theft.
+        # Inside the grace window it gets a fresh session; anything older ends every session of the user.
+        graced = stored.expires_at > now and await repo.claim_grace_reuse(
+            token_hash, now, cfg.refresh_grace_seconds, cfg.refresh_grace_max_reuses
+        )
+        if not graced:
+            await repo.revoke_all_for_user(stored.user_id, now)
+            raise Unauthorised()
     if stored.expires_at <= now:
         raise Unauthorised()
     user = await repo.user_by_id(str(stored.user_id))

@@ -92,6 +92,7 @@ from app.modules.visits.models import (
     VisitNote,
     VisitPhoto,
     VisitSyncTombstone,
+    VisitTrackPoint,
 )
 
 API_PREFIX = "/api/v1"
@@ -147,6 +148,7 @@ CARE_DOCUMENT_MODELS: list[type[Document]] = [
     VisitPhoto,
     VisitAnnotation,
     VisitSyncTombstone,
+    VisitTrackPoint,
     VisitFlag,
     CareAlert,
     CareTimesheet,

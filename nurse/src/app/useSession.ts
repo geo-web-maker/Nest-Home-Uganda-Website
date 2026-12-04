@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { apiRequest } from '../lib/api/client';
+import { SESSION_EXPIRED_EVENT } from '../lib/api/sessionEvents';
 import { clearStoredWebCredential, saveWebCredential } from '../lib/api/webCredential';
 import { clearRefreshToken, saveRefreshToken } from '../platform/secureTokenStorage';
 import { copy } from '../copy';
@@ -47,5 +48,12 @@ export function useSession(callbacks: SessionCallbacks = {}) {
     setToken('');
     setOfflineTrusted(false);
   }, [callbacks]);
+  // The server refused the stored session for good: show the sign-in screen instead of failing quietly.
+  // Local data is kept, so queued offline work is still there after signing back in.
+  useEffect(() => {
+    const onExpired = () => setToken('');
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
   return { token, setToken, offlineTrusted, setOfflineTrusted, signIn, signOutLocal };
 }

@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { clearRefreshToken, readRefreshToken, saveRefreshToken } from '../../platform/secureTokenStorage';
 import { BUILD_HEADER, CLIENT_BUILD, markUpgradeRequired } from '../clientBuild';
+import { SESSION_EXPIRED_EVENT } from './sessionEvents';
 import { WEB_CSRF_KEY, clearStoredWebCredential, hasStoredWebCredential, saveWebCredential } from './webCredential';
 export { WEB_CSRF_KEY, hasStoredWebCredential };
 const apiBase = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
@@ -83,6 +84,54 @@ export async function restoreNativeSession(): Promise<string | null> {
   await saveRefreshToken(refreshed.refresh_token);
   return refreshed.access_token;
 }
+/** Paths that must never trigger a refresh-and-retry (they are part of signing in or refreshing). */
+const NO_REFRESH_PATHS = ['/auth/refresh', '/auth/native/', '/auth/login', '/auth/handoff/redeem', '/auth/set-password', '/auth/accept-invite'];
+export { SESSION_EXPIRED_EVENT };
+let refreshInFlight: Promise<string | null> | null = null;
+
+/**
+ * One session refresh at a time, for web and native. The server rotates the refresh token on every use, so
+ * several requests that all hit a 401 together (start-up fires version, app-access and profile at once) must
+ * share a single refresh instead of each spending the same token.
+ * Resolves the new access token, or null when the session is gone or could not be renewed right now.
+ */
+export function refreshAccessToken(): Promise<string | null> {
+  if (refreshInFlight) return refreshInFlight;
+  const hadToken = Boolean(sessionStorage.getItem('nurse_access_token'));
+  refreshInFlight = (async () => {
+    try {
+      const token = await restoreNativeSession();
+      if (!token && hadToken) {
+        // A refusal (not a network fault): drop the dead token so timers stop calling the API with it.
+        sessionStorage.removeItem('nurse_access_token');
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+      }
+      return token;
+    } catch {
+      return null; // offline or server unavailable: keep the session and let the caller report the failure
+    }
+  })().finally(() => { refreshInFlight = null; });
+  return refreshInFlight;
+}
+
+const RETRY_STATUS = new Set([502, 503, 504]);
+const RETRY_DELAYS_MS = [700, 1_800, 3_500];
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** A sleeping or restarting backend answers 502/503/504 or drops the connection. Only safe (GET) calls are repeated. */
+async function fetchWithRetry(url: string, init: RequestInit, safe: boolean): Promise<Response> {
+  for (let attempt = 0; ; attempt += 1) {
+    const last = !safe || attempt >= RETRY_DELAYS_MS.length;
+    try {
+      const response = await fetch(url, init);
+      if (last || !RETRY_STATUS.has(response.status)) return response;
+    } catch (error) {
+      if (last || (typeof navigator !== 'undefined' && navigator.onLine === false)) throw error;
+    }
+    await sleep(RETRY_DELAYS_MS[attempt]);
+  }
+}
+
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = sessionStorage.getItem('nurse_access_token');
   const headers = new Headers(init.headers);
@@ -95,19 +144,25 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   const sameOriginOnRealHost = !apiBase && !Capacitor.isNativePlatform() && !isLocalHostname(typeof location !== 'undefined' ? location.hostname : '');
   let response: Response;
   try {
-    response = await fetch(`${apiBase}/api/v1${path}`, { ...init, headers, credentials: apiBase ? 'include' : 'same-origin' });
+    response = await fetchWithRetry(`${apiBase}/api/v1${path}`, { ...init, headers, credentials: apiBase ? 'include' : 'same-origin' }, (init.method ?? 'GET').toUpperCase() === 'GET');
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : String(cause);
     throw { status: 0, code: 'network_error', endpoint: `${init.method ?? 'GET'} /api/v1${path}`, detail: `Could not reach the API endpoint. No HTTP response was received. Check the API URL, internet connection, DNS/TLS and CORS configuration. Browser detail: ${reason}.` } satisfies ApiError;
   }
-  if (response.status === 401 && Capacitor.isNativePlatform() && !path.startsWith('/auth/native/')) {
-    const refreshToken=await readRefreshToken();
-    if (refreshToken) {
+  if (response.status === 401 && !NO_REFRESH_PATHS.some((prefix) => path.startsWith(prefix))) {
+    // Web and native alike: renew once (shared with every other request that failed the same way), then retry once.
+    // If another request already renewed the session while this one was in flight, just use that token.
+    const current = sessionStorage.getItem('nurse_access_token');
+    const renewed = current && current !== token ? current : await refreshAccessToken();
+    if (renewed) {
+      headers.set('Authorization', `Bearer ${renewed}`);
+      headers.set(BUILD_HEADER, String(CLIENT_BUILD));
       try {
-        const refreshResponse=await fetch(`${apiBase}/api/v1/auth/native/refresh`,{method:'POST',headers:{'Content-Type':'application/json','X-Client':'native'},body:JSON.stringify({refresh_token:refreshToken})});
-        if (refreshResponse.ok) { const refreshed=await refreshResponse.json() as {access_token:string;refresh_token:string}; sessionStorage.setItem('nurse_access_token',refreshed.access_token); await saveRefreshToken(refreshed.refresh_token); headers.set('Authorization',`Bearer ${refreshed.access_token}`); response=await fetch(`${apiBase}/api/v1${path}`,{...init,headers}); }
-        else { await clearRefreshToken(); sessionStorage.removeItem('nurse_access_token'); }
-      } catch { /* The outbox remains local until the network returns. */ }
+        response = await fetchWithRetry(`${apiBase}/api/v1${path}`, { ...init, headers, credentials: apiBase ? 'include' : 'same-origin' }, (init.method ?? 'GET').toUpperCase() === 'GET');
+      } catch (cause) {
+        const reason = cause instanceof Error ? cause.message : String(cause);
+        throw { status: 0, code: 'network_error', endpoint: `${init.method ?? 'GET'} /api/v1${path}`, detail: `Could not reach the API endpoint after renewing the session. Browser detail: ${reason}.` } satisfies ApiError;
+      }
     }
   }
   if (response.status === 426) markUpgradeRequired(); // this app is older than the server allows

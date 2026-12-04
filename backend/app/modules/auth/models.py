@@ -39,6 +39,8 @@ class RefreshToken(TimestampedDocument):
     token_hash: str
     expires_at: datetime  # TTL index (migration)
     revoked_at: datetime | None = None
+    rotated_at: datetime | None = None  # set only when revoked by a normal rotation (not logout or force sign-out)
+    grace_uses: int = 0
     user_agent: str | None = None
 
     class Settings:

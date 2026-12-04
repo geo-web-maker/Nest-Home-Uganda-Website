@@ -230,7 +230,7 @@ export function useNurseOfflineSync(options: NurseOfflineSyncOptions) {
     void refreshLocal();
     if (navigator.onLine && token) void sync();
     const syncInterval = window.setInterval(() => {
-      if (navigator.onLine && token) void sync();
+      if (navigator.onLine && token && sessionStorage.getItem('nurse_access_token')) void sync();
     }, 5 * 60 * 1000);
     let appStateHandle: { remove: () => Promise<void> } | undefined;
     if (Capacitor.isNativePlatform()) {

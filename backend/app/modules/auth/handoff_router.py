@@ -2,7 +2,9 @@
 
 import base64
 import hashlib
+import logging
 import re
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
@@ -25,7 +27,29 @@ from app.modules.auth.schemas import NativeLoginResponse, TokenResponse
 from app.modules.nurses.models import NurseProfile
 from app.modules.nurses.service import ensure_nurse_profile
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["auth-app-switch"])
+_RELEASE_TTL_SECONDS = 45.0
+_release_cache: dict = {"at": 0.0, "value": None}
+
+
+def reset_app_access_cache() -> None:
+    _release_cache.update(at=0.0, value=None)
+
+
+async def _apk_availability() -> dict[str, bool]:
+    """Which apps have an active Android build. Informational only, so a short cache is safe."""
+    now = time.monotonic()
+    cached = _release_cache["value"]
+    if cached is not None and now - _release_cache["at"] < _RELEASE_TTL_SECONDS:
+        return cached
+    rows = await AppRelease.find(
+        {"platform": "android", "active": True, "apk_key": {"$nin": [None, ""]}}
+    ).to_list()
+    value = {app: any(row.app == app for row in rows) for app in ("admin", "nurse")}
+    _release_cache.update(at=now, value=value)
+    return value
+
 AppName = Literal["admin", "nurse"]
 _CODE_RE = re.compile(r"^[A-Za-z0-9_-]{20,100}$")
 _CHALLENGE_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
@@ -63,16 +87,19 @@ async def _app_access(user: User) -> dict:
     settings = get_settings()
     admin_allowed = admin_app_allowed(user.scopes, user.is_superadmin)
     nurse = await nurse_app_state(user)
-    releases = await AppRelease.find().to_list()
-    apk_by_app = {
-        app: any(row.app == app and row.platform == "android" and row.active and bool(row.apk_key) for row in releases)
-        for app in ("admin", "nurse")
-    }
+    degraded = False
+    try:
+        apk_by_app = await _apk_availability()
+    except Exception:  # noqa: BLE001 - download availability must never block signing in or switching apps
+        log.exception("app-access: release lookup failed; reporting apps as not downloadable")
+        apk_by_app = _release_cache["value"] or {"admin": False, "nurse": False}
+        degraded = True
     suggestions_allowed = True
     if user.is_test:
         from app.core import sandbox
         suggestions_allowed = await sandbox.master_enabled()
     return {
+        "degraded": degraded,
         "suggestions_allowed": suggestions_allowed,
         "admin": {
             "allowed": admin_allowed,

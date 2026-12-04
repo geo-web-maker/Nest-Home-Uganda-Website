@@ -1212,6 +1212,7 @@ async def send_draft(user_id: str, draft_id: str, mailbox_id: str):
                     sender=str(draft["from_address"] or ""),
                     subject=str(draft["subject"] or ""),
                     exclude_user_id=user_id,
+                    message_id=draft["message_id"],
                 )
             for recipient in unique_recipients:
                 await conn.execute(

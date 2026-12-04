@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     secret_key: str = ""
     access_token_minutes: int = 15
     refresh_token_days: int = 7
+    # A refresh token that was just rotated may be presented again for this many seconds (a lost reply,
+    # two tabs, or parallel 401 handlers) without ending every session. 0 turns the grace window off.
+    refresh_grace_seconds: int = Field(default=20, ge=0, le=120)
+    refresh_grace_max_reuses: int = Field(default=3, ge=1, le=10)
     cors_origins: str = ""
     frontend_url: str = ""
     # Admin application origin; falls back to frontend_url until ADMIN_URL is configured.

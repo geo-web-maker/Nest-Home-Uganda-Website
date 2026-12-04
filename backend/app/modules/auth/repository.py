@@ -1,6 +1,6 @@
 """Queries only. No business rules here."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from beanie import PydanticObjectId
 
@@ -33,6 +33,29 @@ async def revoke_if_active(token_hash: str, now: datetime) -> bool:
     """Atomically revoke one refresh token. False if it was already revoked or missing."""
     result = await RefreshToken.get_pymongo_collection().update_one(
         {"token_hash": token_hash, "revoked_at": None}, {"$set": {"revoked_at": now}}
+    )
+    return result.modified_count == 1
+
+
+async def rotate_if_active(token_hash: str, now: datetime) -> bool:
+    """Like revoke_if_active, but records that this was a rotation so a short grace window can apply."""
+    result = await RefreshToken.get_pymongo_collection().update_one(
+        {"token_hash": token_hash, "revoked_at": None}, {"$set": {"revoked_at": now, "rotated_at": now}}
+    )
+    return result.modified_count == 1
+
+
+async def claim_grace_reuse(token_hash: str, now: datetime, grace_seconds: int, max_reuses: int) -> bool:
+    """Allow a just-rotated token to be presented again, a limited number of times, inside the grace window."""
+    if grace_seconds <= 0:
+        return False
+    result = await RefreshToken.get_pymongo_collection().update_one(
+        {
+            "token_hash": token_hash,
+            "rotated_at": {"$gte": now - timedelta(seconds=grace_seconds)},
+            "grace_uses": {"$lt": max_reuses},
+        },
+        {"$inc": {"grace_uses": 1}},
     )
     return result.modified_count == 1
 

@@ -9,6 +9,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.core.config import get_settings
+from app.core.rate_limit import rate_limit
 from app.core.db import get_care_database, start_session
 from app.core.deps import Principal, get_principal, require_scopes
 from app.core.totp_guard import require_totp_session
@@ -23,7 +24,7 @@ from app.modules.auth.app_access import admin_app_allowed
 from app.modules.care_clients.models import CareClient
 from app.modules.care_ops.models import CareConsent, CareInboxNotification, CareTimesheet
 from app.modules.field.adhoc_rules import active_stay_for_date, is_adhoc_allowed
-from app.modules.field.schemas import ConsentIn, EventIn, HeartbeatIn, NoteIn
+from app.modules.field.schemas import ConsentIn, EventIn, HeartbeatIn, NoteIn, TrackBatchIn
 from app.modules.field.service import record_event, record_note, require_current_consent
 from app.modules.flags.models import VisitFlag
 from app.modules.geo.rules import verify
@@ -32,7 +33,7 @@ from app.modules.nurses.deps import get_active_nurse_profile
 from app.modules.places.models import CarePlace, PlaceStay
 from app.modules.settings.care_service import care_values
 from app.modules.settings.rules import resolve_sos_enabled
-from app.modules.visits.models import Visit, VisitEvent, VisitPhoto
+from app.modules.visits.models import Visit, VisitEvent, VisitPhoto, VisitTrackPoint
 
 router = APIRouter(prefix="/field", tags=["field"])
 
@@ -504,6 +505,48 @@ async def add_note(visit_id: str, payload: NoteIn, principal: Principal = CanUse
     if result.get("status") == "rejected":
         raise HTTPException(404, detail="Visit not found")
     return result
+
+
+TRACK_MAX_POINTS_PER_VISIT = 3000  # about 4 days of samples every 2 minutes
+TRACK_FUTURE_SKEW = timedelta(minutes=10)
+TRACK_BEFORE_VISIT = timedelta(hours=12)
+
+
+@router.post(
+    "/visits/{visit_id}/track",
+    status_code=201,
+    dependencies=[Depends(rate_limit("field_track", 120, 60))],
+)
+async def add_track_points(visit_id: str, payload: TrackBatchIn, principal: Principal = CanUse):
+    """Work-time location samples for the audit trail. Safe to resend: a point already stored is skipped."""
+    visit = await Visit.find_one(Visit.id == visit_id)
+    if visit is None or visit.nurse_id != principal.user_id:
+        raise HTTPException(404, detail="Visit not found")
+    if visit.status not in ("in_progress", "completed"):
+        raise HTTPException(409, detail="visit_not_started")
+    existing = await VisitTrackPoint.find(VisitTrackPoint.visit_id == visit_id).count()
+    if existing >= TRACK_MAX_POINTS_PER_VISIT:
+        raise HTTPException(429, detail="track_limit_reached")
+    now = datetime.now(UTC)
+    earliest = (visit.check_in_at or visit.scheduled_start) - TRACK_BEFORE_VISIT
+    if earliest.tzinfo is None:
+        earliest = earliest.replace(tzinfo=UTC)
+    stored = rejected = 0
+    for point in payload.points[: TRACK_MAX_POINTS_PER_VISIT - existing]:
+        when = point.device_time if point.device_time.tzinfo else point.device_time.replace(tzinfo=UTC)
+        # A device clock far off, or a point from outside this visit, is not work-time evidence.
+        if when > now + TRACK_FUTURE_SKEW or when < earliest:
+            rejected += 1
+            continue
+        if await VisitTrackPoint.find_one(VisitTrackPoint.client_op_id == point.client_op_id):
+            continue
+        await VisitTrackPoint(
+            id=point.id, client_op_id=point.client_op_id, visit_id=visit_id, nurse_id=principal.user_id,
+            device_time=when, elapsed_s=point.elapsed_s, lat=point.lat, lng=point.lng,
+            accuracy_m=point.accuracy_m, state=point.state, background=point.background,
+        ).insert()
+        stored += 1
+    return {"stored": stored, "rejected": rejected, "received": len(payload.points)}
 
 
 @router.get("/history")

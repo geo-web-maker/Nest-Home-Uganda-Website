@@ -68,6 +68,27 @@ class VisitEvent(Document):
 
 
 @hide_test_data("nurse_id")
+class VisitTrackPoint(Document):
+    """One location sample taken while a visit is running (work time). Append-only; kept for audit."""
+
+    id: str = Field(index=True, unique=True)
+    client_op_id: str = Field(index=True, unique=True)
+    visit_id: str = Field(index=True)
+    nurse_id: str = Field(index=True)
+    device_time: datetime
+    received_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    elapsed_s: int = 0
+    lat: float | None = None
+    lng: float | None = None
+    accuracy_m: float = 0
+    state: str = "good"  # good | low_accuracy | denied | unavailable
+    background: bool = False  # true when taken by the background service, not while the app was open
+
+    class Settings:
+        name = "visit_track_points"
+
+
+@hide_test_data("nurse_id")
 class VisitNote(Document):
     id: str = Field(index=True, unique=True)
     client_op_id: str = Field(index=True, unique=True)

@@ -6,8 +6,8 @@ import { hasScopes } from './hasScopes';
 import { NoAccessPage } from './NoAccessPage';
 import { LoadingScreen } from '../../../components/admin/LoadingScreen';
 import { useAuth } from './useAuth';
-import { ApiError, apiClient } from '@shared/lib/api/client';
-import type { AppAccess } from '../../../admin-native/appSwitch';
+import { apiClient } from '@shared/lib/api/client';
+import { loadAdminAccess, type AccessOutcome } from './appAccessCheck';
 
 type GuardProps = { children?: ReactNode };
 
@@ -26,32 +26,23 @@ export function RequireAuth({ children }: GuardProps) {
 
 function RequireAdminAppAccess({ children, userId }: GuardProps & { userId: string }) {
   const { user } = useAuth();
-  const [access, setAccess] = useState<AppAccess | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  // The server has no /auth/app-access route (older backend deploy). Fall back to the account's own scopes;
-  // every admin endpoint still enforces its scope server-side.
-  const [legacyBackend, setLegacyBackend] = useState(false);
+  const [outcome, setOutcome] = useState<AccessOutcome | null>(null);
 
   useEffect(() => {
     let live = true;
-    setLoading(true); setError(''); setAccess(null); setLegacyBackend(false);
-    apiClient.get<AppAccess>('/auth/app-access')
-      .then((result) => { if (live) setAccess(result); })
-      .catch((reason) => {
-        if (!live) return;
-        if (reason instanceof ApiError && reason.status === 404) { setLegacyBackend(true); return; }
-        setError(reason instanceof Error ? reason.message : 'Admin app access could not be verified.');
-      })
-      .finally(() => { if (live) setLoading(false); });
+    setOutcome(null);
+    loadAdminAccess(<T,>(path: string) => apiClient.get<T>(path), userId, () => !live)
+      .then((result) => { if (live) setOutcome(result); });
     return () => { live = false; };
   }, [userId]);
 
-  if (loading) return <LoadingScreen label="Checking application access…" />;
-  // Fail closed if the central capability check cannot be verified. The user can retry or sign out.
-  if (legacyBackend) return visibleNav(user).length > 0 ? <>{children ?? <Outlet />}</> : <NoAccessPage />;
-  if (error || !access?.admin.allowed) return <NoAccessPage access={access} accessError={error} />;
-  if (visibleNav(user).length === 0) return <NoAccessPage access={access} />;
+  if (!outcome) return <LoadingScreen label="Checking application access…" />;
+  // Only a refusal from the server closes the shell. If the check could not be reached, or the server predates the
+  // route, the account's own scopes decide; every admin endpoint still enforces its scope on the server.
+  if (outcome.kind === 'legacy' || outcome.kind === 'scopes') return visibleNav(user).length > 0 ? <>{children ?? <Outlet />}</> : <NoAccessPage />;
+  if (outcome.kind === 'error') return <NoAccessPage accessError={outcome.message} />;
+  if (!outcome.access.admin.allowed) return <NoAccessPage access={outcome.access} />;
+  if (visibleNav(user).length === 0) return <NoAccessPage access={outcome.access} />;
   return <>{children ?? <Outlet />}</>;
 }
 

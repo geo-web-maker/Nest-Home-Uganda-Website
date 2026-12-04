@@ -1,0 +1,29 @@
+name: Nest backend parity
+
+# The Nest backend lives in two repos (see backend/SYNC_REQUIRED.md). Fail the build when they drift.
+# Needs a repository secret HOSTING_REPO_TOKEN (read access to the Multi-Site-Hosting repo) if that repo is private.
+on:
+  push:
+    paths: ["backend/**"]
+  pull_request:
+    paths: ["backend/**"]
+  workflow_dispatch:
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: nest
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/Multi-Site-Hosting
+          token: ${{ secrets.HOSTING_REPO_TOKEN || github.token }}
+          path: hosting
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Parity check
+        working-directory: hosting
+        run: python scripts/check_nest_sync.py ../nest/backend/app projects/nest
