@@ -62,7 +62,7 @@ async def _guard(principal: Principal, token: str | None, response: Response) ->
 async def run_checks(response: Response, principal: CanDiagnose, mail_totp: str | None = Cookie(default=None)):
     """Passive checks: settings, key, devices and recent delivery results. Contacts nobody."""
     await _guard(principal, mail_totp, response)
-    checks = await diagnostics.run_passive_checks()
+    checks = await diagnostics.run_passive_checks(principal.user_id)
     return {"checks": [c.as_dict() for c in checks], "summary": diagnostics.summarize(checks)}
 
 
@@ -116,6 +116,13 @@ async def pipeline(response: Response, principal: CanDiagnose, mail_totp: str | 
     """Send a labelled notification to YOUR OWN devices through the real dispatcher."""
     await _guard(principal, mail_totp, response)
     return await diagnostics.run_pipeline_test(principal.user_id)
+
+
+@router.post("/browser-test")
+async def browser_test(response: Response, principal: CanDiagnose, mail_totp: str | None = Cookie(default=None)):
+    """Send a labelled test to YOUR OWN subscribed browsers (browser notifications, not the phone apps)."""
+    await _guard(principal, mail_totp, response)
+    return await diagnostics.send_browser_test(principal.user_id)
 
 
 @router.get("/scenarios")

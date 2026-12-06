@@ -1,4 +1,4 @@
-"""Web Push for new mail in the admin PWA. Never raises: a failed push must not affect delivery."""
+"""Browser Web Push for the admin PWA (all app notifications, not only mail). Never raises."""
 
 from __future__ import annotations
 
@@ -131,44 +131,65 @@ async def _notify(
         await _notify_devices(mailbox_ids, exclude_user_id, sender, subject, message_id)
     except Exception:
         log.warning("mail device push failed", exc_info=True)
-    if not bool(await get_value("mail.push_enabled")):
-        return
-    private_key = str(await get_value("mail.push_vapid_private") or "").strip()
-    if not private_key or not await public_key():
-        return
-    contact = str(await get_value("mail.push_subject") or "").strip() or "mailto:admin@example.com"
-    preview = bool(await get_value("mail.push_show_preview"))
-    pool = db.get_pool()
-    rows = await pool.fetch(
-        "SELECT DISTINCT s.id,s.user_id,s.endpoint,s.p256dh,s.auth,b.address_label,m.mailbox_id FROM web_push_subscription s "
-        "JOIN mailbox_member m ON m.user_id=s.user_id "
-        "JOIN (SELECT id, local_part AS address_label FROM mailbox) b ON b.id=m.mailbox_id "
-        "WHERE m.mailbox_id=ANY($1::uuid[]) AND s.failure_count < $2",
-        mailbox_ids, _MAX_FAILURES,
+
+
+async def browser_status(user_id: str) -> dict[str, Any]:
+    """Whether browser push is set up, and how many browsers this person has subscribed."""
+    enabled = bool(await get_value("mail.push_enabled"))
+    public = str(await get_value("mail.push_vapid_public") or "").strip()
+    private = str(await get_value("mail.push_vapid_private") or "").strip()
+    subject = str(await get_value("mail.push_subject") or "").strip()
+    count = await db.get_pool().fetchval(
+        "SELECT count(*) FROM web_push_subscription WHERE user_id=$1 AND failure_count < $2", user_id, _MAX_FAILURES
     )
-    links = await _message_links(mailbox_ids, message_id)
-    for row in rows:
-        if exclude_user_id and row["user_id"] == exclude_user_id:
-            continue
-        payload = json.dumps(
-            {
-                "title": f"New mail for {row['address_label']}" if not preview else (sender or "New mail"),
-                "body": "You have a new message." if not preview else (subject or "(no subject)")[:120],
-                "url": mail_deep_link(row["mailbox_id"], links.get(str(row["mailbox_id"]))),
-                "tag": "nest-mail",
-            }
+    return {
+        "enabled": enabled,
+        "has_public_key": bool(public),
+        "has_private_key": bool(private),
+        "has_contact": bool(subject),
+        "subscriptions": int(count or 0),
+    }
+
+
+async def send_browser_push(
+    user_ids: list[str], title: str, body: str, url: str = "/", tag: str = "nest-app"
+) -> list[dict[str, Any]]:
+    """Browser push to every subscribed browser of these people. One result per browser. Never raises."""
+    try:
+        if not user_ids or not bool(await get_value("mail.push_enabled")):
+            return []
+        private_key = str(await get_value("mail.push_vapid_private") or "").strip()
+        if not private_key or not await public_key():
+            return []
+        contact = str(await get_value("mail.push_subject") or "").strip() or "mailto:admin@example.com"
+        pool = db.get_pool()
+        rows = await pool.fetch(
+            "SELECT id,user_id,endpoint,p256dh,auth FROM web_push_subscription "
+            "WHERE user_id=ANY($1::text[]) AND failure_count < $2",
+            [str(u) for u in user_ids], _MAX_FAILURES,
         )
-        status = await asyncio.to_thread(_send_one, dict(row), payload, private_key, contact)
-        if status is None:
-            await pool.execute(
-                "UPDATE web_push_subscription SET last_success_at=now(),failure_count=0 WHERE id=$1", row["id"]
+        payload = json.dumps({"title": title[:120], "body": body[:300], "url": url, "tag": tag})
+        results: list[dict[str, Any]] = []
+        for row in rows:
+            status = await asyncio.to_thread(_send_one, dict(row), payload, private_key, contact)
+            if status is None:
+                await pool.execute(
+                    "UPDATE web_push_subscription SET last_success_at=now(),failure_count=0 WHERE id=$1", row["id"]
+                )
+            elif status in (404, 410):
+                await pool.execute("DELETE FROM web_push_subscription WHERE id=$1", row["id"])
+            else:
+                await pool.execute(
+                    "UPDATE web_push_subscription SET failure_count=failure_count+1 WHERE id=$1", row["id"]
+                )
+            results.append(
+                {"user_id": str(row["user_id"]), "device_id": "browser", "status": "sent" if status is None else "failed",
+                 "error": None if status is None else f"http_{status}"}
             )
-        elif status in (404, 410):
-            await pool.execute("DELETE FROM web_push_subscription WHERE id=$1", row["id"])
-        else:
-            await pool.execute(
-                "UPDATE web_push_subscription SET failure_count=failure_count+1 WHERE id=$1", row["id"]
-            )
+        return results
+    except Exception:
+        log.warning("browser push failed", exc_info=True)
+        return []
 
 
 def notify_new_mail(

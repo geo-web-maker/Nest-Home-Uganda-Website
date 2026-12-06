@@ -54,7 +54,7 @@ export async function loadAdminAccess(get: Get, userId: string, isCancelled: () 
       if (reason instanceof ApiError && reason.status === 404) return { kind: 'legacy' };
       if (!isTransient(reason)) break;
       if (attempt < retryPolicy.delays.length) {
-        await sleep(retryPolicy.delays[attempt]);
+        await sleep(retryPolicy.delays[attempt] ?? 0);
         if (isCancelled()) return { kind: 'scopes' };
       }
     }

@@ -122,6 +122,14 @@ async def dispatch(
             body=body[:300],
         )
         await notification.insert()
+        # Browsers the person has subscribed on get the same notification. Never raises.
+        from app.modules.mail.notify import send_browser_push
+
+        results.extend(
+            await send_browser_push(
+                [user_id], title, body, str((data or {}).get("deep_link") or "/"), tag=f"nest-{category[:40]}"
+            )
+        )
         devices = await Device.find(Device.user_id == user_id, Device.revoked_at == None).to_list()  # noqa: E711
         for device in devices:
             if not device.push_token:

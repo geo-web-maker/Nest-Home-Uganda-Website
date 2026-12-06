@@ -22,14 +22,14 @@ registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), {
 self.addEventListener('push', (event) => {
   let data: Record<string, unknown> = {};
   try { data = event.data ? event.data.json() as Record<string, unknown> : {}; } catch { data = {}; }
-  const title = typeof data.title === 'string' && data.title ? data.title : 'New mail';
+  const title = typeof data.title === 'string' && data.title ? data.title : 'Notification';
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     windows.forEach((client) => client.postMessage({ type: 'nest-mail-push' }));
     if (windows.some((client) => client.visibilityState === 'visible' && client.focused)) return;
     const rawUrl = typeof data.url === 'string' ? data.url : '/mail';
     await self.registration.showNotification(title, {
-      body: typeof data.body === 'string' ? data.body : 'You have a new message.',
+      body: typeof data.body === 'string' ? data.body : 'Open the app to see what changed.',
       tag: typeof data.tag === 'string' ? data.tag : 'nest-mail',
       renotify: true, // not yet in the DOM lib's NotificationOptions type
       icon: '/icons/icon-192.png',

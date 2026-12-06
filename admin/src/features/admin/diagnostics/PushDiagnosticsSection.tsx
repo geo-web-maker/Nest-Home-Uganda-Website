@@ -10,6 +10,8 @@ import { FilterTabs } from '../../../components/admin/FilterTabs';
 import { apiClient } from '@shared/lib/api/client';
 import { dialogs } from '@shared/lib/dialogs';
 import { CHECK_TONE } from '../mail/settings';
+import { BrowserNotifications } from '../mail/BrowserNotifications';
+import { useMailPush } from '../mail/useMailPush';
 import styles from './Diagnostics.module.css';
 
 type Status = 'pass' | 'warn' | 'fail' | 'skip';
@@ -41,7 +43,7 @@ const LABEL: Record<string, string> = {
   sender: 'Sender switched on', service_account: 'Firebase key', project: 'Firebase project', channels: 'Notification channels',
   devices_admin: 'Admin app phones', devices_nurse: 'Nurse app phones', devices_unlabelled: 'Phones not yet labelled', nurse_profile: 'Nurse profile', field_access: 'Nurse app permission',
   priority: 'Priority', ttl: 'Time to live', devices: 'Registered phones', deliveries: 'Recent deliveries', google_auth: 'Google accepts the key',
-  user: 'Person', test_account: 'Test account', mailbox: 'Mailbox membership', history: 'Delivery history', sender_excluded: 'Sender is not notified',
+  browser_push: 'Browser notifications', user: 'Person', test_account: 'Test account', mailbox: 'Mailbox membership', history: 'Delivery history', sender_excluded: 'Sender is not notified',
 };
 
 function CheckList({ rows }: { rows: Check[] }) {
@@ -59,6 +61,8 @@ function CheckList({ rows }: { rows: Check[] }) {
 
 /** Push notification diagnostics. Each action asks for the authenticator code in a pop-up; the server enforces it. */
 export function PushDiagnosticsSection() {
+  const browser = useMailPush(true);
+  const [browserTest, setBrowserTest] = useState<{ results: { status: string; error?: string | null }[]; note: string | null } | null>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [checks, setChecks] = useState<Check[] | null>(null);
@@ -92,6 +96,7 @@ export function PushDiagnosticsSection() {
     const { check } = await apiClient.post<{ check: Check }>(`${BASE}/google-auth`, {});
     setChecks((current) => [...(current ?? []).filter((row) => row.id !== 'google_auth'), check]);
   });
+  const runBrowserTest = () => act('browser-test', async () => setBrowserTest(await apiClient.post(`${BASE}/browser-test`, {})));
   const loadDevices = () => act('devices', async () => setDevices((await apiClient.get<{ devices: Device[] }>(`${BASE}/devices?app=${app}${person ? `&user=${encodeURIComponent(person)}` : ''}`)).devices));
   const loadDeliveries = (status = '') => act('deliveries', async () => setDeliveries((await apiClient.get<{ deliveries: Delivery[] }>(`${BASE}/deliveries${status ? `?status=${status}` : ''}`)).deliveries));
   const runExplain = () => act('explain', async () => {
@@ -276,7 +281,20 @@ export function PushDiagnosticsSection() {
       </div>
 
       <div className={styles.block}>
-        <h3>6. Recent deliveries</h3>
+        <h3>6. Browser notifications</h3>
+        <p className={styles.help}>Browser alerts cover every app notification (visits, timesheets, safety alerts, mail). Turn them on in this browser, then send a test to your own browsers. The checks in step 1 report the settings.</p>
+        <BrowserNotifications push={browser} />
+        <div className={styles.actions}><Button variant="outline" disabled={busy !== ''} onClick={() => void runBrowserTest()}>{busy === 'browser-test' ? 'Sending…' : 'Send browser test'}</Button></div>
+        {browserTest ? (
+          <Notice tone={browserTest.results.length && browserTest.results.every((r) => r.status === 'sent') ? 'success' : 'info'}>
+            <p>{browserTest.results.length} browser(s): {browserTest.results.map((r) => r.status + (r.error ? ` (${r.error})` : '')).join(', ') || 'none'}.</p>
+            {browserTest.note ? <p>{browserTest.note}</p> : null}
+          </Notice>
+        ) : null}
+      </div>
+
+      <div className={styles.block}>
+        <h3>7. Recent deliveries</h3>
         <div className={styles.actions}>
           <Button variant="outline" disabled={busy !== ''} onClick={() => void loadDeliveries()}>All</Button>
           <Button variant="outline" disabled={busy !== ''} onClick={() => void loadDeliveries('failed')}>Failed</Button>

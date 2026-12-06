@@ -163,8 +163,37 @@ async def check_deliveries(hours: int = 24) -> list[Check]:
     return [Check("deliveries", PASS, f"Last {hours}h: {text}.")]
 
 
-async def run_passive_checks() -> list[Check]:
-    return [*check_config(), *await check_devices(), *await check_deliveries()]
+async def check_browser(user_id: str | None = None) -> list[Check]:
+    """Browser notifications: settings and, for the caller, how many browsers are subscribed. Contacts nobody."""
+    from app.modules.mail.notify import browser_status
+
+    try:
+        info = await browser_status(user_id or "")
+    except Exception:
+        return [Check("browser_push", FAIL, "Could not read browser notification settings (mail database unavailable).")]
+    if not info["enabled"]:
+        return [Check("browser_push", FAIL, "Browser notifications are off. Turn on Browser notifications in Mail settings.")]
+    missing = [n for k, n in (("has_public_key", "public key"), ("has_private_key", "private key")) if not info[k]]
+    if missing:
+        return [Check("browser_push", FAIL, f"Browser notifications are on but the VAPID {' and '.join(missing)} is missing. Run scripts/gen_vapid_keys.py and paste the keys in Mail settings.")]
+    notes = [] if info["has_contact"] else [" No Push contact is set; a placeholder is used."]
+    count = info["subscriptions"]
+    status = PASS if count else WARN
+    detail = f"Keys are set. {count} browser(s) subscribed for you." + ("" if count else " Press 'Turn on notifications' in this browser.")
+    return [Check("browser_push", status, detail + "".join(notes))]
+
+
+async def send_browser_test(user_id: str) -> dict[str, Any]:
+    """Send a labelled test to the caller's own subscribed browsers."""
+    from app.modules.mail.notify import send_browser_push
+
+    results = await send_browser_push([user_id], "Browser push test", "If you can read this, browser notifications work.", "/", tag="nest-diagnostic")
+    note = None if results else "No browser is subscribed for you, or browser notifications are not fully set up. Check the browser line above."
+    return {"results": results, "note": note}
+
+
+async def run_passive_checks(user_id: str | None = None) -> list[Check]:
+    return [*check_config(), *await check_devices(), *await check_deliveries(), *await check_browser(user_id)]
 
 
 async def check_google_auth() -> Check:

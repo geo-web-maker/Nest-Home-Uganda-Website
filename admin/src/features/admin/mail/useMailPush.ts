@@ -48,6 +48,8 @@ export type MailPush = {
   blocked: boolean;
   busy: boolean;
   error: string;
+  /** Plain-English reason the control is unavailable, or an empty string. */
+  note: string;
   toggle: () => Promise<void>;
 };
 
@@ -57,21 +59,30 @@ export function useMailPush(enabled: boolean): MailPush {
   const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [note, setNote] = useState('');
 
   useEffect(() => {
-    if (!enabled || !canPush()) return;
+    if (!enabled) return;
+    if (!canPush()) {
+      setNote('This browser cannot show notifications. On iPhone, install the app to your Home Screen first.');
+      return;
+    }
     let alive = true;
     (async () => {
       try {
         const info = await apiClient.get<{ enabled: boolean; public_key: string | null }>('/mail/push/key');
-        if (!alive || !info.enabled || !info.public_key) return;
+        if (!alive) return;
+        if (!info.enabled || !info.public_key) {
+          setNote('Browser notifications are not set up yet. Turn on Browser notifications and add the VAPID keys in Mail settings.');
+          return;
+        }
         setServerKey(info.public_key);
         setBlocked(Notification.permission === 'denied');
         const registration = await navigator.serviceWorker.getRegistration('/');
         const existing = await registration?.pushManager.getSubscription();
         if (alive) setSubscribed(Boolean(existing) && Notification.permission === 'granted');
       } catch {
-        /* notifications are optional; stay hidden */
+        if (alive) setNote('Could not check browser notifications. Your account may not have access, or the server is unreachable.');
       }
     })();
     return () => { alive = false; };
@@ -110,5 +121,5 @@ export function useMailPush(enabled: boolean): MailPush {
     }
   }, [serverKey]);
 
-  return { available: Boolean(serverKey), subscribed, blocked, busy, error, toggle };
+  return { available: Boolean(serverKey), subscribed, blocked, busy, error, note: serverKey ? '' : note, toggle };
 }

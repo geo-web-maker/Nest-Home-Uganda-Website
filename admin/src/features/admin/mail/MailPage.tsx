@@ -14,6 +14,7 @@ import { Field } from '@shared/components/ui/Field';
 import { apiClient } from '@shared/lib/api/client';
 import { MailCompose } from './MailCompose';
 import { MAIL_CHANGED_EVENT } from './useMailUnread';
+import { BrowserNotifications } from './BrowserNotifications';
 import { useMailPush } from './useMailPush';
 import { buildSeed, type SeedKind } from './recipients';
 import { FOLDERS, type ComposeSeed, type Folder, type MailDetail, type MailItem, type Mailbox } from './types';
@@ -315,15 +316,10 @@ export function MailPage() {
             <Button variant="outline" loading={list.isFetching} onClick={() => void refreshAll()}>
               {t('mail.refresh')}
             </Button>
-            {push.available ? (
-              <Button variant="outline" disabled={push.busy || push.blocked} onClick={() => void push.toggle()}>
-                {push.subscribed ? 'Notifications on' : push.blocked ? 'Notifications blocked' : 'Turn on notifications'}
-              </Button>
-            ) : null}
           </ButtonGroup>
         }
       />
-      {push.error ? <Notice tone="error">{push.error}</Notice> : null}
+      <BrowserNotifications push={push} />
       {loadFailed ? <Notice tone="error">{t('mail.error')}</Notice> : null}
       {noMailbox ? <Notice tone="info">{t('mail.noMailbox')}</Notice> : null}
       {notice ? <Notice tone={notice.tone} floating onDismiss={() => setNotice(null)}>{notice.text}</Notice> : null}

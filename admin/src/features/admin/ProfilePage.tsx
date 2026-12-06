@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@shared/components/ui/Button';
 import { Checkbox } from '@shared/components/ui/Checkbox';
+import { BrowserNotifications } from './mail/BrowserNotifications';
+import { useMailPush } from './mail/useMailPush';
 import { Notice } from '@shared/components/dialogs/Notice';
 import { apiClient } from '@shared/lib/api/client';
 import { useAuth } from './auth/useAuth';
@@ -13,6 +15,7 @@ import { isNativeAppSwitchAvailable, isOtherAppInstalled, launchOtherApp } from 
 
 /** Shared account identity and app switching for staff with both app scopes. */
 export function ProfilePage() {
+  const push = useMailPush(true);
   const { user } = useAuth();
   const canSwitchToNurse = hasScopes(user, ['field:use']);
   const [nurseUrl, setNurseUrl] = useState('');
@@ -93,6 +96,11 @@ export function ProfilePage() {
       {loading ? <LoadingNote>Loading nurse app link…</LoadingNote> : nurseUrl ? <Button type="button" disabled={switchBusy} onClick={() => void openNurseApp()}>{switchBusy ? 'Opening…' : 'Open nurse app'}</Button> : <p>The nurse app URL is not configured for this deployment.</p>}
       {error && <p role="alert">{error}</p>}
     </article>}
+    <article className="care-form">
+      <h2>Browser notifications</h2>
+      <p>Get visit, timesheet, safety and mail alerts in this browser, even when the app is closed.</p>
+      <BrowserNotifications push={push} />
+    </article>
     <article className="care-form">
       <h2>Automatic sign-in between apps</h2>
       <Notice tone="warning"><strong>Disabled by default.</strong><p>When enabled and permitted by Superadmin, opening the other authorised Nest app through an automatic sign-in link may sign you in without asking for your password. Only enable this on devices you trust. This setting never grants access to an app or its data.</p></Notice>
