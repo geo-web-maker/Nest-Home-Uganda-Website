@@ -11,7 +11,11 @@ from app.core.rate_limit import client_ip
 from app.core.security import hash_ip
 from app.core.totp_guard import require_totp_session
 from app.modules.audit import service as audit
-from app.modules.auth.auto_sso import auto_sso_state, set_master_auto_sso_enabled
+from app.modules.auth.auto_sso import (
+    auto_sso_state,
+    master_auto_sso_enabled,
+    set_master_auto_sso_enabled,
+)
 from app.modules.auth.models import User
 from app.modules.auth.repository import user_by_id
 
@@ -109,8 +113,6 @@ async def update_master_auto_sso(
     request: Request,
     principal: Annotated[Principal, Depends(_superadmin)],
 ) -> dict[str, bool]:
-    from app.modules.auth.auto_sso import master_auto_sso_enabled
-
     before = await master_auto_sso_enabled()
     await set_master_auto_sso_enabled(body.enabled)
     await audit.record(
