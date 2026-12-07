@@ -171,6 +171,28 @@ export function FeedbackEditor({ form, canWrite }: Props) {
   const sitePath = form ? `/feedback/${form.slug}` : '';
   const siteBase = ((import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined) ?? '').replace(/\/+$/, '');
   const fullLink = form ? `${siteBase}${sitePath}` : '';
+  const [sampling, setSampling] = useState(false);
+  const [sampleError, setSampleError] = useState(false);
+  const downloadSample = async () => {
+    if (!form) return;
+    setSampling(true);
+    setSampleError(false);
+    try {
+      const blob = await apiClient.getBlob(`/admin/feedback/${form.id}/sample.pdf`);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `feedback-${form.slug}-sample.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setSampleError(true);
+    } finally {
+      setSampling(false);
+    }
+  };
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(fullLink);
@@ -214,7 +236,12 @@ export function FeedbackEditor({ form, canWrite }: Props) {
                 {t('feedback.editor.openLink')}
               </Button>
             )}
+            <Button type="button" variant="outline" disabled={sampling} onClick={() => void downloadSample()}>
+              {sampling ? t('feedback.editor.sampling') : t('feedback.editor.sample')}
+            </Button>
           </div>
+          <p className={styles.muted}>{t('feedback.editor.sampleHelp')}</p>
+          {sampleError && <p className={styles.bad} role="alert">{t('feedback.editor.sampleError')}</p>}
         </section>
       )}
 

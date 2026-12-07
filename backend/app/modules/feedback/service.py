@@ -1,5 +1,6 @@
 """Business rules for feedback forms. Audit calls live here, not in the router."""
 
+import asyncio
 import secrets
 from datetime import UTC, datetime
 
@@ -10,6 +11,7 @@ from app.core.errors import NotFound, ValidationFailed
 from app.core.pagination import Page, PageParams
 from app.modules.audit import service as audit
 from app.modules.care_clients.models import CareClient
+from app.modules.feedback import render
 from app.modules.feedback import repository as repo
 from app.modules.feedback import rules
 from app.modules.feedback.models import FeedbackForm, FeedbackInvite, FeedbackResponse, Question
@@ -216,6 +218,12 @@ async def export_csv(principal: Principal, form_id: str, ip_hash: str | None) ->
         principal, "feedback.export", ITEM_TYPE, str(doc.id), doc.title, ip_hash=ip_hash
     )
     return doc.slug, rules.to_csv(doc.questions, responses, named=not doc.anonymous)
+
+
+async def sample_pdf(form_id: str) -> tuple[str, bytes]:
+    """A blank printable copy of the form. Works for drafts; it reads no responses, so nothing is audited."""
+    doc = await _get(form_id)
+    return doc.slug, await asyncio.to_thread(render.sample_pdf, doc)
 
 
 def _invite_out(doc: FeedbackInvite) -> InviteOut:

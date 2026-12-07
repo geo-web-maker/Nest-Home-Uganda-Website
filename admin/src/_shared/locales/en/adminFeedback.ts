@@ -81,6 +81,10 @@ export const adminFeedbackEn = {
     copy: 'Copy link',
     copied: 'Copied',
     openLink: 'Open the form',
+    sample: 'Download sample PDF',
+    sampling: 'Preparing PDF…',
+    sampleHelp: 'A blank copy to share so people can see the questions. It shows the last saved version.',
+    sampleError: 'The sample PDF could not be made. Try again.',
     needQuestion: 'Add at least one question before you open the form.',
   },
   invites: {

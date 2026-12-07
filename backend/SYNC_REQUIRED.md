@@ -59,3 +59,9 @@ Rules
 
 
 2026-12-07 (backend parity confirmation): `backend/app` and the mounted `projects/nest` application code were checked with `scripts/check_nest_sync.py`; result: `In sync.` The 21 numbered Python migrations also match after the expected import-prefix rewrite. Current mail SQL payloads match; the hosting copy retains legacy migration filenames and historical duplicates for compatibility. The documented `pywebpush` pin difference (Nest 2.3.0, hosting 2.5.0) remains intentional. No tests, builds or lint commands were run. See `BACKEND_SYNC_REPORT.md`.
+
+2026-12-07 (feedback, both copies): `modules/feedback` (models, schemas, rules, repository, service, templates, router with `/public/feedback` and `/admin/feedback`), `feedback:read`/`feedback:write` scopes, `FeedbackForm`/`FeedbackInvite`/`FeedbackResponse` registered and both routers mounted in `registry.py`, migration 0022 (feedback indexes) and `test_feedback_rules.py`. The hosting copy had none of it, so the admin feedback pages got 404 from `/api/v1/admin/feedback`. Parity check passes ("In sync."). Redeploy the multi-host so migration 0022 runs; no tests were run.
+
+2026-12-08 (feedback sample PDF, both copies): `modules/feedback/render.py` (blank printable form via WeasyPrint, all question types, escaped text), `service.sample_pdf`, `GET /admin/feedback/{form_id}/sample.pdf` (feedback:read, works on drafts, nothing audited) and `test_feedback_render.py`. Admin: Download sample PDF button in the feedback editor. Parity check passes ("In sync."). Run `bash scripts/gen-types.sh` in the Nest repo for the new route.
+
+2026-12-08 (feedback sample PDF watermark, both copies): draft forms are stamped DRAFT and closed forms CLOSED on every page of the sample PDF; open forms have no stamp. `modules/feedback/render.py` and `test_feedback_render.py` updated. Parity check passes ("In sync.").

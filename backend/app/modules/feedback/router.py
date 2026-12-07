@@ -118,6 +118,16 @@ async def admin_export(form_id: str, principal: CanRead, request: Request) -> Re
     )
 
 
+@admin_router.get("/{form_id}/sample.pdf")
+async def admin_sample_pdf(form_id: str, _: CanRead) -> Response:
+    slug, body = await service.sample_pdf(form_id)
+    return Response(
+        content=body,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="feedback-{slug}-sample.pdf"'},
+    )
+
+
 @admin_router.get("/{form_id}/invites", response_model=list[InviteOut])
 async def admin_invites(form_id: str, _: CanRead) -> list[InviteOut]:
     return await service.list_invites(form_id)
