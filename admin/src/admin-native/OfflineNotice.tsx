@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useConnectionStatus } from './connectionStatus';
+import styles from './OfflineNotice.module.css';
 
 const SHOW_MS = 6_000;
 
@@ -18,10 +19,7 @@ export function OfflineNotice() {
   }, [signature]);
   if (level === 'ok') return null;
   return (
-    <div role="status" aria-hidden={!visible} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 1000, padding: '0.5rem 1rem',
-      paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))', background: level === 'offline' ? '#4a1d1d' : '#3a2f12', color: '#fff',
-      fontSize: '0.85rem', textAlign: 'center', transition: 'transform .3s ease, opacity .3s ease',
-      transform: visible ? 'translateY(0)' : 'translateY(100%)', opacity: visible ? 1 : 0, pointerEvents: visible ? 'auto' : 'none' }}>
+    <div role="status" aria-hidden={!visible} className={styles.notice} data-level={level} data-visible={visible}>
       {message}
     </div>
   );

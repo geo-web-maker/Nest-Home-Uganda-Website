@@ -11,5 +11,5 @@ const PHOTOS: Record<number, string> = {
 };
 
 export function servicePhotoUrl(service: ServicePublic): string | null {
-  return PHOTOS[service.number] ?? null;
+  return service.hero_image_url || PHOTOS[service.number] || null;
 }

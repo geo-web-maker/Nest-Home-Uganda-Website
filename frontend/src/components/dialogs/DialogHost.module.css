@@ -3,3 +3,14 @@
 .secret::-ms-clear {
   display: none;
 }
+
+
+.field, .selectField {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.75rem;
+  font: inherit;
+}
+.selectField { margin-bottom: 1rem; }
+.hint { margin: -0.25rem 0 0.75rem; font-size: 0.875rem; opacity: 0.75; }

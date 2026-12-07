@@ -73,4 +73,5 @@ class TeamMemberPublic(BaseModel):
     name: str
     role: str
     qualification: str
+    bio: str
     photo_media_id: str | None

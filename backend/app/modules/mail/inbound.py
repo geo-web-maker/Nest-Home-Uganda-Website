@@ -8,7 +8,6 @@ import json
 import logging
 import time
 import uuid
-from email.utils import getaddresses
 from typing import Any
 
 from app.core.storage import Bucket, get_storage

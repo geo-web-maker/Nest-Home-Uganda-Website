@@ -62,6 +62,7 @@ def _card(doc: Service, lang: str) -> ServicePublicCard:
         number=doc.number,
         icon_key=doc.icon_key,
         photo_media_id=str(doc.photo_media_id) if doc.photo_media_id else None,
+        hero_image_url=doc.hero_image_url,
     )
 
 
@@ -143,6 +144,8 @@ async def update(
         changes["related"] = [PydanticObjectId(r) for r in changes["related"]]
     if "photo_media_id" in changes and changes["photo_media_id"]:
         changes["photo_media_id"] = PydanticObjectId(changes["photo_media_id"])
+    if "hero_image_url" in changes and changes["hero_image_url"] is None:
+        changes["hero_image_url"] = ""
     # An explicit null clears an optional field. For required fields it is a mistake.
     for required in _REQUIRED_FIELDS:
         if required in changes and changes[required] is None:

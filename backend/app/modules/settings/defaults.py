@@ -24,6 +24,7 @@ def setting_defaults(runtime: Settings | None = None) -> dict[str, Any]:
         "business.instagram": "",
         "business.location_strip": "Home visits across Kampala and surrounding areas",
         "home.headline": "Care that comes home to you.",
+        "home.hero_image_url": "",
         "home.accent": "comes home",
         "home.btn1": "Book a home visit",
         "home.btn2": "Our services",
@@ -72,6 +73,14 @@ def setting_defaults(runtime: Settings | None = None) -> dict[str, Any]:
         "seo.index": s.seo_index,
         "site.default_language": "en",
         "site.languages_enabled": ["en"],
+        # Public page hero images are URL fields so an administrator can point to an
+        # uploaded CDN/storage object without hard-coding it in the frontend bundle.
+        "site.hero_images": {
+            "services": "",
+            "how_it_works": "",
+            "about": "",
+            "contact": "",
+        },
         # System controls are persisted configuration, not secrets. They are deliberately
         # separate from public/site settings and are only exposed to system managers.
         "system.MAINTENANCE_MODE": False,

@@ -59,7 +59,6 @@ async def test_audit_totp_guard_fails_closed_when_enrollment_store_is_unavailabl
 
 def test_signed_totp_cookie_is_bound_to_user_expiry_and_enrollment(monkeypatch):
     import time
-    from app.core.config import Settings
     monkeypatch.setattr("app.core.totp_guard.get_settings", None, raising=False) if False else None
     # Configure the explicit key source used by the TOTP cookie signer.
     monkeypatch.setattr("app.core.config.get_settings", lambda: SimpleNamespace(nest_mail_secret_key="s" * 40, secret_key=""))

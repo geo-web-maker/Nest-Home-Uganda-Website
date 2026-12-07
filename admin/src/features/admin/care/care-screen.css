@@ -79,3 +79,5 @@
     grid-column: 1;
   }
 }
+
+.care-private-photo { max-width: 100%; border-radius: 8px; }

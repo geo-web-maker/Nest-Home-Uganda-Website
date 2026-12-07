@@ -69,6 +69,7 @@ export function ServiceDetailPage() {
         rule={service.hero_label}
         title={service.hero_headline}
         lead={service.hero_lead}
+        photo={service.hero_image_url ? { src: service.hero_image_url, alt: service.name } : undefined}
         breadcrumb={[
           { label: tc('nav.home'), to: '/' },
           { label: tc('nav.services'), to: '/services' },

@@ -1,0 +1,16 @@
+.notice {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 1000;
+  padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  color: var(--onf);
+  font-size: 0.85rem;
+  text-align: center;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.notice[data-level='offline'] { background: color-mix(in srgb, var(--danger) 62%, var(--forest)); color: var(--on-danger); }
+.notice[data-level='issue'] { background: color-mix(in srgb, var(--gold) 42%, var(--forest)); }
+.notice[data-visible='true'] { transform: translateY(0); opacity: 1; pointer-events: auto; }
+.notice[data-visible='false'] { transform: translateY(100%); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .notice { transition: none; } }

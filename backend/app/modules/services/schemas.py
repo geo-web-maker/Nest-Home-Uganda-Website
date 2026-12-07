@@ -27,6 +27,7 @@ class ServiceIn(BaseModel):
     includes: list[LocalizedText] = Field(default_factory=list, max_length=12)
     how_often: LocalizedText = Field(default_factory=dict)
     photo_media_id: str | None = None
+    hero_image_url: str = ""
     icon_key: Annotated[str, StringConstraints(max_length=40)] | None = None
     related: list[str] = Field(default_factory=list, max_length=3)
     seo_title: LocalizedText = Field(default_factory=dict)
@@ -71,6 +72,7 @@ class ServiceUpdate(BaseModel):
     includes: list[LocalizedText] | None = Field(default=None, max_length=12)
     how_often: LocalizedText | None = None
     photo_media_id: str | None = None
+    hero_image_url: str | None = None
     icon_key: Annotated[str, StringConstraints(max_length=40)] | None = None
     related: list[str] | None = Field(default=None, max_length=3)
     seo_title: LocalizedText | None = None
@@ -116,6 +118,7 @@ class ServicePublicCard(BaseModel):
     number: int
     icon_key: str | None
     photo_media_id: str | None
+    hero_image_url: str
 
 
 class ServicePublicDetail(ServicePublicCard):

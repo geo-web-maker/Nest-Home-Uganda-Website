@@ -37,6 +37,8 @@
   padding: 2px 0;
   overflow-wrap: anywhere;
   font-size: 0.9rem;
+  text-align: start;
+  font-weight: 400;
 }
 
 .cell[data-label]::before {

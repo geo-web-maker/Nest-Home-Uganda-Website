@@ -16,7 +16,7 @@ from app.modules.mail.html_policy import (
     remove_missing_cids,
     sanitize_html,
 )
-from app.modules.mail.mime_parse import ParsedAttachment, parse_message
+from app.modules.mail.mime_parse import parse_message
 from app.modules.mail.settings_service import get_value
 
 log = logging.getLogger("app.mail.maintenance")

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unicodedata
 from datetime import date
+import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
@@ -67,7 +68,25 @@ class ItemIn(BaseModel):
     @field_validator("service_date_text")
     @classmethod
     def sanitise_service_date(cls, value: str) -> str:
-        return clean_text(value).strip()
+        cleaned = clean_text(value).strip()
+        # Existing invoices may contain free-text labels such as "Week 1". Validate
+        # only the structured ISO date formats created by the current editor.
+        single = re.fullmatch(r"(\d{4}-\d{2}-\d{2})", cleaned)
+        period = re.fullmatch(r"(\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})", cleaned)
+        if single:
+            try:
+                date.fromisoformat(single.group(1))
+            except ValueError as exc:
+                raise ValueError("Service date must be a real calendar date") from exc
+        elif period:
+            try:
+                start = date.fromisoformat(period.group(1))
+                end = date.fromisoformat(period.group(2))
+            except ValueError as exc:
+                raise ValueError("Service period must contain real calendar dates") from exc
+            if end < start:
+                raise ValueError("Service period end must be on or after its start")
+        return cleaned
 
 
 class InvoiceIn(BaseModel):

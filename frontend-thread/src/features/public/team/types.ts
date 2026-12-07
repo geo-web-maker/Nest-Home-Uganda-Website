@@ -4,5 +4,6 @@ export type TeamMemberPublic = {
   name: string;
   role: string;
   qualification: string;
+  bio: string;
   photo_media_id: string | null;
 };

@@ -1,4 +1,6 @@
 # Hosts that may appear as text in built output. None of these are fetched by the app.
+admin.bhcug.com
+wa.me
 api.cloudinary.com
 # SVG and XML namespace identifiers (xmlns), not network requests.
 www.w3.org

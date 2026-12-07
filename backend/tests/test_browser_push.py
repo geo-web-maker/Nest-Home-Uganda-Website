@@ -2,8 +2,6 @@
 
 import inspect
 
-import pytest
-
 from app.modules.mail import notify
 from app.modules.push import diagnostics, dispatcher
 from app.modules.push import router as push_router

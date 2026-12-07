@@ -15,14 +15,14 @@
    this overlay sits outside Leaflet's stacking context, so anywhere near them it would cover them. */
 .hint { left: 8px; right: 8px; bottom: 30px; width: fit-content; max-width: calc(100% - 16px); margin-inline: auto; padding: 6px 10px; font-size: .8rem; text-align: center; pointer-events: none; }
 .radius { display: grid; gap: 6px; }
-.radius input { width: 100%; min-height: 32px; accent-color: var(--forest); }
+.radius input { width: 100%; min-height: 44px; accent-color: var(--forest); }
 .radius small, .status { color: var(--mut); font-size: .85rem; }
 .advanced summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--forest); }
 .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
 .error { margin: 0; color: var(--danger, var(--ink)); }
 /* Leaflet creates this icon outside React; the class name is passed in through styles.pinIcon. */
 .pinIcon { background: transparent; border: 0; }
-.pinIcon span { display: block; width: 28px; height: 28px; margin: 2px 2px 0; border: 3px solid #fff; border-radius: 50% 50% 50% 0; background: var(--forest, #1f6b4a); box-shadow: 0 2px 6px rgb(0 0 0 / 40%); transform: rotate(-45deg); }
+.pinIcon span { display: block; width: 28px; height: 28px; margin: 2px 2px 0; border: 3px solid var(--surf); border-radius: 50% 50% 50% 0; background: var(--forest); box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 40%, transparent); transform: rotate(-45deg); }
 @media (min-width: 960px) { .map { height: clamp(420px, 58vh, 620px); } }
 @media (max-width: 700px) { .fields { grid-template-columns: minmax(0, 1fr); } .map { height: clamp(320px, 55vh, 480px); } }
 /* Leaflet's zoom buttons are 30px; the rest of the admin uses 44px minimum touch targets. */
@@ -32,5 +32,5 @@
 
 .searchButton { align-self: end; height: 48px; min-height: 48px; padding-block: 0; margin: 0; }
 .layerToggle { position: absolute; z-index: 600; top: 8px; right: 8px; width: auto; max-width: calc(100% - 64px); min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surf); color: var(--ink); font: inherit; font-size: .82rem; font-weight: 700; box-shadow: 0 1px 6px rgb(0 0 0 / 18%); cursor: pointer; }
-.layerToggle[aria-pressed='true'] { background: var(--forest); color: #fff; border-color: var(--forest); }
+.layerToggle[aria-pressed='true'] { background: var(--forest); color: var(--onf); border-color: var(--forest); }
 .layerToggle:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }

@@ -14,6 +14,6 @@
   box-shadow: var(--shadow-1);
 }
 .actions { display: flex; flex: none; align-items: center; gap: 0.5rem; }
-.actions button { min-height: 40px; padding: 0 16px; border: 2px solid var(--forest); border-radius: var(--r-pill); background: var(--forest); color: var(--onf); font: 600 0.88rem var(--sans); cursor: pointer; }
+.actions button { min-height: 44px; padding: 0 16px; border: 2px solid var(--forest); border-radius: var(--r-pill); background: var(--forest); color: var(--onf); font: 600 0.88rem var(--sans); cursor: pointer; }
 .actions button:last-child { border-color: transparent; background: transparent; color: var(--ink); text-decoration: underline; }
 @media (max-width: 560px) { .prompt { align-items: flex-start; flex-direction: column; } }

@@ -1,5 +1,5 @@
 .wrap { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; }
-.button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
 .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 28%, transparent); transition: background-color .25s ease, box-shadow .25s ease; }
 .ok { --dot: #2e9e5b; }
 .issue { --dot: #f0a030; }

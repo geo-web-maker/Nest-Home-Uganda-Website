@@ -248,10 +248,14 @@
   cursor: pointer;
 }
 
-.accountItem:hover,
+.accountItem:hover {
+  background: color-mix(in srgb, var(--gold) 18%, transparent);
+}
+
 .accountItem:focus-visible {
   background: color-mix(in srgb, var(--gold) 18%, transparent);
-  outline: none;
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
 }
 
 .accountSignOut {
@@ -390,7 +394,7 @@
 }
 
 .moreClose {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--line);
   border-radius: 99px;
@@ -609,4 +613,4 @@
   margin: 0;
 }
 
-.badgeUrgent { background: var(--danger, #b3261e); color: #fff; }
+.badgeUrgent { background: var(--danger); color: var(--on-danger); }

@@ -48,7 +48,7 @@
   color: var(--danger);
 }
 .header {
-  min-height: 40px;
+  min-height: 44px;
   padding-inline: 14px;
   gap: 8px;
   font-size: 0.88rem;

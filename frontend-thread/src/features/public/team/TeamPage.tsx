@@ -44,6 +44,7 @@ export function TeamPage() {
                     <TeamCard
                       name={member.name}
                       role={[member.role, member.qualification].filter(Boolean).join(' · ')}
+                      bio={member.bio}
                       placeholderLabel={t('team.photoPlaceholder')}
                     />
                   </Reveal>

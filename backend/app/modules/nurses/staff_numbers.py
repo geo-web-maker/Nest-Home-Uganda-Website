@@ -11,10 +11,10 @@ def provisional_staff_number(user_id: str, taken: Collection[str] = ()) -> str:
     migrations and unit tests can use exactly the same rule.
     """
     identity = re.sub(r"[^0-9a-f]", "", str(user_id).lower())
-    if len(identity) < 6:
-        identity = ("0" * (6 - len(identity))) + identity
     if not identity:
         raise ValueError("A user id is required to generate a staff number.")
+    if len(identity) < 6:
+        identity = ("0" * (6 - len(identity))) + identity
     occupied = {str(value).strip().casefold() for value in taken}
     for length in range(6, len(identity) + 1, 2):
         candidate = f"STF-{identity[-length:].upper()}"

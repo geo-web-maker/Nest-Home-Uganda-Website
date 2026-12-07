@@ -8,11 +8,13 @@ import { Steps } from '../../../components/site/Steps';
 import { apiClient } from '../../../lib/api/client';
 import type { PricingBlockPublic } from './types';
 import { Reveal } from '../../../components/ui/Reveal';
+import { useSiteSettings } from '../../../lib/queries/site';
 import styles from './HowItWorksPage.module.css';
 
 export function HowItWorksPage() {
   const { t } = useTranslation('site');
   const { t: tc } = useTranslation('common');
+  const { data: site } = useSiteSettings();
   const pricing = useQuery({
     queryKey: ['public', 'pricing'],
     queryFn: () =>
@@ -49,6 +51,7 @@ export function HowItWorksPage() {
         rule={t('howItWorks.rule')}
         title={t('howItWorks.title')}
         lead={t('howItWorks.lead')}
+        photo={site.site?.hero_images?.how_it_works ? { src: site.site.hero_images.how_it_works, alt: t('howItWorks.title') } : undefined}
         breadcrumb={[{ label: tc('nav.home'), to: '/' }, { label: t('howItWorks.rule') }]}
       />
       <section className={styles.steps}>

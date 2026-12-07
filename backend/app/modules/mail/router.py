@@ -13,13 +13,13 @@ from app.core.errors import Forbidden, ValidationFailed, RateLimited, TotpRequir
 from app.core.rate_limit import rate_limit, client_ip
 from app.core.security import hash_ip
 from app.core.totp_guard import (
-    assert_totp_session, require_totp_session, valid_totp_session_cookie,
+    require_totp_session, valid_totp_session_cookie,
     is_current_totp_session, sign_totp_session,
 )
 from app.modules.mail import service, core_service
 from app.modules.mail import db as mail_db
 from app.modules.mail.schemas import MailSettingsPatch
-from app.modules.mail.settings_service import get_value, _fernet
+from app.modules.mail.settings_service import get_value
 from app.modules.mail import unread_counter
 from app.core import client_guard
 

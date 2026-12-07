@@ -2,17 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../../components/admin/PageHeader';
-import { FilterTabs } from '../../../components/admin/FilterTabs';
-import { FilterBar } from '../../../components/admin/FilterBar';
-import { MoreActions } from '../../../components/admin/MoreActions';
-import { Pagination } from '../../../components/admin/Pagination';
 import { Notice } from '@shared/components/dialogs/Notice';
-import { DataTable } from '../../../components/admin/DataTable';
-import { Modal } from '@shared/components/dialogs/Modal';
 import { Button } from '@shared/components/ui/Button';
-import { Checkbox } from '@shared/components/ui/Checkbox';
-import { Field } from '@shared/components/ui/Field';
-import { TotpGate } from '@shared/components/security/TotpGate';
 import { apiClient } from '@shared/lib/api/client';
 import { useAuth } from '../auth/useAuth';
 import { hasScopes } from '../auth/hasScopes';
@@ -25,19 +16,18 @@ import {
 import {
   billingBase,
   canDeleteRecord,
-  downloadOptions,
   type DocKind,
   type DocRef,
 } from './downloadOptions';
 import { BillingInvoiceEditor } from './BillingInvoiceEditor';
+import { BillingRecordsPanel } from './BillingRecordsPanel';
+import { BillingDialogs } from './BillingDialogs';
 import { newInvoiceItem, type AgreementOption, type EditorItem, type Invoice, type Payment } from './billingTypes';
 import { BillingInvoiceDetail } from './BillingInvoiceDetail';
 import { useBillingAgreementOptions } from './useBillingAgreementOptions';
-import styles from './BillingPage.module.css';
 
 type PageResult<T> = { items: T[]; total: number };
 const today = new Date().toISOString().slice(0, 10);
-const fmt = (value: number) => `UGX ${value.toLocaleString('en-UG')}`;
 
 export function BillingPage() {
   const { t } = useTranslation('admin');
@@ -497,210 +487,50 @@ export function BillingPage() {
           <p>{message}</p>
         </Notice>
       ) : null}
-      <FilterTabs
-        tabs={
-          receiptsView
-            ? [
-                { value: '', label: t('billing.all') },
-                { value: 'valid', label: t('billing.statuses.valid') },
-                { value: 'void', label: t('billing.statuses.void') },
-              ]
-            : [
-                { value: '', label: t('billing.all') },
-                ...['draft', 'issued', 'part_paid', 'paid', 'void'].map((value) => ({
-                  value,
-                  label: t(`billing.statuses.${value}`),
-                })),
-              ]
-        }
-        value={status}
-        onChange={(value) => {
+      <BillingRecordsPanel
+        receiptsView={receiptsView}
+        status={status}
+        onStatusChange={(value) => {
           setStatus(value);
           setPage(1);
         }}
-        label={t('billing.status')}
-        controls="billing-record-list"
-      />
-      <FilterBar
-        label={t('billing.filterLabel')}
-        role="search"
-        onSubmit={() => setPage(1)}
-        actions={
-          <Button type="submit" variant="outline">
-            {t('billing.refresh')}
-          </Button>
-        }
-      >
-        <Field
-          label={t('billing.search')}
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-            setPage(1);
-          }}
-        />
-        <>
-          <Field
-            label={t('billing.fromDate')}
-            type="date"
-            value={fromDate}
-            onChange={(event) => {
-              setFromDate(event.target.value);
-              setPage(1);
-            }}
-          />
-          <Field
-            label={t('billing.toDate')}
-            type="date"
-            value={toDate}
-            onChange={(event) => {
-              setToDate(event.target.value);
-              setPage(1);
-            }}
-          />
-        </>
-        <Checkbox
-          className={styles.practiceFilter}
-          checked={includeTest}
-          onChange={(event) => {
-            setIncludeTest(event.target.checked);
-            setPage(1);
-          }}
-          label={t('billing.includePractice')}
-        />
-      </FilterBar>
-      <div className={styles.list}>
-        {receiptsView ? (
-          <DataTable<Payment>
-            columns={[
-              { key: 'reference', header: t('billing.reference'), cell: (row) => row.reference },
-              {
-                key: 'invoice',
-                header: t('billing.invoice'),
-                cell: (row) => row.invoice_reference,
-              },
-              { key: 'date', header: t('billing.date'), cell: (row) => row.paid_on },
-              { key: 'amount', header: t('billing.amount'), cell: (row) => fmt(row.amount_ugx) },
-              {
-                key: 'balance',
-                header: t('billing.balance'),
-                cell: (row) => fmt(row.balance_after_ugx),
-              },
-              {
-                key: 'status',
-                header: t('billing.status'),
-                cell: (row) => t(`billing.statuses.${row.status}`),
-              },
-              {
-                key: 'actions',
-                header: t('billing.actions'),
-                cell: (row) => (
-                  <div className={styles.actions}>
-                    <Button
-                      variant="outline"
-                      size="compact"
-                      onClick={() => openDownload('receipt', row)}
-                    >
-                      {t('billing.download')}
-                    </Button>
-                    {canWrite ? (
-                      <Button
-                        variant="outline"
-                        size="compact"
-                        onClick={() =>
-                          void emailDocument(`/admin/billing/payments/${row.id}/email`)
-                        }
-                      >
-                        {t('billing.emailReceipt')}
-                      </Button>
-                    ) : null}
-                    <MoreActions
-                      size="compact"
-                      actions={[
-                        ...(canVoid && row.status === 'valid'
-                          ? [
-                              {
-                                label: t('billing.voidReceipt'),
-                                onSelect: () => {
-                                  setSelectedPayment(row);
-                                  setVoidReason('');
-                                  setShowVoidPayment(true);
-                                },
-                              },
-                            ]
-                          : []),
-                        ...(canVoid
-                          ? [{ label: t('billing.deleteRecord'), danger: true, onSelect: () => openDelete('receipt', row) }]
-                          : []),
-                      ]}
-                    />
-                  </div>
-                ),
-              },
-            ]}
-            rows={receiptRows}
-            getRowKey={(row) => row.id}
-            loading={loading}
-            labels={{
-              caption: t('billing.receiptsTableCaption'),
-              loading: t('billing.loading'),
-              empty: t('billing.empty'),
-            }}
-          />
-        ) : (
-          <DataTable<Invoice>
-            columns={[
-              {
-                key: 'reference',
-                header: t('billing.reference'),
-                cell: (row) => row.reference || t('billing.draft'),
-              },
-              {
-                key: 'client',
-                header: t('billing.client'),
-                cell: (row) => row.bill_to?.name || row.reference || '',
-              },
-              { key: 'date', header: t('billing.date'), cell: (row) => row.issue_date || '' },
-              {
-                key: 'amount',
-                header: t('billing.amount'),
-                cell: (row) => fmt(row.total_ugx || 0),
-              },
-              {
-                key: 'balance',
-                header: t('billing.balance'),
-                cell: (row) => fmt(row.balance_ugx || 0),
-              },
-              {
-                key: 'status',
-                header: t('billing.status'),
-                cell: (row) => t(`billing.statuses.${row.status}`),
-              },
-            ]}
-            rows={rows}
-            getRowKey={(row) => row.id}
-            id="billing-record-list"
-            getRowHref={(row) => `/billing?invoice=${row.id}`}
-            loading={loading}
-            labels={{
-              caption: t('billing.tableCaption'),
-              loading: t('billing.loading'),
-              empty: t('billing.empty'),
-            }}
-          />
-        )}
-      </div>
-      <Pagination
+        search={search}
+        onSearchChange={(value) => {
+          setSearch(value);
+          setPage(1);
+        }}
+        fromDate={fromDate}
+        onFromDateChange={(value) => {
+          setFromDate(value);
+          setPage(1);
+        }}
+        toDate={toDate}
+        onToDateChange={(value) => {
+          setToDate(value);
+          setPage(1);
+        }}
+        includeTest={includeTest}
+        onIncludeTestChange={(value) => {
+          setIncludeTest(value);
+          setPage(1);
+        }}
         page={page}
         pageSize={pageSize}
-        total={totalCount}
-        onChange={setPage}
-        labels={{
-          nav: t('billing.paginationNav'),
-          previous: t('billing.previous'),
-          next: t('billing.next'),
-          summary: (from, to, count) => t('billing.paginationSummary', { from, to, total: count }),
+        totalCount={totalCount}
+        onPageChange={setPage}
+        loading={loading}
+        rows={rows}
+        receiptRows={receiptRows}
+        canWrite={canWrite}
+        canVoid={canVoid}
+        onDownload={openDownload}
+        onEmail={(path) => void emailDocument(path)}
+        onVoidReceipt={(payment) => {
+          setSelectedPayment(payment);
+          setVoidReason('');
+          setShowVoidPayment(true);
         }}
+        onDeleteRecord={openDelete}
       />
       {showEditor ? (
         <BillingInvoiceEditor
@@ -773,190 +603,40 @@ export function BillingPage() {
           onDeleteInvoice={(invoice) => openDelete('invoice', invoice)}
         />
       ) : null}
-      {downloadTarget ? (
-        <Modal
-          id="billing-download-dialog"
-          title={t('billing.downloadTitle')}
-          subtitle={downloadTarget.doc.reference || ''}
-          closeLabel={t('billing.close')}
-          onClose={() => setDownloadTarget(null)}
-        >
-          <div className={styles.downloadList}>
-            {downloadOptions(downloadTarget.kind, downloadTarget.doc).map((option) => (
-              <Button
-                key={option.labelKey}
-                variant="outline"
-                onClick={() => {
-                  setDownloadTarget(null);
-                  if (option.type === 'pdf') void download(option.path, option.filename);
-                  else void copyWhatsApp(option.path);
-                }}
-              >
-                {t(option.labelKey)}
-              </Button>
-            ))}
-          </div>
-        </Modal>
-      ) : null}
-      {deleteTarget ? (
-        <Modal
-          id="billing-delete-dialog"
-          title={t(
-            deleteTarget.kind === 'invoice'
-              ? 'billing.deleteInvoiceTitle'
-              : 'billing.deleteReceiptTitle',
-          )}
-          subtitle={deleteTarget.doc.reference || ''}
-          closeLabel={t('billing.close')}
-          onClose={() => setDeleteTarget(null)}
-          role="alertdialog"
-        >
-          <div className={styles.modalBody}>
-            <TotpGate>
-              <p>
-                {t(
-                  deleteTarget.kind === 'invoice'
-                    ? 'billing.deleteInvoiceWarning'
-                    : 'billing.deleteReceiptWarning',
-                )}
-              </p>
-              <Field
-                label={t('billing.deleteReason')}
-                value={deleteReason}
-                onChange={(event) => setDeleteReason(event.target.value)}
-                maxLength={300}
-              />
-              <Button
-                variant="outline"
-                disabled={busy || deleteReason.trim().length < 5}
-                onClick={() => void deleteRecord()}
-              >
-                {t('billing.confirmDelete')}
-              </Button>
-            </TotpGate>
-          </div>
-        </Modal>
-      ) : null}
-      {showPayment && selected ? (
-        <Modal
-          id="billing-payment-dialog"
-          title={t('billing.recordPayment')}
-          subtitle={selected.reference || ''}
-          closeLabel={t('billing.close')}
-          onClose={() => setShowPayment(false)}
-        >
-          <div className={styles.modalBody}>
-            <Field
-              label={t('billing.paymentAmount')}
-              type="number"
-              min={1}
-              max={selected.balance_ugx}
-              value={paymentAmount}
-              onChange={(event) => setPaymentAmount(event.target.value)}
-            />
-            <Field
-              kind="select"
-              label={t('billing.paymentMethod')}
-              value={paymentMethod}
-              onChange={(event) => setPaymentMethod(event.target.value)}
-            >
-              {['mtn_momo', 'airtel_money', 'bank_transfer', 'cash', 'cheque', 'other'].map(
-                (m) => (
-                  <option key={m} value={m}>
-                    {t(`billing.methods.${m}`)}
-                  </option>
-                ),
-              )}
-            </Field>
-            {paymentMethod !== 'cash' ? (
-              <Field
-                label={t('billing.payerReference')}
-                value={payerReference}
-                onChange={(event) => setPayerReference(event.target.value)}
-                maxLength={80}
-              />
-            ) : null}
-            <Field
-              label={t('billing.paymentDate')}
-              type="date"
-              value={paymentDate}
-              max={today}
-              onChange={(event) => setPaymentDate(event.target.value)}
-            />
-            <p className={styles.muted}>{t('billing.idempotencyNote')}</p>
-            <div className={styles.actions}>
-              <Button
-                disabled={
-                  busy ||
-                  Number(paymentAmount) <= 0 ||
-                  Number(paymentAmount) > selected.balance_ugx ||
-                  (paymentMethod !== 'cash' && !payerReference.trim()) ||
-                  !paymentDate
-                }
-                onClick={() => void recordPayment()}
-              >
-                {t('billing.submitPayment')}
-              </Button>
-              <Button variant="outline" onClick={() => setShowPayment(false)}>
-                {t('billing.cancel')}
-              </Button>
-            </div>
-          </div>
-        </Modal>
-      ) : null}
-      {showVoidInvoice && selected ? (
-        <Modal
-          id="billing-void-invoice-dialog"
-          title={t('billing.voidInvoiceTitle')}
-          closeLabel={t('billing.close')}
-          onClose={() => setShowVoidInvoice(false)}
-        >
-          <div className={styles.modalBody}>
-            <TotpGate>
-              <Field
-                label={t('billing.voidInvoiceReason')}
-                value={voidReason}
-                onChange={(event) => setVoidReason(event.target.value)}
-                maxLength={300}
-              />
-              <Button
-                variant="outline"
-                disabled={busy || voidReason.trim().length < 5}
-                onClick={() => void voidInvoice()}
-              >
-                {t('billing.confirmVoid')}
-              </Button>
-            </TotpGate>
-          </div>
-        </Modal>
-      ) : null}
-      {showVoidPayment && selectedPayment ? (
-        <Modal
-          id="billing-void-payment-dialog"
-          title={t('billing.voidPaymentTitle')}
-          subtitle={selectedPayment.reference}
-          closeLabel={t('billing.close')}
-          onClose={() => setShowVoidPayment(false)}
-        >
-          <div className={styles.modalBody}>
-            <TotpGate>
-              <Field
-                label={t('billing.voidPaymentReason')}
-                value={voidReason}
-                onChange={(event) => setVoidReason(event.target.value)}
-                maxLength={300}
-              />
-              <Button
-                variant="outline"
-                disabled={busy || voidReason.trim().length < 5}
-                onClick={() => void voidPayment()}
-              >
-                {t('billing.confirmVoidPayment')}
-              </Button>
-            </TotpGate>
-          </div>
-        </Modal>
-      ) : null}
+      <BillingDialogs
+        today={today}
+        busy={busy}
+        selected={selected}
+        selectedPayment={selectedPayment}
+        downloadTarget={downloadTarget}
+        onDownloadTargetChange={setDownloadTarget}
+        deleteTarget={deleteTarget}
+        onDeleteTargetChange={setDeleteTarget}
+        deleteReason={deleteReason}
+        onDeleteReasonChange={setDeleteReason}
+        onDownload={(path, filename) => void download(path, filename)}
+        onCopyWhatsApp={(path) => void copyWhatsApp(path)}
+        onDeleteRecord={() => void deleteRecord()}
+        showPayment={showPayment}
+        onShowPaymentChange={setShowPayment}
+        paymentAmount={paymentAmount}
+        onPaymentAmountChange={setPaymentAmount}
+        paymentMethod={paymentMethod}
+        onPaymentMethodChange={setPaymentMethod}
+        payerReference={payerReference}
+        onPayerReferenceChange={setPayerReference}
+        paymentDate={paymentDate}
+        onPaymentDateChange={setPaymentDate}
+        onRecordPayment={() => void recordPayment()}
+        showVoidInvoice={showVoidInvoice}
+        onShowVoidInvoiceChange={setShowVoidInvoice}
+        showVoidPayment={showVoidPayment}
+        onShowVoidPaymentChange={setShowVoidPayment}
+        voidReason={voidReason}
+        onVoidReasonChange={setVoidReason}
+        onVoidInvoice={() => void voidInvoice()}
+        onVoidPayment={() => void voidPayment()}
+      />
     </section>
   );
 }

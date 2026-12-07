@@ -4,10 +4,11 @@ import { PageHero } from '../../../components/site/PageHero';
 import { Seo } from '../../../components/site/Seo';
 import { Button } from '../../../components/ui/Button';
 import { useServices } from '../../../lib/queries/services';
+import { servicePhotoUrl } from './servicePhotos';
+import { useSiteSettings } from '../../../lib/queries/site';
 import { ServiceCard } from '../../../components/site/ServiceCard';
 import { Reveal } from '../../../components/ui/Reveal';
 import styles from './ServicesPage.module.css';
-import { servicePhotoUrl } from './servicePhotos';
 
 const SKELETON_COUNT = 8;
 
@@ -19,6 +20,7 @@ export function ServicesPage() {
   const { t } = useTranslation('site');
   const { t: tc } = useTranslation('common');
   const services = useServices();
+  const { data: site } = useSiteSettings();
 
   return (
     <>
@@ -32,6 +34,7 @@ export function ServicesPage() {
         title={t('services.title')}
         lead={t('services.lead')}
         breadcrumb={[{ label: tc('nav.home'), to: '/' }, { label: tc('nav.services') }]}
+        photo={site.site?.hero_images?.services ? { src: site.site.hero_images.services, alt: t('services.title') } : undefined}
       />
       <section className={styles.section}>
         <div className="container">

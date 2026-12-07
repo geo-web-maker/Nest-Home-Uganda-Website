@@ -48,3 +48,10 @@
   font-size: 0.88rem;
   line-height: 1.45;
 }
+.bio {
+  margin: 8px auto 0;
+  max-width: 28ch;
+  color: var(--mut);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}

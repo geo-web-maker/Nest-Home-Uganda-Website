@@ -12,6 +12,8 @@ import { TeamCard } from '../../../components/site/TeamCard';
 import { Seo } from '../../../components/site/Seo';
 import { apiClient } from '../../../lib/api/client';
 import { useServices } from '../../../lib/queries/services';
+import { useSiteSettings } from '../../../lib/queries/site';
+import { servicePhotoUrl } from '../services/servicePhotos';
 import type { TeamMemberPublic } from '../team/types';
 import type { HomeSettings, TestimonialPublic } from './types';
 import styles from './HomePage.module.css';
@@ -20,6 +22,7 @@ export function HomePage() {
   const { t } = useTranslation('site');
   const { t: tc } = useTranslation('common');
   const services = useServices();
+  const { data: site } = useSiteSettings();
   const team = useQuery({
     queryKey: ['public', 'team'],
     queryFn: () => apiClient.get<TeamMemberPublic[]>('/public/team', { params: { lang: 'en' } }),
@@ -34,6 +37,7 @@ export function HomePage() {
     queryFn: () =>
       apiClient.get<TestimonialPublic[]>('/public/testimonials', { params: { lang: 'en' } }),
   });
+  const home = site.home;
   const promise = [0, 1, 2].map((index) => ({
     id: String(index),
     title: t(`home.promise.${index}.title`),
@@ -51,20 +55,28 @@ export function HomePage() {
   }));
   return (
     <>
-      <Seo title={t('home.seoTitle')} description={t('home.seoDescription')} path="/" />
-      <section className={styles.hero}>
+      <Seo title={t('home.seoTitle')} description={t('home.seoDescription')} path="/" 
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "Bloomwell Home Care Uganda",
+          url: "https://bhcug.com",
+          email: "info@bhcug.com",
+          telephone: "+256787499988",
+          logo: "https://bhcug.com/brand/bloomwell-logo.svg",
+        }} />
+      <section className={styles.hero} style={home?.hero_image_url ? { backgroundImage: `linear-gradient(90deg, rgba(11,46,42,.96) 0%, rgba(11,46,42,.72) 48%, rgba(11,46,42,.22) 100%), url(${home.hero_image_url})` } : undefined}>
         <div className={`container ${styles.heroInner}`}>
           <div className={styles.heroCopy}>
             <p className={styles.rule}>{t('home.rule')}</p>
             <h1>
-              {t('home.heroBefore')} <AccentText>{t('home.heroAccent')}</AccentText>{' '}
-              {t('home.heroAfter')}
+              {home?.headline || `${t('home.heroBefore')} ${t('home.heroAccent')} ${t('home.heroAfter')}`}
             </h1>
-            <p className={styles.lead}>{t('home.lead')}</p>
+            <p className={styles.lead}>{home?.lead || t('home.lead')}</p>
             <div className={styles.actions}>
-              <Button href="/contact">{t('home.primaryAction')}</Button>
+              <Button href="/contact">{home?.btn1 || t('home.primaryAction')}</Button>
               <Button href="/services" variant="outline">
-                {t('home.secondaryAction')}
+                {home?.btn2 || t('home.secondaryAction')}
               </Button>
             </div>
           </div>
@@ -95,7 +107,7 @@ export function HomePage() {
             <ul className={styles.serviceGrid}>
               {services.data.map((service, index) => (
                 <Reveal as="li" index={index % 4} key={service.id}>
-                  <ServiceCard service={service} />
+                  <ServiceCard service={service} photoUrl={servicePhotoUrl(service)} />
                 </Reveal>
               ))}
             </ul>

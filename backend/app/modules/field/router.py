@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from app.core.config import get_settings
 from app.core.rate_limit import rate_limit
 from app.core.db import get_care_database, start_session
-from app.core.deps import Principal, get_principal, require_scopes
+from app.core.deps import Principal, require_scopes
 from app.core.totp_guard import require_totp_session
 from app.core.photo_store import (
     signed_delivery_url,

@@ -30,7 +30,7 @@ async def get_active_nurse_profile(
     # Sandbox accounts may have intentionally-created profiles. They are never auto-created
     # or reactivated here, but an already-active profile remains usable inside the sandbox.
     if profile is None and not user.is_test:
-        profile, _created = await ensure_nurse_profile(user, source="lazy")
+        profile, _ = await ensure_nurse_profile(user, source="lazy")
     if profile is None:
         raise AppError("nurse_profile_missing", "Nurse profile not found", 404)
     if not profile.active:

@@ -143,7 +143,7 @@ export async function mockAdminApi(page: Page, options: { scopes?: string[] } = 
 export async function signInReferenceAdmin(page: Page) {
   await page.goto('/login');
   await page.getByLabel('Email').fill('admin@example.test');
-  await page.getByLabel('Password').fill('Password123!');
+  await page.getByLabel('Password', { exact: true }).fill('Password123!');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL(/\/$/);
 }

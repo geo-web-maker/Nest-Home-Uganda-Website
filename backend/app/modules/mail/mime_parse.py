@@ -12,7 +12,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from email import policy
-from email.message import EmailMessage, Message
+from email.message import Message
 from email.parser import BytesParser
 from email.utils import getaddresses
 from typing import Any, Literal
@@ -293,8 +293,8 @@ def parse_message(
         from_name=str(from_name or "")[:160],
         from_address=str(from_address or "").lower()[:320],
         subject=_header_text(parsed.get("Subject")),
-        to=[address.lower() for _name, address in getaddresses(parsed.get_all("To", [])) if address],
-        cc=[address.lower() for _name, address in getaddresses(parsed.get_all("Cc", [])) if address],
+        to=[address.lower() for _, address in getaddresses(parsed.get_all("To", [])) if address],
+        cc=[address.lower() for _, address in getaddresses(parsed.get_all("Cc", [])) if address],
         text_body=body_text,
         html_body=body_html,
         attachments=attachments,

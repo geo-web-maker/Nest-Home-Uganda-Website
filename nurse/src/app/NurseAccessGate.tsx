@@ -52,7 +52,7 @@ export function NurseAccessGate({
     return (
       <Card className="update-gate">
         <UpdateNotice currentVersion={appVersion} latestVersion={null} minimumVersion={preLoginMinimum} hasReleases />
-        <p style={{ fontSize: '.82rem', color: 'var(--mut)', marginTop: 8 }}>{copy.update.contactSupervisor}</p>
+        <p className="update-gate__supervisor-note">{copy.update.contactSupervisor}</p>
       </Card>
     );
   }

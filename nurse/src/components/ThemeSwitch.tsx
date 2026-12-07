@@ -25,7 +25,7 @@ export function ThemeSwitch() {
         aria-pressed={dark}
         onClick={toggle}
       >
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" style={{ marginInlineEnd: 8, verticalAlign: 'middle' }}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className="theme-switch__icon">
           {dark ? (
             <>
               <circle cx="12" cy="12" r="4" />

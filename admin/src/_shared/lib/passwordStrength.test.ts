@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { passwordStrength } from './passwordStrength';
 
 describe('passwordStrength', () => {
-  it('only requires 8 characters, with no symbol or case rules', () => {
-    expect(passwordStrength('tulip2026')).toBe('okay');
+  it('requires 12 characters, with no symbol or case rules', () => {
+    expect(passwordStrength('tulip2026')).toBe('short');
     expect(passwordStrength('abc')).toBe('short');
     expect(passwordStrength('')).toBe('empty');
   });

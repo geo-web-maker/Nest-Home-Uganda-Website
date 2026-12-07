@@ -13,7 +13,7 @@ def parse_version(value: str) -> tuple[int, int, int, str | None]:
     match = _SEMVER.fullmatch(value)
     if not match:
         raise ValueError("Version must use numeric major.minor.patch semver")
-    major, minor, patch, prerelease, _build = match.groups()
+    major, minor, patch, prerelease, _ = match.groups()
     if prerelease is not None:
         for identifier in prerelease.split("."):
             if identifier.isdigit() and len(identifier) > 1 and identifier.startswith("0"):

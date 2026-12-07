@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
-from app.core.config import get_settings
 from app.core.email_layout import render_branded_email
 from app.modules.agreements.models import AgreementMessageTemplate
 from app.modules.agreements import rules

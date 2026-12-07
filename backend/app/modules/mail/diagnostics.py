@@ -203,7 +203,7 @@ async def check_smtp_port(values: dict[str, Any]) -> Check:
     port = int(values.get("mail.smtp_port") or 587)
     import asyncio
     try:
-        reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout=4)
+        _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout=4)
         writer.close()
         await writer.wait_closed()
         return Check("smtpPort", PASS, f"SMTP port {port} is reachable on {host}.")
@@ -333,7 +333,7 @@ async def loopback(
             "body_text": "This message was created by the email diagnostics suite. You can delete it.",
         })
         if storage is not None:
-            attachment_key, _digest = await _attach_test_file_to_draft(
+            attachment_key, _ = await _attach_test_file_to_draft(
                 draft, mailbox, pool, storage, bucket, scan_enabled=scan_enabled,
             )
         await core.send_draft(user_id, draft["id"], str(mailbox["id"]))

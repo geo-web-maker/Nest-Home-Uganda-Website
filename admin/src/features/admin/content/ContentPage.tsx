@@ -39,6 +39,7 @@ const fields: Record<ContentKind, ContentField[]> = {
     { key: 'who_for', kind: 'lines' },
     { key: 'includes', kind: 'lines' },
     { key: 'how_often', kind: 'localized' },
+    { key: 'hero_image_url', kind: 'text' },
     { key: 'icon_key', kind: 'text' },
     { key: 'related', kind: 'lines' },
     { key: 'seo_title', kind: 'localized' },
@@ -266,6 +267,7 @@ export function ContentPage() {
           setEditorOpen(false);
         }}
       />
+      {tab === 'pages' ? <p className={styles.help}>{t('content.pagesHelp')}</p> : null}
       {itemsQuery.isError ? (
         <div role="alert">
           <p>{t('content.error')}</p>

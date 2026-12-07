@@ -463,7 +463,7 @@ async def _resolve_link(token: str, now: datetime, expected_purpose: str | None)
 
 async def check_link(token: str, *, expected_purpose: str | None = None) -> dict:
     """Say whether a link can still be used, without using it up."""
-    reset, _user, _fp = await _resolve_link(token, datetime.now(UTC), expected_purpose)
+    reset, _, _ = await _resolve_link(token, datetime.now(UTC), expected_purpose)
     return {
         "status": "ok",
         "purpose": getattr(reset, "purpose", "reset"),

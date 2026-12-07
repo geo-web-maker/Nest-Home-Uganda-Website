@@ -3,13 +3,14 @@ import styles from './TeamCard.module.css';
 type TeamCardProps = {
   name: string;
   role: string;
+  bio?: string;
   photoUrl?: string | null;
   photoAlt?: string;
   placeholderLabel: string;
 };
 
 /** Team portrait card. Registration data must never be passed to this component. */
-export function TeamCard({ name, role, photoUrl, photoAlt, placeholderLabel }: TeamCardProps) {
+export function TeamCard({ name, role, bio, photoUrl, photoAlt, placeholderLabel }: TeamCardProps) {
   return (
     <article className={styles.card}>
       <div className={styles.photoFrame}>
@@ -29,6 +30,7 @@ export function TeamCard({ name, role, photoUrl, photoAlt, placeholderLabel }: T
       </div>
       <h3 className={styles.name}>{name}</h3>
       <p className={styles.role}>{role}</p>
+      {bio ? <p className={styles.bio}>{bio}</p> : null}
     </article>
   );
 }

@@ -63,14 +63,18 @@ export function CareRecordsTable({
         <tbody>
           {items.map((item, index) => (
             <tr key={String(item.id ?? item.user_id ?? index)}>
-              {Object.entries(item)
-                .filter(([key]) => !hiddenColumns.includes(key))
-                .slice(0, 7)
-                .map(([key, value]) => (
-                  <td key={key}>
-                    {typeof value === 'object' && value !== null ? printable(value) : cellText(key, value)}
-                  </td>
-                ))}
+              {columns.map((key, columnIndex) => {
+                const value = item[key];
+                const content =
+                  typeof value === 'object' && value !== null ? printable(value) : cellText(key, value);
+                return columnIndex === 0 ? (
+                  <th key={key} scope="row" className="care-record-row-header">
+                    {content}
+                  </th>
+                ) : (
+                  <td key={key}>{content}</td>
+                );
+              })}
               {hasActions && (
                 <td>
                   <ButtonGroup size="compact">

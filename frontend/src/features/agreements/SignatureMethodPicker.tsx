@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Field } from '../../components/ui/Field';
 import styles from './SignatureMethodPicker.module.css';
 
 export type SignatureChoice = 'drawn' | 'biometric' | 'password';
@@ -57,11 +58,11 @@ export function SignatureMethodPicker({ method, onMethod, biometricAvailable, mo
 
       {method === 'password' && <div className={styles.panel}>
         {mode === 'staff'
-          ? <label>Your account password<input type="password" autoComplete="current-password" value={password} onChange={(e) => onPassword(e.target.value)} /></label>
+          ? <Field label="Your account password" type="password" autoComplete="current-password" value={password} onChange={(e) => onPassword(e.target.value)} />
           : <>
               <p className={styles.hint}>Choose a passphrase to sign with. It is stored only as a secure hash and is never shown again.</p>
-              <label>Signing passphrase<input type="password" autoComplete="new-password" value={password} onChange={(e) => onPassword(e.target.value)} /></label>
-              <label>Repeat passphrase<input type="password" autoComplete="new-password" value={confirm} onChange={(e) => onConfirm(e.target.value)} /></label>
+              <Field label="Signing passphrase" type="password" autoComplete="new-password" value={password} onChange={(e) => onPassword(e.target.value)} />
+              <Field label="Repeat passphrase" type="password" autoComplete="new-password" value={confirm} onChange={(e) => onConfirm(e.target.value)} />
             </>}
       </div>}
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { PasswordField } from '../../ui/PasswordField';
 
 /** Nurse-app copy of the agreement SignatureMethodPicker (same labels and rules), styled with the app's global classes. */
 export type SignatureChoice = 'drawn' | 'biometric' | 'password' | 'thumbprint';
@@ -17,10 +18,10 @@ export function SignatureMethodPicker({ method, onMethod, biometricAvailable, mo
     <div hidden={method !== 'drawn'}>{drawPanel}</div>
     {method === 'biometric' && <p className="cf-hint">Your phone will ask for a fingerprint, face or screen lock. Only a confirmation is recorded; the biometric never leaves the device.</p>}
     {method === 'password' && (mode === 'staff'
-      ? <label>Your account password<input type="password" autoComplete="current-password" value={password} onChange={(e) => onPassword(e.target.value)} /></label>
+      ? <PasswordField id="signing-account-password" label="Your account password" autoComplete="current-password" value={password} onChange={onPassword} />
       : <><p className="cf-hint">Choose a passphrase to sign with (8 or more characters). It is stored only as a salted hash.</p>
-        <label>Signing passphrase<input type="password" autoComplete="new-password" value={password} onChange={(e) => onPassword(e.target.value)} /></label>
-        <label>Repeat passphrase<input type="password" autoComplete="new-password" value={confirm} onChange={(e) => onConfirm(e.target.value)} /></label></>)}
+        <PasswordField id="signing-passphrase" label="Signing passphrase" autoComplete="new-password" value={password} onChange={onPassword} />
+        <PasswordField id="signing-passphrase-confirm" label="Repeat passphrase" autoComplete="new-password" value={confirm} onChange={onConfirm} /></>)}
     {method === 'thumbprint' && thumbPanel}
     {!biometricAvailable && <p className="cf-hint">Fingerprint / face signing is not available on this device.</p>}
   </div>;

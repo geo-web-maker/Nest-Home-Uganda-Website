@@ -43,6 +43,7 @@ const keys: Record<SettingsGroup, string[]> = {
     'home.btn1',
     'home.btn2',
     'home.lead',
+    'home.hero_image_url',
     'home.arches',
     'home.promise',
     'home.show_team',
@@ -71,7 +72,7 @@ const keys: Record<SettingsGroup, string[]> = {
   ],
   theme: ['theme.forest', 'theme.gold', 'theme.leaf', 'theme.mint', 'theme.logo', 'theme.favicon'],
   seo: ['seo.home_title', 'seo.home_description', 'seo.google_business_url', 'seo.index'],
-  site: ['site.default_language', 'site.languages_enabled'],
+  site: ['site.default_language', 'site.languages_enabled', 'site.hero_images'],
   system: [
     'system.MAINTENANCE_MODE',
     'system.ENABLE_USER_REGISTRATION',

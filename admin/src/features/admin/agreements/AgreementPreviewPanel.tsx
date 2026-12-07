@@ -58,9 +58,9 @@ export function AgreementPreviewPanel({ id, reference }: { id: string; reference
       <div className={styles.previewBar}>
         <Checkbox label="Highlight fields" checked={highlight} onChange={(event) => setHighlight(event.target.checked)} />
         <span className={styles.previewKey}>
-          <i style={{ background: '#ffe066' }} />staff must fill
-          <i style={{ background: '#d7f0dc' }} />filled
-          <i style={{ background: '#dceaf8' }} />client fills
+          <i className={styles.previewStaff} />staff must fill
+          <i className={styles.previewFilled} />filled
+          <i className={styles.previewClient} />client fills
         </span>
         <Button variant="outline" size="compact" onClick={() => void download()} disabled={downloading}>
           {downloading ? <LoadingNote inline>Preparing…</LoadingNote> : 'Download highlighted copy (PDF)'}

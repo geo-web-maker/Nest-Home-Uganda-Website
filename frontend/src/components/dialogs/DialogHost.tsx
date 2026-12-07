@@ -6,9 +6,6 @@ import { ButtonGroup } from './ButtonGroup';
 import { Modal } from './Modal';
 import styles from './DialogHost.module.css';
 
-const fieldStyle = { width: '100%', padding: '0.6rem 0.8rem', marginBottom: '0.75rem', font: 'inherit' } as const;
-const hintStyle = { margin: '-0.25rem 0 0.75rem', fontSize: '0.875rem', opacity: 0.75 } as const;
-
 function fieldIsValid(field: FormField, value: string): boolean {
   const trimmed = value.trim();
   if (field.type === 'number' && trimmed !== '' && !Number.isFinite(Number(trimmed))) return false;
@@ -56,7 +53,7 @@ export function DialogHost() {
             aria-label={current.message}
             value={text}
             onChange={(event) => setText(event.target.value)}
-            style={{ width: '100%', padding: '0.6rem 0.8rem', marginBottom: '1rem', font: 'inherit' }}
+            className={styles.selectField}
           >
             <option value="" disabled={current.allowBlank === null}>
               {current.allowBlank ?? 'Select…'}
@@ -90,7 +87,7 @@ export function DialogHost() {
               value={text}
               onChange={(event) => setText(event.target.value)}
               onKeyDown={submitOnCtrlEnter(submit)}
-              style={fieldStyle}
+              className={styles.field}
             />
           ) : (
             <input
@@ -102,7 +99,7 @@ export function DialogHost() {
               placeholder={placeholder}
               value={text}
               onChange={(event) => setText(event.target.value)}
-              style={fieldStyle}
+              className={styles.field}
             />
           )}
           {secret ? (
@@ -110,7 +107,7 @@ export function DialogHost() {
               <EyeIcon off={reveal} />
             </Button>
           ) : null}
-          {minLength > 0 && !valid ? <p style={hintStyle}>At least {minLength} characters ({text.trim().length} so far).</p> : null}
+          {minLength > 0 && !valid ? <p className={styles.hint}>At least {minLength} characters ({text.trim().length} so far).</p> : null}
           <ButtonGroup>
             <Button type="submit" variant={danger ? 'danger' : 'primary'} disabled={!valid}>{confirmLabel}</Button>
             <Button type="button" variant="outline" onClick={cancel}>Cancel</Button>

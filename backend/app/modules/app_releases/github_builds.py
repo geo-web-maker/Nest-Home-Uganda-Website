@@ -207,7 +207,7 @@ async def start_builds(items: list[tuple[str, str]]) -> list[dict[str, Any]]:
     repo, _, branch = _config()
     plans: list[dict[str, Any]] = []
     for target, requested in items:
-        prefix, _path, label = TARGETS[target]
+        prefix, _, label = TARGETS[target]
         planned = await planner.plan(_app(target))
         kind = _kind(target)
         version = planned["next_apk"] if kind == "apk" else planned["next_web"]

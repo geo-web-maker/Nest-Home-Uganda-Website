@@ -619,7 +619,7 @@ export const adminEn = {
     title: 'Set your password',
     tempAccepted:
       'Your temporary password worked. Choose your own password to finish signing in.',
-    hint: 'Use at least 8 characters. Longer is stronger, and a few unrelated words work well.',
+    hint: 'Use at least 12 characters. Longer is stronger, and a few unrelated words work well.',
     password: 'New password',
     confirm: 'Confirm password',
     strength: { short: 'Too short', weak: 'Too common', okay: 'Okay', strong: 'Strong' },
@@ -628,7 +628,7 @@ export const adminEn = {
     done: 'Your password is set. You can now sign in.',
     toLogin: 'Go to sign in',
     errors: {
-      short: 'Use at least 8 characters.',
+      short: 'Use at least 12 characters.',
       weak: 'That password is too common. Choose something harder to guess.',
       mismatch: 'The two passwords do not match.',
       link: 'This link has expired or was already used. Ask an administrator for a new one.',

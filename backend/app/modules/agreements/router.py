@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Request, Response
@@ -13,7 +12,7 @@ from app.core.rate_limit import client_ip, limiter
 from app.core.security import hash_ip
 from app.core.totp_guard import assert_totp_session
 from app.modules.agreements import diagnostics, messages, rules, service
-from app.modules.agreements.models import Agreement, AgreementTemplate
+from app.modules.agreements.models import AgreementTemplate
 from app.modules.agreements.schemas import (
     AgreementCreate, AgreementPatch, AmendmentCreate, CountersignAgreement, FillModeChoice, MessageTemplatePatch,
     OtpRequest, OtpVerify, PasskeyOptionsRequest, RequestChange, SendAgreement, SignAgreement,

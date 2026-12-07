@@ -116,7 +116,7 @@ async def run_readiness_checks() -> list[Check]:
     message_errors: list[str] = []
     for (stage, channel) in messages.DEFAULTS:
         try:
-            template, _version, _default = await messages.get_template(stage, channel)
+            template, _, _ = await messages.get_template(stage, channel)
             payload = {key: getattr(template, key) for key in ("subject", "preheader", "body", "button", "footer_note")}
             messages.validate_template(stage, channel, payload)
             body = messages.render_variables(template.body, sample)
@@ -460,7 +460,7 @@ async def run_workflow_simulation(principal: Any) -> list[Check]:
         view_code = capture.get("otp_codes", {}).get("view")
         if not view_code:
             raise RuntimeError("the signed-copy view OTP could not be rendered")
-        _view_doc, view_session = await service.verify_otp(view_token, "view", view_code, "127.0.0.1")
+        _, view_session = await service.verify_otp(view_token, "view", view_code, "127.0.0.1")
         final_doc, _ = await service.session_agreement(view_session, "view")
         signed_view = await service.public_view(final_doc, signed=True)
         pdf = await service.get_sealed_pdf(final_doc)
@@ -519,7 +519,7 @@ async def run_workflow_simulation(principal: Any) -> list[Check]:
         change_code = capture.get("otp_codes", {}).get("sign")
         if not change_code:
             raise RuntimeError("the change-request branch could not issue its sign OTP")
-        change_doc, _change_session = await service.verify_otp(change_token, "sign", change_code, "127.0.0.1")
+        change_doc, _ = await service.verify_otp(change_token, "sign", change_code, "127.0.0.1")
         await service.request_change(change_doc, "DIAGNOSTIC ONLY — synthetic change request", "127.0.0.1")
         change_doc = await service.get_agreement(str(change_doc.id))
         if change_doc.status != "changes_requested" or ("changes_requested", "email") not in {

@@ -9,7 +9,7 @@
   min-width: 180px;
 }
 .subpanel select {
-  min-height: 40px;
+  min-height: 44px;
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 8px;
@@ -129,7 +129,7 @@
   gap: 5px;
 }
 .modalBody select {
-  min-height: 42px;
+  min-height: 44px;
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 8px;

@@ -73,14 +73,14 @@ describe('MailSettingsPage', () => {
     expect(field).toHaveAttribute('placeholder', 'Secret is set. Enter a replacement to change it.');
   });
 
-  it('saves a whole number as a number, one setting at a time', async () => {
+  it('saves a whole number as part of its settings group', async () => {
     api();
     const user = userEvent.setup();
     setup();
     const field = await screen.findByLabelText('Largest attachment (MB)');
     await user.clear(field);
     await user.type(field, '25');
-    await user.click(screen.getByRole('button', { name: 'Save: Largest attachment (MB)' }));
+    await user.click(screen.getByRole('button', { name: 'Save (1)' }));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledWith('/mail/settings', { values: { 'mail.max_attachment_mb': 25 } }));
     expect(await screen.findByText('Setting saved.')).toBeInTheDocument();
   });
@@ -92,10 +92,10 @@ describe('MailSettingsPage', () => {
     const list = await screen.findByLabelText('Blocked extensions');
     await user.clear(list);
     await user.type(list, 'exe, js ,');
-    await user.click(screen.getByRole('button', { name: 'Save: Blocked extensions' }));
+    await user.click(screen.getByRole('button', { name: 'Save (1)' }));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledWith('/mail/settings', { values: { 'mail.blocked_extensions': ['exe', 'js'] } }));
     await user.click(screen.getByRole('checkbox', { name: 'Mail enabled' }));
-    await user.click(screen.getByRole('button', { name: 'Save: Mail enabled' }));
+    await user.click(screen.getByRole('button', { name: 'Save (1)' }));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledWith('/mail/settings', { values: { 'mail.enabled': true } }));
   });
 
@@ -105,7 +105,7 @@ describe('MailSettingsPage', () => {
     setup();
     const field = await screen.findByLabelText('Largest attachment (MB)');
     await user.clear(field);
-    await user.click(screen.getByRole('button', { name: 'Save: Largest attachment (MB)' }));
+    await user.click(screen.getByRole('button', { name: 'Save (1)' }));
     expect(await screen.findByText('The setting could not be saved.')).toBeInTheDocument();
     expect(apiClient.patch).not.toHaveBeenCalled();
   });
@@ -116,7 +116,7 @@ describe('MailSettingsPage', () => {
     setup();
     const field = await screen.findByLabelText('Resend API key');
     await user.type(field, 're_live_123');
-    await user.click(screen.getByRole('button', { name: 'Save: Resend API key' }));
+    await user.click(screen.getByRole('button', { name: 'Save (1)' }));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledWith('/mail/settings', { values: { 'mail.resend_api_key': 're_live_123' } }));
     await waitFor(() => expect(screen.getByLabelText('Resend API key')).toHaveValue(''));
   });
@@ -125,7 +125,8 @@ describe('MailSettingsPage', () => {
     api();
     const user = userEvent.setup();
     setup();
-    await screen.findByRole('combobox', { name: 'Provider' });
+    const field = await screen.findByRole('combobox', { name: 'Provider' });
+    await user.selectOptions(field, 'resend');
     await user.click(screen.getByRole('button', { name: 'Reset to default: Provider' }));
     expect(apiClient.post).toHaveBeenCalledWith('/mail/settings/mail.provider/reset');
     expect(await screen.findByText('Setting reset to its default.')).toBeInTheDocument();

@@ -14,7 +14,6 @@ from typing import Any, Literal
 import httpx
 from beanie import PydanticObjectId
 
-from app.core import db
 from app.core.config import get_settings
 from app.core.deps import Principal
 from app.core.errors import AppError, Conflict, Forbidden, NotFound, ValidationFailed
@@ -517,7 +516,7 @@ async def _send_message(doc: Agreement, stage: str, channel: Literal["email", "s
         if not phone or not is_mobile(phone):
             _record_message_failure(doc, stage, channel, "The agreement has no valid mobile number.")
             return False
-        ready, _reason = await _channel_delivery_readiness("sms", phone)
+        ready, _ = await _channel_delivery_readiness("sms", phone)
         if not ready:
             ok = False
             fail_reason = _reason
@@ -716,7 +715,7 @@ async def patch_fields(doc: Agreement, changes: list[FieldPatch], *, actor: str,
                              "session_version": original_session_version}
     set_values: dict[str, Any] = {
         f"fields.{rules.field_key(path)}": doc.fields[rules.field_key(path)].model_dump(mode="python")
-        for path, _value, _current in updates
+        for path, _, _ in updates
     }
     if seen & fee_paths:
         set_values["schedule_b_computed"] = doc.schedule_b_computed
@@ -809,7 +808,7 @@ async def _deliver_otp(doc: Agreement, purpose: Literal["sign", "view"], channel
         phone = normalise_e164(str(doc.fields.get(rules.field_key("client.phone")).value or "")) if doc.fields.get(rules.field_key("client.phone")) else None
         if not phone or not is_mobile(phone):
             return False
-        ready, _reason = await _channel_delivery_readiness("sms", phone)
+        ready, _ = await _channel_delivery_readiness("sms", phone)
         if not ready:
             return False
         config = await load_config()
@@ -826,7 +825,7 @@ async def _deliver_otp(doc: Agreement, purpose: Literal["sign", "view"], channel
     email_addr = doc.fields.get(rules.field_key("client.email")).value if doc.fields.get(rules.field_key("client.email")) else None
     if not email_addr:
         return False
-    ready, _reason = await _channel_delivery_readiness("email", email_addr)
+    ready, _ = await _channel_delivery_readiness("email", email_addr)
     if not ready:
         return False
     subject, body_html, plain = messages.render_email("otp_sign" if purpose == "sign" else "otp_view", template, variables)
@@ -1581,7 +1580,6 @@ async def sweep_agreements(now: datetime | None = None) -> int:
             # One new token per sweep, not one per message: otherwise later messages would
             # immediately invalidate the link in earlier messages from the same scheduler run.
             link = await _issue_reminder_link(doc) if due else ""
-            any_delivery = False
             for stage in due:
                 delivered = False
                 if doc.fields.get(rules.field_key("client.email")) and doc.fields[rules.field_key("client.email")].value:
@@ -1591,7 +1589,6 @@ async def sweep_agreements(now: datetime | None = None) -> int:
                     if (sms_stage, "sms") in messages.DEFAULTS:
                         delivered = await _send_message(doc, sms_stage, "sms", link=link) or delivered
                 if delivered:
-                    any_delivery = True
                     _event(doc, "reminder_sent", "scheduler", {"stage": stage})
                     changed += 1
             await doc.save()

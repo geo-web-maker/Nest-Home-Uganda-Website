@@ -6,6 +6,7 @@ import { MIN_PASSWORD_LENGTH, isWeakPassword, passwordStrength } from '../lib/pa
 import { Banner } from '../ui/Banner';
 import { Card } from '../ui/Card';
 import { PillButton } from '../ui/PillButton';
+import { PasswordField } from '../ui/PasswordField';
 
 
 /** Public route: redeems the one-time link from an invite or password-reset email. */
@@ -54,11 +55,9 @@ export function SetPasswordScreen() {
         <p className="login-subtitle">{text.hint}</p>
         {error && <Banner tone="warn" role="alert">{error}</Banner>}
         <form onSubmit={(event) => void submit(event)}>
-          <label htmlFor="new-password">{text.password}</label>
-          <input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(event) => { setPassword(event.target.value); setError(''); }} required />
+          <PasswordField id="new-password" label={text.password} autoComplete="new-password" value={password} onChange={(value) => { setPassword(value); setError(''); }} />
           {strength !== 'empty' && <small className="password-strength" data-level={strength} aria-live="polite">{text.strength[strength]}</small>}
-          <label htmlFor="confirm-password">{text.confirm}</label>
-          <input id="confirm-password" type="password" autoComplete="new-password" value={confirm} onChange={(event) => { setConfirm(event.target.value); setError(''); }} required />
+          <PasswordField id="confirm-password" label={text.confirm} autoComplete="new-password" value={confirm} onChange={(value) => { setConfirm(value); setError(''); }} />
           <PillButton type="submit" tone="gold" disabled={busy} size="full">{busy ? text.submitting : text.submit}</PillButton>
         </form>
       </>}

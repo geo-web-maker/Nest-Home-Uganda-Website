@@ -314,7 +314,7 @@ export function AgreementsPage() {
     if (!context) return;
     const point = signaturePoint(event);
     context.beginPath(); context.moveTo(point.x, point.y); context.lineWidth = 2.5;
-    context.lineCap = 'round'; context.lineJoin = 'round'; context.strokeStyle = '#163d2e';
+    context.lineCap = 'round'; context.lineJoin = 'round'; context.strokeStyle = getComputedStyle(event.currentTarget).color;
     drawing.current = true; hasInk.current = true;
   };
   const moveSignature = (event: ReactPointerEvent<HTMLCanvasElement>) => {

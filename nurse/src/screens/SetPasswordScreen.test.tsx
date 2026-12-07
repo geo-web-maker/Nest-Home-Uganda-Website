@@ -23,7 +23,7 @@ describe('nurse set-password screen', () => {
     vi.stubGlobal('fetch', fetchMock);
     show('?token=t&purpose=invite');
     fill('short', 'short');
-    expect(screen.getByRole('alert').textContent).toMatch(/at least 8/);
+    expect(screen.getByRole('alert').textContent).toMatch(/at least 12/);
     fill('password123', 'password123');
     expect(screen.getByRole('alert').textContent).toMatch(/too common/);
     fill('a-long-enough-pass', 'a-different-pass');

@@ -1,6 +1,7 @@
 import React, { type ErrorInfo, type ReactNode } from 'react';
 import { Button } from './ui/Button';
 import { reportClientError } from '../lib/api/clientErrors';
+import styles from './ClientErrorBoundary.module.css';
 
 type Props = { children: ReactNode };
 type State = { failed: boolean; incidentId: string };
@@ -13,7 +14,7 @@ export class ClientErrorBoundary extends React.Component<Props, State> {
   }
   render() {
     if (!this.state.failed) return this.props.children;
-    return <section role="alert" aria-live="assertive" style={{ maxWidth: 720, margin: '3rem auto', padding: '1.5rem' }}>
+    return <section role="alert" aria-live="assertive" className={styles.fallback}>
       <h1>Something went wrong</h1>
       <p>This screen could not be displayed. The technical error has been reported to the support diagnostics centre.</p>
       <p>Reference: <strong>{this.state.incidentId}</strong></p>

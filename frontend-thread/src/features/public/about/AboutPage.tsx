@@ -1,22 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { Arch } from '../../../components/thread/ThreadParts';
 import { CtaBand } from '../../../components/site/CtaBand';
-import { MapPlaceholder } from '../../../components/site/MapPlaceholder';
 import { PageHero } from '../../../components/site/PageHero';
 import { Rings } from '../../../components/site/Rings';
 import { Seo } from '../../../components/site/Seo';
-import { CheckList } from '../../../components/ui/CheckList';
 import { Button } from '../../../components/ui/Button';
 import { apiClient } from '../../../lib/api/client';
 import type { PublicPageContent } from './types';
 import { Reveal } from '../../../components/ui/Reveal';
+import { useSiteSettings } from '../../../lib/queries/site';
 import styles from './AboutPage.module.css';
 
 export function AboutPage() {
   const { t } = useTranslation('site');
   const { t: tc } = useTranslation('common');
+  const { data: site } = useSiteSettings();
   const story = useQuery({
     queryKey: ['public-page', 'about_story'],
     queryFn: () =>
@@ -29,6 +27,8 @@ export function AboutPage() {
         params: { lang: 'en' },
       }),
   });
+  const storyParagraphs = (story.data?.body ?? '').split(/\n\s*\n/).map((item) => item.trim()).filter(Boolean);
+  const credentialParagraphs = (credentials.data?.body ?? '').split(/\n\s*\n/).map((item) => item.trim()).filter(Boolean);
   const rings = [
     { id: 'trusted', title: t('about.promise.trustedTitle'), text: t('about.promise.trustedText') },
     {
@@ -49,6 +49,7 @@ export function AboutPage() {
         rule={t('about.rule')}
         title={t('about.title')}
         lead={t('about.lead')}
+        photo={site.site?.hero_images?.about ? { src: site.site.hero_images.about, alt: t('about.title') } : undefined}
         breadcrumb={[{ label: tc('nav.home'), to: '/' }, { label: t('about.rule') }]}
       />
       <section className={styles.story}>
@@ -62,12 +63,16 @@ export function AboutPage() {
                   {tc('actions.retry')}
                 </Button>
               </div>
-            ) : (
-              <p>{story.data?.body || t('about.clientToSupply')}</p>
-            )}
+            ) : storyParagraphs.length ? (
+              storyParagraphs.map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)
+            ) : null}
           </Reveal>
           <Reveal index={1}>
-            <MapPlaceholder label={t('about.teamPhotoPlaceholder')} />
+            <div className={styles.teamLink}>
+              <h3>{t('about.teamHeading')}</h3>
+              <p>{t('about.teamLead')}</p>
+              <Button href="/team" variant="outline">{t('about.teamCta')}</Button>
+            </div>
           </Reveal>
         </div>
       </section>
@@ -89,29 +94,9 @@ export function AboutPage() {
                 {tc('actions.retry')}
               </Button>
             </div>
-          ) : (
-            <p>{credentials.data?.body || t('about.clientToSupply')}</p>
-          )}
-          <Reveal>
-            <CheckList
-              label={t('about.credentialsHeading')}
-              items={[
-                { id: 'registration', text: t('about.credentialBusiness') },
-                { id: 'council', text: t('about.credentialCouncil') },
-                { id: 'insurance', text: t('about.credentialInsurance') },
-                { id: 'training', text: t('about.credentialTraining') },
-              ]}
-            />
-          </Reveal>
-        </div>
-      </section>
-      <section className={styles.doors} aria-label={t('about.promiseHeading')}>
-        <div className="container">
-          <div className={styles.doorGrid}>
-            <Link className={styles.door} to="/team"><Arch placeholder ratio="3/4" /><strong>{t('about.teamLinkTitle')}</strong><span>{t('about.teamLinkText')}</span></Link>
-            <Link className={styles.door} to="/areas"><Arch placeholder ratio="3/4" /><strong>{t('about.areasLinkTitle')}</strong><span>{t('about.areasLinkText')}</span></Link>
-            <Link className={styles.door} to="/careers"><Arch placeholder ratio="3/4" /><strong>{t('about.careersLinkTitle')}</strong><span>{t('about.careersLinkText')}</span></Link>
-          </div>
+          ) : credentialParagraphs.length ? (
+            credentialParagraphs.map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)
+          ) : null}
         </div>
       </section>
       <CtaBand

@@ -37,7 +37,7 @@ export function UpdateNotice({
       return (
         <Banner tone="info">
           {copy.update.noPolicyYet ?? 'No version policy published yet.'}{' '}
-          <span style={{ opacity: 0.7 }}>({copy.update.installed} {currentVersion})</span>
+          <span className="mk-update-installed-version">({copy.update.installed} {currentVersion})</span>
         </Banner>
       );
     }

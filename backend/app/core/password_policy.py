@@ -1,9 +1,9 @@
 """Everyday password rules: length first, no forced symbols, block obvious choices.
 
-Matches frontend/src/lib/passwordStrength.ts (minimum 8 characters).
+Matches frontend/src/lib/passwordStrength.ts (minimum 12 characters).
 """
 
-MIN_PASSWORD_LENGTH = 8
+MIN_PASSWORD_LENGTH = 12
 MAX_PASSWORD_LENGTH = 128
 
 _COMMON = frozenset(

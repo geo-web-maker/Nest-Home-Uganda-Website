@@ -1,7 +1,6 @@
 """Inbound trace: routing explanation, and conclusions drawn from the log. Uses fakes, no database."""
 import asyncio
 import httpx
-import pytest
 
 from app.modules.mail import inbound_trace as it
 

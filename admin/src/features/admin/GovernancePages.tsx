@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@shared/components/ui/Button';
@@ -217,8 +217,8 @@ export function PermissionsPage() {
               <span className={styles.matrixTags}>{person.is_superadmin ? <strong>Superadmin</strong> : null}<em>{person.status || '—'}</em></span>
             </th>)}
           </tr></thead>
-          <tbody>{[...scopeGroups.entries()].map(([group, list]) => <Fragment key={group}>
-            <tr><th scope="colgroup" colSpan={visibleUsers.length + 1} className={styles.matrixGroup}>{group}</th></tr>
+          {[...scopeGroups.entries()].map(([group, list]) => <tbody key={group}>
+            <tr><th scope="rowgroup" colSpan={visibleUsers.length + 1} className={styles.matrixGroup}>{group}</th></tr>
             {list.map((scope) => <tr key={scope.id}>
               <th scope="row" className={styles.matrixScope}>{scope.label || scope.id}<small>{scope.id}</small></th>
               {visibleUsers.map((person) => {
@@ -226,7 +226,7 @@ export function PermissionsPage() {
                 return <td key={person.id} className={granted ? styles.matrixYes : styles.matrixNo} aria-label={`${person.name}: ${scope.id}: ${granted ? 'granted' : 'not granted'}`}>{granted ? '✓' : '—'}</td>;
               })}
             </tr>)}
-          </Fragment>)}</tbody>
+          </tbody>)}
         </table>
       </div>}
       <p><a href="/users">Manage user assignments in Users and scopes</a>. This matrix is intentionally read-only and never grants permissions.</p>

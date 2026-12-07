@@ -257,6 +257,21 @@ async def set_values(
     """Persist a validated batch atomically, with one audit row per changed key."""
     active_pool = pool or db.get_pool()
     values = dict(values)
+    if values.get("mail.push_enabled") is True:
+        push_public = values.get("mail.push_vapid_public")
+        if push_public is None:
+            push_public = await get_value("mail.push_vapid_public", pool=active_pool, use_cache=False)
+        push_private = values.get("mail.push_vapid_private")
+        if push_private is None:
+            push_private = await get_value("mail.push_vapid_private", pool=active_pool, use_cache=False)
+        push_contact = values.get("mail.push_subject")
+        if push_contact is None:
+            push_contact = await get_value("mail.push_subject", pool=active_pool, use_cache=False)
+        if not str(push_public or "").strip() or not str(push_private or "").strip() or not str(push_contact or "").strip():
+            raise ValidationFailed(
+                "Configure the VAPID public key, private key and push contact before enabling browser notifications.",
+                {"mail.push_enabled": "push_setup_incomplete"},
+            )
     if "mail.domain" in values:
         old_domain = str(await get_value("mail.domain", pool=active_pool, use_cache=False) or "").strip().lower()
         new_domain = str(values["mail.domain"] or "").strip().lower()

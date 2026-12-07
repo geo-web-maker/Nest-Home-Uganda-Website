@@ -173,7 +173,7 @@ export function MapPicker({ tileUrl, lat, lng, radius, onChange, markers = NO_MA
       pin.current.setLatLng(position);
     }
     if (!ring.current) {
-      ring.current = L.circle(position, { radius: metres, color: '#1f6b4a', weight: 2, fillOpacity: 0.12, interactive: false }).addTo(instance);
+      ring.current = L.circle(position, { radius: metres, color: 'var(--forest)', weight: 2, fillOpacity: 0.12, interactive: false }).addTo(instance);
     } else {
       ring.current.setLatLng(position);
       ring.current.setRadius(metres);
@@ -196,7 +196,7 @@ export function MapPicker({ tileUrl, lat, lng, radius, onChange, markers = NO_MA
     group.clearLayers();
     markers.forEach((marker, index) => {
       if (!Number.isFinite(marker.lat) || !Number.isFinite(marker.lng)) return;
-      L.circleMarker([marker.lat, marker.lng], { radius: 6, color: '#a66a00', weight: 2, fillOpacity: 0.9 })
+      L.circleMarker([marker.lat, marker.lng], { radius: 6, color: 'var(--gold)', weight: 2, fillOpacity: 0.9 })
         .bindTooltip(marker.label ?? `Event ${index + 1}`)
         .addTo(group);
     });

@@ -1,5 +1,5 @@
 /** Everyday-service password rules: length first, no forced symbols, and a block on common choices. */
-export const MIN_PASSWORD_LENGTH = 8;
+export const MIN_PASSWORD_LENGTH = 12;
 export type PasswordStrength = 'empty' | 'short' | 'weak' | 'okay' | 'strong';
 
 const COMMON = new Set(

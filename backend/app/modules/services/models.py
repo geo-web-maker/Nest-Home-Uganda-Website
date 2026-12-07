@@ -19,6 +19,7 @@ class Service(ContentDocument):
     includes: list[dict[str, str]] = Field(default_factory=list)
     how_often: dict[str, str] = Field(default_factory=dict)
     photo_media_id: PydanticObjectId | None = None
+    hero_image_url: str = ""
     icon_key: str | None = None
     related: list[PydanticObjectId] = Field(default_factory=list)
     seo_title: dict[str, str] = Field(default_factory=dict)

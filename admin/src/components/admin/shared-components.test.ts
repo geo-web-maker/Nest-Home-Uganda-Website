@@ -55,6 +55,23 @@ describe('admin pages use the shared components', () => {
     expect(found.filter((file) => !stillHandDrawn.includes(file))).toEqual([]);
   });
 
+  it('keeps explicit header relationships in every remaining native data table', () => {
+    const dataTable = read(join(admin, '..', '..', 'components', 'admin', 'DataTable.tsx'));
+    const governance = read(join(admin, 'GovernancePages.tsx'));
+    const careRecords = read(join(admin, 'care', 'CareRecordsTable.tsx'));
+    const visitSchedule = read(join(admin, 'care', 'VisitSchedulePage.tsx'));
+
+    expect(dataTable).toMatch(/scope="col"/);
+    expect(dataTable).toMatch(/scope="row"/);
+    expect(governance).toMatch(/scope="col"/);
+    expect(governance).toMatch(/scope="rowgroup"/);
+    expect(governance).toMatch(/scope="row"/);
+    expect(careRecords).toMatch(/scope="col"/);
+    expect(careRecords).toMatch(/scope="row"/);
+    expect(visitSchedule).toMatch(/scope="col"/);
+    expect(visitSchedule).toMatch(/scope="row"/);
+  });
+
   it('has no label-and-select pairs and no raw selects: dropdowns come from Field', () => {
     expect(offenders(tsx, /<select[\s>]/)).toEqual([]);
   });

@@ -102,20 +102,30 @@ export function DataTable<T>({
                 {columns.map((column, index) => {
                   const content = column.cell(row);
                   const primary = index === 0;
-                  return (
+                  const cellContent = primary && href ? (
+                    <Link to={href} className={styles.link}>
+                      {content}
+                    </Link>
+                  ) : (
+                    content
+                  );
+                  return primary ? (
+                    <th
+                      key={column.key}
+                      role="rowheader"
+                      scope="row"
+                      className={cx(styles.cell, styles.primary)}
+                    >
+                      {cellContent}
+                    </th>
+                  ) : (
                     <td
                       key={column.key}
                       role="cell"
-                      data-label={primary ? undefined : column.header}
-                      className={cx(styles.cell, primary && styles.primary)}
+                      data-label={column.header}
+                      className={styles.cell}
                     >
-                      {primary && href ? (
-                        <Link to={href} className={styles.link}>
-                          {content}
-                        </Link>
-                      ) : (
-                        content
-                      )}
+                      {cellContent}
                     </td>
                   );
                 })}

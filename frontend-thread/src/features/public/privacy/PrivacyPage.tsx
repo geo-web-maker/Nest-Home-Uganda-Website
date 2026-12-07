@@ -7,7 +7,6 @@ import type { PublicPageContent } from './types';
 import { Reveal } from '../../../components/ui/Reveal';
 import styles from './PrivacyPage.module.css';
 
-const PLACEHOLDER = 'client to supply';
 export function PrivacyPage() {
   const { t } = useTranslation('site');
   const { t: tc } = useTranslation('common');
@@ -17,17 +16,15 @@ export function PrivacyPage() {
       apiClient.get<PublicPageContent>('/public/pages/privacy', { params: { lang: 'en' } }),
   });
   const suppliedBody = page.data?.body?.trim();
-  const blocks =
-    suppliedBody && suppliedBody !== PLACEHOLDER
-      ? [{ heading: page.data?.title || t('privacy.title'), body: suppliedBody }]
-      : [
-          { heading: t('privacy.collectHeading'), body: PLACEHOLDER },
-          { heading: t('privacy.useHeading'), body: PLACEHOLDER },
-          { heading: t('privacy.choicesHeading'), body: PLACEHOLDER },
-          { heading: t('privacy.cookiesHeading'), body: PLACEHOLDER },
-          { heading: t('privacy.retentionHeading'), body: PLACEHOLDER },
-          { heading: t('privacy.contactHeading'), body: PLACEHOLDER },
-        ];
+  const blocks = suppliedBody
+    ? suppliedBody
+        .split(/\n\s*\n/)
+        .map((body, index) => ({
+          heading: index === 0 ? page.data?.title || t('privacy.title') : '',
+          body: body.trim(),
+        }))
+        .filter((block) => block.body)
+    : [];
   return (
     <>
       <Seo
@@ -37,7 +34,7 @@ export function PrivacyPage() {
       />
       <PageHero
         rule={t('privacy.rule')}
-        title={t('privacy.title')}
+        title={page.data?.title || t('privacy.title')}
         lead={t('privacy.lead')}
         breadcrumb={[{ label: tc('nav.home'), to: '/' }, { label: t('privacy.rule') }]}
       />
@@ -46,12 +43,12 @@ export function PrivacyPage() {
           <div className={styles.body}>
             {page.isError && <p role="alert">{t('privacy.error')}</p>}
             {blocks.map((block) => (
-              <Reveal as="section" className={styles.block} key={block.heading}>
-                <h2>{block.heading}</h2>
+              <Reveal as="section" className={styles.block} key={`${block.heading}-${block.body}`}>
+                {block.heading ? <h2>{block.heading}</h2> : null}
                 <p>{block.body}</p>
               </Reveal>
             ))}
-            <p className={styles.notice}>{t('privacy.reviewNotice')}</p>
+            {!page.isError && !blocks.length ? <p>{t('privacy.empty')}</p> : null}
           </div>
         </div>
       </section>

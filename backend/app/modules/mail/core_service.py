@@ -10,7 +10,6 @@ import re
 import unicodedata
 import uuid
 from collections import OrderedDict
-from email.utils import parseaddr
 from typing import Any
 
 from app.modules.mail import db
@@ -682,12 +681,6 @@ async def create_draft(user_id: str, mailbox_id: str, payload: dict[str, Any], d
                     preserved_quote_html = (
                         None if payload.get("remove_quote") else existing_quote["quoted_html"]
                     )
-                    preserved_quote_kind = (
-                        None if payload.get("remove_quote") else existing_quote["quote_kind"]
-                    )
-                    preserved_quote_source = (
-                        None if payload.get("remove_quote") else existing_quote["quote_source_message_id"]
-                    )
                     old_images = await conn.fetch(
                         "SELECT id,object_key,size_bytes FROM attachment "
                         "WHERE message_id=$1 AND disposition='inline' AND source_attachment_id IS NULL",
@@ -732,8 +725,6 @@ async def create_draft(user_id: str, mailbox_id: str, payload: dict[str, Any], d
                         mid,
                     )
                     preserved_quote_html = quoted_html
-                    preserved_quote_kind = quote_kind
-                    preserved_quote_source = quote_source_message_id
 
                 for copied in copied_attachment_rows:
                     await conn.execute(
@@ -1195,7 +1186,7 @@ async def send_draft(user_id: str, draft_id: str, mailbox_id: str):
                 size_bytes,
                 reply_header,
             )
-            for target, _address in local:
+            for target, _ in local:
                 await conn.execute(
                     "INSERT INTO mailbox_message(mailbox_id,message_id,folder) "
                     "VALUES($1,$2,'inbox') ON CONFLICT DO NOTHING",
@@ -1206,9 +1197,9 @@ async def send_draft(user_id: str, draft_id: str, mailbox_id: str):
                 from app.modules.mail.notify import notify_new_mail
                 from app.modules.mail.unread_counter import refresh_for_mailboxes
 
-                await refresh_for_mailboxes(conn, [target for target, _address in local])
+                await refresh_for_mailboxes(conn, [target for target, _ in local])
                 notify_new_mail(
-                    [target for target, _address in local if str(target) != str(mailbox_id)],
+                    [target for target, _ in local if str(target) != str(mailbox_id)],
                     sender=str(draft["from_address"] or ""),
                     subject=str(draft["subject"] or ""),
                     exclude_user_id=user_id,

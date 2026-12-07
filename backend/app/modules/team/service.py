@@ -51,6 +51,7 @@ def _to_public(doc: TeamMember, lang: str) -> TeamMemberPublic:
         name=doc.name,
         role=resolve(doc.role, lang),
         qualification=resolve(doc.qualification, lang),
+        bio=resolve(doc.bio, lang),
         photo_media_id=(str(doc.photo_media_id) if doc.photo_media_id else None),
     )
 

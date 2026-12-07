@@ -16,3 +16,5 @@ prosemirror.net
 nest.invalid
 wa.me
 api.whatsapp.com
+
+admin.bhcug.com

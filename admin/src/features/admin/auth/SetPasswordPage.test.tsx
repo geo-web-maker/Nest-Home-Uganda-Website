@@ -37,7 +37,7 @@ describe('SetPasswordPage', () => {
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ status: 'ok' });
     setup();
     await fill('short', 'short');
-    expect(await screen.findByText('Use at least 8 characters.')).toBeInTheDocument();
+    expect(await screen.findByText('Use at least 12 characters.')).toBeInTheDocument();
     expect(post).not.toHaveBeenCalledWith('/auth/set-password', expect.anything(), expect.anything());
   });
 

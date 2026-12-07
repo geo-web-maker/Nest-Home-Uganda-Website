@@ -133,6 +133,9 @@ export const siteEn = {
     storyHeading: 'Our story',
     clientToSupply: 'client to supply',
     teamPhotoPlaceholder: 'Photo: the Nest team together',
+    teamHeading: 'Meet the team',
+    teamLead: 'Learn about the people who bring Bloomwell care into Ugandan homes.',
+    teamCta: 'View our team',
     promiseHeading: 'What we stand for',
     promise: {
       trustedTitle: 'Trusted',
@@ -248,6 +251,7 @@ export const siteEn = {
     retentionHeading: 'Data retention',
     contactHeading: 'Contact for data requests',
     reviewNotice: 'This draft must be reviewed by a Ugandan lawyer before launch.',
+    empty: 'Privacy content is being prepared.',
     error: 'We could not load the privacy page just now.',
   },
   serviceDetail: {

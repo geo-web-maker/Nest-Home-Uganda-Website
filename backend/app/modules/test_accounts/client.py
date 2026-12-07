@@ -582,7 +582,7 @@ async def add_visit(actor, *, day: int, at: str, length: int, state: str) -> dic
 
 async def shift_days(actor, days: int) -> dict:
     """Move the test world on (days > 0) or back (days < 0) by moving the test nurse's data the opposite way."""
-    cfg, _client, _place, nurse, _admin = await _require_present()
+    cfg, _, _, nurse, _ = await _require_present()
     new_offset = check_offset(cfg.day_offset, days)
     counts = await _shift_nurse_data(str(nurse.id), timedelta(days=-days))
     cfg.day_offset = new_offset
@@ -704,7 +704,7 @@ async def set_location(actor, *, lat: float, lng: float, radius_m: int) -> dict:
     from app.modules.visits.models import Visit
     from app.modules.visits.rules import make_snapshot
 
-    cfg, _client, place, _nurse, _admin = await _require_present()
+    cfg, _, place, _, _ = await _require_present()
     place.lat, place.lng, place.radius_m = lat, lng, radius_m
     place.geo = {"type": "Point", "coordinates": [lng, lat]}
     await place.save()

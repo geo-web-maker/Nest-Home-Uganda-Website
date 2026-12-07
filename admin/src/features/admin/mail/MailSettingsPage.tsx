@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { Modal } from '@shared/components/dialogs/Modal';
@@ -21,6 +21,14 @@ type Usage = {
   top_mailboxes: { local_part: string; sent: number }[];
 };
 type Message = { tone: 'success' | 'error'; text: string };
+
+const PUSH_SETUP_KEYS = new Set([
+  'mail.push_enabled',
+  'mail.push_vapid_public',
+  'mail.push_vapid_private',
+  'mail.push_subject',
+  'mail.push_show_preview',
+]);
 
 export function MailSettingsPage() {
   const { t } = useTranslation('admin');
@@ -60,10 +68,13 @@ export function MailSettingsPage() {
   const reload = () => client.invalidateQueries({ queryKey: ['mail'] });
 
   const save = useMutation({
-    mutationFn: (input: { key: string; value: unknown }) => apiClient.patch('/mail/settings', { values: { [input.key]: input.value } }),
-    onSuccess: async (_d, input) => {
+    mutationFn: (input: { values: Record<string, unknown> }) => apiClient.patch('/mail/settings', input),
+    onSuccess: async (_result, input) => {
+      const secretKeys = new Set(items.filter((item) => item.is_secret).map((item) => item.key));
+      setEdits((current) => Object.fromEntries(
+        Object.entries(current).map(([key, value]) => [key, secretKeys.has(key) && key in input.values ? '' : value]),
+      ));
       ok(t('mailSettings.saved'));
-      if (items.find((item) => item.key === input.key)?.is_secret) setEdits((current) => ({ ...current, [input.key]: '' }));
       await reload();
     },
     onError: () => fail(t('mailSettings.saveError')),
@@ -113,16 +124,33 @@ export function MailSettingsPage() {
     },
   });
 
-  const saveItem = (item: MailSetting) => {
-    const raw = edits[item.key];
-    if (raw === undefined) return;
-    const value = coerceSettingValue(item.type, raw);
-    if (value === undefined) return fail(t('mailSettings.saveError'));
-    save.mutate({ key: item.key, value });
-  };
-
   const groups = [...new Set(items.map((item) => item.group))];
   const setEdit = (key: string, value: string | boolean) => setEdits((current) => ({ ...current, [key]: value }));
+  const isChanged = (item: MailSetting) => {
+    const raw = edits[item.key];
+    if (item.is_secret) return typeof raw === 'string' && raw.trim().length > 0;
+    if (raw === undefined) return false;
+    const current = coerceSettingValue(item.type, raw);
+    const original = item.value ?? item.default;
+    return JSON.stringify(current) !== JSON.stringify(original);
+  };
+  const saveGroup = (groupItems: MailSetting[]) => {
+    const changedItems = groupItems.filter(isChanged);
+    if (changedItems.length === 0) return;
+    const values: Record<string, unknown> = {};
+    for (const item of changedItems) {
+      const value = coerceSettingValue(item.type, edits[item.key] ?? '');
+      if (value === undefined) return fail(t('mailSettings.saveError'));
+      values[item.key] = value;
+    }
+    save.mutate({ values });
+  };
+  const changedCount = (groupItems: MailSetting[]) => groupItems.filter(isChanged).length;
+
+  const publicPushKey = String(items.find((item) => item.key === 'mail.push_vapid_public')?.value ?? '').trim();
+  const privatePushKeyIsSet = Boolean(items.find((item) => item.key === 'mail.push_vapid_private')?.is_set);
+  const pushContact = String(items.find((item) => item.key === 'mail.push_subject')?.value ?? '').trim();
+  const pushSetupReady = Boolean(publicPushKey && privatePushKeyIsSet && pushContact);
 
   const control = (item: MailSetting) => {
     const edit = edits[item.key];
@@ -139,7 +167,8 @@ export function MailSettingsPage() {
       );
     }
     if (item.type === 'boolean') {
-      return <Checkbox label={item.label} checked={Boolean(edit)} onChange={(event) => setEdit(item.key, event.target.checked)} />;
+      const setupLock = item.key === 'mail.push_enabled' && !pushSetupReady && !Boolean(edit);
+      return <Checkbox label={item.label} checked={Boolean(edit)} disabled={setupLock} onChange={(event) => setEdit(item.key, event.target.checked)} />;
     }
     if (item.choices) {
       return (
@@ -181,27 +210,67 @@ export function MailSettingsPage() {
       <div className={styles.settingsStack}>
         <MailboxAdminSection />
 
-        {groups.map((group) => (
-          <section className={styles.panel} key={group} aria-label={group}>
-            <SectionHeader title={group} />
-            {items
-              .filter((item) => item.group === group)
-              .map((item) => (
-                <div className={styles.settingRow} key={item.key}>
-                  {control(item)}
-                  {item.help ? <p className={styles.settingHelp}>{item.help}</p> : null}
-                  <ButtonGroup size="compact">
-                    <Button disabled={save.isPending} onClick={() => saveItem(item)} aria-label={`${t('mailSettings.save')}: ${item.label}`}>
-                      {t('mailSettings.save')}
-                    </Button>
-                    <Button variant="outline" onClick={() => reset.mutate(item.key)} aria-label={`${t('mailSettings.resetButton')}: ${item.label}`}>
-                      {t('mailSettings.resetButton')}
-                    </Button>
-                  </ButtonGroup>
-                </div>
-              ))}
-          </section>
-        ))}
+        {groups.map((group) => {
+          const groupItems = items.filter((item) => item.group === group);
+          const pushItems = groupItems.filter((item) => PUSH_SETUP_KEYS.has(item.key));
+          const regularItems = groupItems.filter((item) => !PUSH_SETUP_KEYS.has(item.key));
+          return (
+            <Fragment key={group}>
+              {regularItems.length > 0 ? (
+                <section className={styles.panel} aria-label={group}>
+                  <SectionHeader
+                    title={group}
+                    actions={changedCount(regularItems) > 0 ? (
+                      <Button disabled={save.isPending} onClick={() => saveGroup(regularItems)}>
+                        {t('mailSettings.save')} ({changedCount(regularItems)})
+                      </Button>
+                    ) : undefined}
+                  />
+                  {regularItems.map((item) => (
+                    <div className={styles.settingRow} key={item.key}>
+                      {control(item)}
+                      {item.help ? <p className={styles.settingHelp}>{item.help}</p> : null}
+                      {isChanged(item) ? (
+                        <ButtonGroup size="compact">
+                          <Button variant="outline" disabled={reset.isPending} onClick={() => reset.mutate(item.key)} aria-label={`${t('mailSettings.resetButton')}: ${item.label}`}>
+                            {t('mailSettings.resetButton')}
+                          </Button>
+                        </ButtonGroup>
+                      ) : null}
+                    </div>
+                  ))}
+                </section>
+              ) : null}
+              {pushItems.length > 0 ? (
+                <section className={`${styles.panel} ${styles.pushPanel}`} aria-label="Browser notifications setup">
+                  <SectionHeader
+                    title="Browser notifications"
+                    actions={changedCount(pushItems) > 0 ? (
+                      <Button disabled={save.isPending} onClick={() => saveGroup(pushItems)}>
+                        {t('mailSettings.save')} ({changedCount(pushItems)})
+                      </Button>
+                    ) : undefined}
+                  />
+                  <p className={styles.settingHelp}>Configure the VAPID public and private keys and a contact address together. Save the keys and contact before enabling browser notifications.</p>
+                  {!pushSetupReady ? <Notice tone="info">Browser notifications stay off until the public key, private key and contact address are saved.</Notice> : null}
+                  {pushItems.map((item) => (
+                    <div className={styles.settingRow} key={item.key}>
+                      {control(item)}
+                      {item.help ? <p className={styles.settingHelp}>{item.help}</p> : null}
+                      {isChanged(item) ? (
+                        <ButtonGroup size="compact">
+                          <Button variant="outline" disabled={reset.isPending} onClick={() => reset.mutate(item.key)} aria-label={`${t('mailSettings.resetButton')}: ${item.label}`}>
+                            {t('mailSettings.resetButton')}
+                          </Button>
+                        </ButtonGroup>
+                      ) : null}
+                    </div>
+                  ))}
+                </section>
+              ) : null}
+            </Fragment>
+          );
+        })}
 
         <section className={styles.panel} aria-label={t('mailSettings.backfill')}>
           <SectionHeader title={t('mailSettings.backfill')} />

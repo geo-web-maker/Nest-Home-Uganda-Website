@@ -1,13 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { CtaBand } from '../../../components/site/CtaBand';
-import { Seo } from '../../../components/site/Seo';
+import { AccentText } from '../../../components/ui/AccentText';
 import { Button } from '../../../components/ui/Button';
 import { Reveal } from '../../../components/ui/Reveal';
-import { Arch, FillWords, Hang, HeroWords, ShapeField, Story, Tape } from '../../../components/thread/ThreadParts';
-import { ServiceStack, StackCard } from '../../../components/thread/ServiceStack';
+import { CtaBand } from '../../../components/site/CtaBand';
+import { Rings } from '../../../components/site/Rings';
+import { ServiceCard } from '../../../components/site/ServiceCard';
+import { Steps } from '../../../components/site/Steps';
+import { Strip } from '../../../components/site/Strip';
+import { TeamCard } from '../../../components/site/TeamCard';
+import { Seo } from '../../../components/site/Seo';
 import { apiClient } from '../../../lib/api/client';
-import { normaliseUgPhone } from '../../../lib/phone';
 import { useServices } from '../../../lib/queries/services';
 import { useSiteSettings } from '../../../lib/queries/site';
 import { servicePhotoUrl } from '../services/servicePhotos';
@@ -19,7 +22,7 @@ export function HomePage() {
   const { t } = useTranslation('site');
   const { t: tc } = useTranslation('common');
   const services = useServices();
-  const site = useSiteSettings();
+  const { data: site } = useSiteSettings();
   const team = useQuery({
     queryKey: ['public', 'team'],
     queryFn: () => apiClient.get<TeamMemberPublic[]>('/public/team', { params: { lang: 'en' } }),
@@ -31,86 +34,164 @@ export function HomePage() {
   const testimonials = useQuery({
     queryKey: ['public', 'testimonials'],
     enabled: settings.data?.home?.show_testimonials === true,
-    queryFn: () => apiClient.get<TestimonialPublic[]>('/public/testimonials', { params: { lang: 'en' } }),
+    queryFn: () =>
+      apiClient.get<TestimonialPublic[]>('/public/testimonials', { params: { lang: 'en' } }),
   });
-  const phone = site.data.business.phone;
-  const telHref = `tel:${normaliseUgPhone(phone) ?? phone.replace(/\s/g, '')}`;
-  const steps = [0, 1, 2].map((index) => ({ title: t(`home.steps.${index}.title`), text: t(`home.steps.${index}.text`) }));
-  const promise = [0, 1, 2].map((index) => ({ word: t(`home.promise.${index}.title`), text: t(`home.promise.${index}.text`) }));
-  const hangItems = [
-    { title: t('home.arches.0.title'), caption: t('home.arches.0.caption'), href: '/services', photo: '/images/services/service-0-elderly.jpg' },
-    { title: t('home.arches.1.title'), caption: t('home.arches.1.caption'), href: '/services', photo: '/images/services/service-1-postnatal.jpg' },
-    { title: t('home.arches.2.title'), caption: t('home.arches.2.caption'), href: '/services', photo: '/images/services/service-2-wound-care.jpg' },
-  ];
+  const home = site.home;
+  const promise = [0, 1, 2].map((index) => ({
+    id: String(index),
+    title: t(`home.promise.${index}.title`),
+    text: t(`home.promise.${index}.text`),
+  }));
+  const steps = [0, 1, 2].map((index) => ({
+    id: String(index),
+    number: `0${index + 1}`,
+    title: t(`home.steps.${index}.title`),
+    text: t(`home.steps.${index}.text`),
+  }));
+  const arches = [0, 1, 2].map((index) => ({
+    title: t(`home.arches.${index}.title`),
+    caption: t(`home.arches.${index}.caption`),
+  }));
   return (
     <>
-      <Seo title={t('home.seoTitle')} description={t('home.seoDescription')} path="/" />
-      <section className={`${styles.hero} on-hero`}>
-        <ShapeField variant="hero" />
+      <Seo title={t('home.seoTitle')} description={t('home.seoDescription')} path="/" 
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "Bloomwell Home Care Uganda",
+          url: "https://bhcug.com",
+          email: "info@bhcug.com",
+          telephone: "+256787499988",
+          logo: "https://bhcug.com/brand/bloomwell-logo.svg",
+        }} />
+      <section className={styles.hero} style={home?.hero_image_url ? { backgroundImage: `linear-gradient(90deg, rgba(11,46,42,.96) 0%, rgba(11,46,42,.72) 48%, rgba(11,46,42,.22) 100%), url(${home.hero_image_url})` } : undefined}>
         <div className={`container ${styles.heroInner}`}>
-          <HeroWords text={`${t('home.heroBefore')} ${t('home.heroAccent')} ${t('home.heroAfter')}`} />
-          <p className={styles.lead}>{t('home.lead')}</p>
-          <div className={styles.actions}>
-            <Button href="/contact">{t('home.primaryAction')}</Button>
-            <Button href="/services" variant="outline">{t('home.secondaryAction')}</Button>
+          <div className={styles.heroCopy}>
+            <p className={styles.rule}>{t('home.rule')}</p>
+            <h1>
+              {home?.headline || `${t('home.heroBefore')} ${t('home.heroAccent')} ${t('home.heroAfter')}`}
+            </h1>
+            <p className={styles.lead}>{home?.lead || t('home.lead')}</p>
+            <div className={styles.actions}>
+              <Button href="/contact">{home?.btn1 || t('home.primaryAction')}</Button>
+              <Button href="/services" variant="outline">
+                {home?.btn2 || t('home.secondaryAction')}
+              </Button>
+            </div>
+          </div>
+          <div className={styles.arches} aria-label={t('home.archesLabel')}>
+            {arches.map((arch, index) => (
+              <div key={arch.title} className={`${styles.archCard} ${styles[`arch${index + 1}`]}`}>
+                <span>{arch.title}</span>
+                <small>{arch.caption}</small>
+              </div>
+            ))}
           </div>
         </div>
-        <a href="#home-services" className={styles.cue}>{t('thread.scrollCue')}</a>
       </section>
-      {services.data?.length ? <Tape items={services.data.map((item) => item.name)} /> : null}
-      <section id="home-services" className={styles.railSection}>
-        {services.isError ? <div className="container"><p role="alert">{t('services.error')}</p></div> : services.data?.length ? (
-          <ServiceStack
-            head={<Reveal className={styles.railIntro}><h2>{t('home.servicesTitleBefore')} {t('home.servicesTitleAccent')} {t('home.servicesTitleAfter')}</h2><p>{t('home.servicesLead')}</p></Reveal>}
-          >
-            {services.data.map((service, index) => <StackCard key={service.id} index={index} number={service.number} title={service.name} summary={service.summary} href={`/services/${service.slug}`} photo={servicePhotoUrl(service)} tone={(['f', 's', 'l', 'w'] as const)[index % 4]} />)}
-          </ServiceStack>
-        ) : <div className="container"><p aria-busy="true">{t('services.loading')}</p></div>}
-      </section>
-      <section className={styles.hangSection}>
-        <div className={`container ${styles.whoGrid}`}>
-          <Reveal className={styles.whoHead}>
-            <h2>{t('thread.hangHeading')}</h2>
-            <p className={styles.whoLead}>{t('thread.hangLead')}</p>
-          </Reveal>
-          <Hang items={hangItems} label={t('thread.hangLabel')} />
-        </div>
-      </section>
-      <Story
-        steps={steps}
-        phone={phone}
-        telHref={telHref}
-        planItems={[t('thread.planWho'), t('thread.planWhat'), t('thread.planWhen')]}
-        photo="/images/services/service-0-elderly.jpg"
-        photoAlt=""
-        heading={t('thread.stepsHeading')}
-        callLabel={t('thread.firstCall')}
-        callSay={t('thread.callOrWhatsapp')}
-        callSame={t('thread.sameNumber')}
-        caption={steps[2]?.text ?? ''}
+      <Strip
+        text={settings.data?.home?.location_strip ?? t('home.strip')}
+        label={t('home.stripLabel')}
       />
-      <section className={styles.promiseSection}>
+      <section className={styles.services}>
         <div className="container">
-          <Reveal as="h2">{t('home.promiseTitleBefore')} {t('home.promiseTitleAccent')}</Reveal>
-          <FillWords items={promise} />
+          <p className={styles.rule}>{t('home.servicesRule')}</p>
+          <h2>
+            {t('home.servicesTitleBefore')} <AccentText>{t('home.servicesTitleAccent')}</AccentText>{' '}
+            {t('home.servicesTitleAfter')}
+          </h2>
+          {services.isError ? (
+            <p role="alert">{t('services.error')}</p>
+          ) : services.data?.length ? (
+            <ul className={styles.serviceGrid}>
+              {services.data.map((service, index) => (
+                <Reveal as="li" index={index % 4} key={service.id}>
+                  <ServiceCard service={service} photoUrl={servicePhotoUrl(service)} />
+                </Reveal>
+              ))}
+            </ul>
+          ) : (
+            <p aria-busy="true">{t('services.loading')}</p>
+          )}
+          <div className={styles.center}>
+            <Button href="/services" variant="outline">
+              {t('home.allServices')}
+            </Button>
+          </div>
         </div>
       </section>
-      {settings.data?.home?.show_team !== false && team.data?.length ? (
-        <section className={styles.teamSection}>
-          <div className="container">
-                        <div className={styles.sectionHeading}><h2>{t('home.teamTitleBefore')} {t('home.teamTitleAccent')}</h2><Button href="/team" variant="outline">{t('home.meetTeam')}</Button></div>
-            <div className={styles.teamGrid}>{team.data.slice(0, 4).map((member, index) => <Reveal key={member.id} index={index}><div className={styles.teamDoor}><Arch placeholder ratio="3/4" /><h3>{member.name}</h3><p>{[member.role, member.qualification].filter(Boolean).join(' · ')}</p></div></Reveal>)}</div>
-          </div>
-        </section>
-      ) : null}
+      <section className={styles.promise}>
+        <div className="container">
+          <p className={styles.rule}>{t('home.promiseRule')}</p>
+          <h2>
+            {t('home.promiseTitleBefore')} <AccentText>{t('home.promiseTitleAccent')}</AccentText>
+          </h2>
+          <Reveal>
+            <Rings items={promise} label={t('home.promiseRule')} />
+          </Reveal>
+        </div>
+      </section>
+      <section className={styles.how}>
+        <div className="container">
+          <p className={styles.rule}>{t('home.stepsRule')}</p>
+          <h2>
+            {t('home.stepsTitleBefore')} <AccentText>{t('home.stepsTitleAccent')}</AccentText>
+          </h2>
+          <Reveal>
+            <Steps items={steps} label={t('home.stepsRule')} />
+          </Reveal>
+        </div>
+      </section>
       {settings.data?.home?.show_testimonials === true && testimonials.data?.length ? (
         <section className={styles.testimonials}>
-          <div className="container"><h2>{t('home.testimonialsTitle')}</h2>
-            <div className={styles.quoteGrid}>{testimonials.data.slice(0, 3).map((item) => <blockquote key={item.id}><span aria-hidden="true">“</span><p>{item.quote}</p><footer>{item.first_name}, {item.area}</footer></blockquote>)}</div>
+          <div className="container">
+            <p className={styles.rule}>{t('home.testimonialsRule')}</p>
+            <h2>{t('home.testimonialsTitle')}</h2>
+            <ul className={styles.testimonialGrid}>
+              {testimonials.data.slice(0, 3).map((item, index) => (
+                <Reveal as="li" index={index} key={item.id}>
+                  <blockquote>{item.quote}</blockquote>
+                  <p>
+                    {item.first_name}, {item.area}
+                  </p>
+                </Reveal>
+              ))}
+            </ul>
           </div>
         </section>
       ) : null}
-      <CtaBand heading={t('home.ctaHeading')} bookLabel={t('home.ctaBook')} whatsappLabel={tc('actions.whatsapp')} />
+      {settings.data?.home?.show_team !== false && team.data?.length ? (
+        <section className={styles.team}>
+          <div className="container">
+            <p className={styles.rule}>{t('home.teamRule')}</p>
+            <h2>
+              {t('home.teamTitleBefore')} <AccentText>{t('home.teamTitleAccent')}</AccentText>
+            </h2>
+            <ul className={styles.teamGrid}>
+              {team.data.slice(0, 4).map((member, index) => (
+                <Reveal as="li" index={index} key={member.id}>
+                  <TeamCard
+                    name={member.name}
+                    role={[member.role, member.qualification].filter(Boolean).join(' · ')}
+                    placeholderLabel={t('team.photoPlaceholder')}
+                  />
+                </Reveal>
+              ))}
+            </ul>
+            <div className={styles.center}>
+              <Button href="/team" variant="outline">
+                {t('home.meetTeam')}
+              </Button>
+            </div>
+          </div>
+        </section>
+      ) : null}
+      <CtaBand
+        heading={t('home.ctaHeading')}
+        bookLabel={t('home.ctaBook')}
+        whatsappLabel={tc('actions.whatsapp')}
+      />
     </>
   );
 }
