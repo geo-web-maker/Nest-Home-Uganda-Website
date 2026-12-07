@@ -25,6 +25,7 @@ import { BillingDialogs } from './BillingDialogs';
 import { newInvoiceItem, type AgreementOption, type EditorItem, type Invoice, type Payment } from './billingTypes';
 import { BillingInvoiceDetail } from './BillingInvoiceDetail';
 import { useBillingAgreementOptions } from './useBillingAgreementOptions';
+import styles from './BillingPage.module.css';
 
 type PageResult<T> = { items: T[]; total: number };
 const today = new Date().toISOString().slice(0, 10);

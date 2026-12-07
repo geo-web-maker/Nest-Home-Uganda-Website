@@ -6,6 +6,7 @@ import { careersRoute, jobDetailRoute } from '../features/public/careers';
 import { AgreementPublicPage } from '../features/public/agreements/AgreementPublicPage';
 import { VerifyAgreementPage } from '../features/public/agreements/VerifyAgreementPage';
 import { articleRoute, faqRoute } from '../features/public/faq';
+import { feedbackRoute } from '../features/public/feedback';
 import { homeRoute } from '../features/public/home';
 import { howItWorksRoute } from '../features/public/how-it-works';
 import { NotFoundPage } from '../features/public/NotFoundPage';
@@ -45,6 +46,7 @@ export const routes: RouteRecord[] = [
           privacyRoute,
           careersRoute,
           contactRoute,
+          feedbackRoute,
           jobDetailRoute,
           { path: '*', Component: NotFoundPage },
         ],

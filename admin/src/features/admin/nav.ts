@@ -27,6 +27,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   // Open to every signed-in user: anyone must be able to check for and install app updates.
   { path: '/app-center', labelKey: 'appCenter', scopes: [], icon: 'appCenter', group: 'website' },
   { path: '/enquiries', labelKey: 'enquiries', scopes: ['enquiries:read'], icon: 'enquiries', group: 'website' },
+  { path: '/feedback', labelKey: 'feedback', scopes: ['feedback:read'], icon: 'feedback', group: 'website' },
   { path: '/careers', labelKey: 'careers', scopes: ['jobs:read'], icon: 'careers', group: 'website' },
   { path: '/applications', labelKey: 'applications', scopes: ['applications:read'], icon: 'applications', group: 'website' },
   { path: '/content', labelKey: 'content', scopes: ['content:read'], icon: 'content', group: 'website' },

@@ -11,6 +11,10 @@
     {
       "source": "/verify/:path*",
       "destination": "/agreement-shell.html"
+    },
+    {
+      "source": "/feedback/:path*",
+      "destination": "/feedback-shell.html"
     }
   ],
   "redirects": [

@@ -50,6 +50,8 @@ from app.modules.clicks.models import ClickStat
 from app.modules.dashboard import router as dashboard_router
 from app.modules.enquiries import router as enquiries_router
 from app.modules.enquiries.models import Enquiry
+from app.modules.feedback import router as feedback_router
+from app.modules.feedback.models import FeedbackForm, FeedbackInvite, FeedbackResponse
 from app.modules.faqs import router as faqs_router
 from app.modules.faqs.models import Faq
 from app.modules.field import router as field_router
@@ -111,6 +113,9 @@ DOCUMENT_MODELS: list[type[Document]] = [
     ContentVersion,
     Service,
     Enquiry,
+    FeedbackForm,
+    FeedbackInvite,
+    FeedbackResponse,
     ClickStat,
     SmsLog,
     TeamMember,
@@ -176,6 +181,8 @@ ROUTERS: list[APIRouter] = [
     services_router.admin_router,
     enquiries_router.public_router,
     enquiries_router.admin_router,
+    feedback_router.public_router,
+    feedback_router.admin_router,
     clicks_router.public_router,
     team_router.public_router,
     team_router.admin_router,

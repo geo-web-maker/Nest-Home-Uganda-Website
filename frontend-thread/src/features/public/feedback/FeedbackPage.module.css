@@ -1,0 +1,31 @@
+/* Thread site look: paper background, dark strong cards, display type and pill choices. */
+.section{padding-block:clamp(44px,7vw,90px);background:var(--paper);color:var(--ink)}
+.wrap{max-width:760px}
+.form{display:grid;gap:var(--space-lg,24px)}
+.note{margin:0;color:var(--muted);font:500 .95rem/1.5 var(--font-body)}
+.card{display:grid;gap:var(--space-sm,14px);justify-items:start;padding:var(--space-xl,32px);border-radius:var(--radius-card);background:var(--strong-bg);color:var(--strong-ink)}
+.card p{margin:0;color:var(--strong-muted)}
+.cardTitle{margin:0;color:var(--strong-accent);font:700 .8rem/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase}
+.question{margin:0;min-width:0;padding:0 0 var(--space-lg,24px);border:0;border-bottom:1px solid var(--rule)}
+.question:last-of-type{border-bottom:0}
+.questionError{border-bottom-color:#B3261E}
+.legend{display:block;width:100%;padding:0;margin-bottom:var(--space-sm,12px);font:600 clamp(1.15rem,1rem + .6vw,1.45rem)/1.25 var(--font-display);color:var(--ink)}
+.hint{font:600 .72rem/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.native{position:absolute;opacity:0;width:1px;height:1px}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.stars{display:flex;gap:2px}
+.star{position:relative;display:grid;place-items:center;width:52px;height:52px;font-size:2.2rem;line-height:1;color:var(--rule);cursor:pointer;transition:transform var(--dur-micro,120ms) var(--ease-out,ease-out)}
+.star:hover{transform:scale(1.12)}
+.starOn{color:var(--accent-text,var(--accent))}
+.star:focus-within,.pill:focus-within,.choice:focus-within{outline:3px solid var(--accent);outline-offset:3px}
+.scale{display:flex;flex-wrap:wrap;gap:8px}
+.pill{position:relative;display:grid;place-items:center;min-width:46px;min-height:46px;border:1.5px solid var(--line-field);border-radius:999px;background:var(--card);color:var(--ink);font:700 1rem/1 var(--font-body);cursor:pointer}
+.pillOn,.choiceOn{border-color:var(--strong-bg);background:var(--strong-bg);color:var(--strong-ink)}
+.scaleEnds{display:flex;justify-content:space-between;margin:8px 0 0;color:var(--muted);font:500 .8rem/1 var(--font-body)}
+.choices{display:flex;flex-wrap:wrap;gap:10px}
+.choice{position:relative;display:inline-flex;align-items:center;min-height:48px;padding:10px 20px;border:1.5px solid var(--line-field);border-radius:999px;background:var(--card);color:var(--ink);font:600 1rem/1.2 var(--font-body);cursor:pointer}
+.text{display:block;width:100%;padding:14px 18px;border:1.5px solid var(--line-field);border-radius:var(--radius-field,14px);background:var(--card);color:var(--ink);font:500 1rem/1.5 var(--font-body)}
+.text:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.error{margin:8px 0 0;color:#B3261E;font:700 .95rem/1.4 var(--font-body)}
+.trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (prefers-reduced-motion:reduce){.star{transition:none}.star:hover{transform:none}}

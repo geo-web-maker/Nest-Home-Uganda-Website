@@ -1,0 +1,178 @@
+/* Nest site look: calm white panels, leaf green selection, serif headings. */
+.section {
+  padding-block: 48px 72px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.wrap {
+  max-width: 720px;
+}
+.form {
+  display: grid;
+  gap: 20px;
+}
+.note {
+  margin: 0;
+  color: var(--mut);
+  font-size: 0.95rem;
+}
+.card {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surf);
+}
+.cardTitle {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  color: var(--forest);
+}
+.question {
+  margin: 0;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surf);
+}
+.questionError {
+  border-color: var(--danger);
+}
+.legend {
+  padding-inline: 4px;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--forest);
+}
+.hint {
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--mut);
+}
+.native {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.stars {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+.star {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--line-strong);
+  cursor: pointer;
+}
+.starOn {
+  color: var(--gold);
+}
+.star:focus-within,
+.pill:focus-within,
+.choice:focus-within {
+  outline: 3px solid var(--leaf);
+  outline-offset: 2px;
+}
+.scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.pill {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surf);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pillOn,
+.choiceOn {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+.scaleEnds {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0 0;
+  color: var(--mut);
+  font-size: 0.8rem;
+}
+.choices {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surf);
+  cursor: pointer;
+}
+.text {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surf);
+  color: var(--ink);
+  font: inherit;
+}
+.text:focus-visible {
+  outline: 3px solid var(--leaf);
+  outline-offset: 1px;
+}
+.error {
+  margin: 8px 0 0;
+  color: var(--danger);
+  font-weight: 600;
+}
+.trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (max-width: 480px) {
+  .question {
+    padding: 14px;
+  }
+  .pill {
+    min-width: 40px;
+  }
+}

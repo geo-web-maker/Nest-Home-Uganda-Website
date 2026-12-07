@@ -10,6 +10,7 @@ import { ClientDetailPage } from './care/clients/ClientDetailPage';
 import { NurseDetailPage } from './care/nurses/NurseDetailPage';
 import { SOSConsolePage } from './care/SafetyAndSetupPages';
 import { EnquiryDetailPage } from './enquiry-detail';
+import { FeedbackFormPage } from './feedback';
 import { JobEditorPage } from './jobs/JobEditorPage';
 import { ADMIN_NAV, scopesFor } from './nav';
 import { AdminPlaceholder, adminScreens } from './screens';
@@ -52,6 +53,14 @@ export function Component() {
               element={
                 <RequireScopes scopes={scopesFor('/enquiries')}>
                   <EnquiryDetailPage />
+                </RequireScopes>
+              }
+            />
+            <Route
+              path="feedback/:id"
+              element={
+                <RequireScopes scopes={scopesFor('/feedback')}>
+                  <FeedbackFormPage />
                 </RequireScopes>
               }
             />

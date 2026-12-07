@@ -59,7 +59,7 @@ type CareScreenFormProps = {
   onAuditFiltersChange: (filters: AuditFilters) => void;
   onApplyAuditFilters: () => void;
   settings: CareRow[];
-  onSaveSetting: (id: string, value: unknown) => void;
+  onSaveSetting: (id: string, value: unknown) => Promise<void>;
   readiness: CareRow | null;
   selected: CareRow | null;
   onSelectedChange: (value: CareRow | null) => void;
@@ -116,7 +116,6 @@ export function CareScreenForm({
   onSaveSetting,
   readiness,
   selected,
-  onSelectedChange,
   onPreviewData,
 }: CareScreenFormProps) {
   switch (screen) {

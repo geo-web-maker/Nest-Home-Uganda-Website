@@ -17,6 +17,8 @@ SCOPES: tuple[Scope, ...] = (
     Scope("dashboard:view", "Dashboard", "See the dashboard"),
     Scope("enquiries:read", "Enquiries", "View enquiries"),
     Scope("enquiries:write", "Enquiries", "Change status, assign, add notes, create enquiries"),
+    Scope("feedback:read", "Feedback", "View feedback forms, results and exports"),
+    Scope("feedback:write", "Feedback", "Create, edit, open, close and delete feedback forms"),
     Scope("jobs:read", "Careers", "View jobs"),
     Scope("jobs:write", "Careers", "Create, edit, publish, close and delete jobs"),
     Scope("applications:read", "Applications", "View applications and CV links"),

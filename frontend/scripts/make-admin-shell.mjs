@@ -14,6 +14,8 @@ if (rootStart === -1 || rootEnd === -1 || rootEnd < rootStart) {
 
 const SHELLS = [
   ['agreement-shell.html', 'Your care agreement | Bloomwell Home Care Uganda'],
+  // Public feedback forms are made in the admin, so each link is rendered in the browser.
+  ['feedback-shell.html', 'Share your feedback | Bloomwell Home Care Uganda'],
   // Served with a 404 status for any unknown address (Cloudflare not_found_handling "404-page", Vercel and
   // Pages pick up /404.html automatically). The router's catch-all route renders the branded not-found page.
   ['404.html', 'Page not found | Bloomwell Home Care Uganda'],

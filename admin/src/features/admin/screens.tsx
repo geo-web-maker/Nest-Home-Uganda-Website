@@ -20,6 +20,7 @@ import { ApplicationsPage } from './applications';
 import { ContentPage } from './content';
 import { DashboardPage } from './dashboard';
 import { EnquiriesPage } from './enquiries';
+import { FeedbackListPage } from './feedback';
 import { JobsPage } from './jobs';
 import { ReportsPage } from './reports';
 import { SettingsPage } from './settings';
@@ -46,6 +47,7 @@ export const adminScreens: Partial<Record<string, ComponentType>> = {
   '/diagnostics': DiagnosticsPage,
   '/activity': ActivityPage,
   '/enquiries': EnquiriesPage,
+  '/feedback': FeedbackListPage,
   '/careers': JobsPage,
   '/applications': ApplicationsPage,
   '/content': ContentPage,

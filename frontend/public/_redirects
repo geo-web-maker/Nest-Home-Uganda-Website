@@ -3,3 +3,4 @@
 /agreement/* /agreement-shell 200
 /a/* /agreement-shell 200
 /verify/* /agreement-shell 200
+/feedback/* /feedback-shell 200

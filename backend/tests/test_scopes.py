@@ -7,7 +7,7 @@ from app.modules.auth.scopes import ALL_SCOPE_IDS, SCOPES, read_scope_for
 
 # BUILDER_INSTRUCTIONS 12.2, copied by hand. A change to the registry must change this too.
 EXPECTED = {
-    "dashboard:view", "enquiries:read", "enquiries:write", "jobs:read", "jobs:write",
+    "dashboard:view", "enquiries:read", "enquiries:write", "feedback:read", "feedback:write", "jobs:read", "jobs:write",
     "applications:read", "applications:write", "content:read", "content:write",
     "content:publish", "media:write", "translations:write", "translations:review",
     "settings:read", "settings:write", "users:read", "users:write", "reports:read",

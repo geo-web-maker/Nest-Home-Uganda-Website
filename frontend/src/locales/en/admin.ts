@@ -1,4 +1,5 @@
 import { adminCareEn } from './adminCare';
+import { adminFeedbackEn } from './adminFeedback';
 /** English copy for the admin screens. Permission checks are based on scopes. */
 export const adminEn = {
   nav: {
@@ -8,6 +9,7 @@ export const adminEn = {
     mailShared: 'Shared mailboxes',
     clientControl: 'Client control',
     enquiries: 'Enquiries',
+    feedback: 'Feedback',
     careers: 'Careers',
     applications: 'Applications',
     content: 'Content',
@@ -489,6 +491,7 @@ export const adminEn = {
     testError: 'Provider test failed.',
   },
   care: adminCareEn,
+  feedback: adminFeedbackEn,
   layout: {
     sidebarLabel: 'Admin',
     shortcutsLabel: 'Admin shortcuts',
