@@ -45,6 +45,7 @@ from app.modules.care_ops.models import (
     SOSEvent,
 )
 from app.modules.clicks import router as clicks_router
+from app.modules import content_transfer as content_transfer_router
 from app.modules.clicks.models import ClickStat
 from app.modules.dashboard import router as dashboard_router
 from app.modules.enquiries import router as enquiries_router
@@ -193,6 +194,7 @@ ROUTERS: list[APIRouter] = [
     media_router.router,
     jobs_router.public_router,
     jobs_router.admin_router,
+    content_transfer_router.router,
     applications_router.public_router,
     applications_router.admin_router,
     settings_router.public_router,

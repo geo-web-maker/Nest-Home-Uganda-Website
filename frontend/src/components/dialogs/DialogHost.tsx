@@ -94,12 +94,11 @@ export function DialogHost() {
               autoFocus
               type={secret && !reveal ? 'password' : 'text'}
               autoComplete={secret ? 'new-password' : 'off'}
-              className={secret ? styles.secret : undefined}
+              className={secret ? `${styles.field} ${styles.secret}` : styles.field}
               aria-label={current.message}
               placeholder={placeholder}
               value={text}
               onChange={(event) => setText(event.target.value)}
-              className={styles.field}
             />
           )}
           {secret ? (
@@ -129,7 +128,7 @@ export function DialogHost() {
               autoFocus: index === 0,
               placeholder: field.placeholder,
               value: values[field.name] ?? '',
-              style: fieldStyle,
+              className: styles.field,
             };
             return (
               <div key={field.name}>

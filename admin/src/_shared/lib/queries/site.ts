@@ -12,6 +12,8 @@ export type SiteSettings = {
     /** Opening hours; "Add opening hours" until supplied (spec 12.2). */
     hours?: string;
   };
+  home?: { headline?: string; accent?: string; lead?: string; btn1?: string; btn2?: string; hero_image_url?: string; location_strip?: string; show_team?: boolean; show_testimonials?: boolean };
+  site?: { hero_images?: Record<string, string> };
   forms?: { open_whatsapp_after?: boolean };
 };
 

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { CtaBand } from '../../../components/site/CtaBand';
+import { MapPlaceholder } from '../../../components/site/MapPlaceholder';
 import { PageHero } from '../../../components/site/PageHero';
 import { Rings } from '../../../components/site/Rings';
 import { Seo } from '../../../components/site/Seo';
@@ -65,7 +66,12 @@ export function AboutPage() {
               </div>
             ) : storyParagraphs.length ? (
               storyParagraphs.map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)
-            ) : null}
+            ) : (
+              <>
+                <MapPlaceholder label={t('about.teamPhotoPlaceholder')} />
+                <p>{t('about.clientToSupply')}</p>
+              </>
+            )}
           </Reveal>
           <Reveal index={1}>
             <div className={styles.teamLink}>
@@ -96,7 +102,7 @@ export function AboutPage() {
             </div>
           ) : credentialParagraphs.length ? (
             credentialParagraphs.map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)
-          ) : null}
+          ) : <p>{t('about.clientToSupply')}</p>}
         </div>
       </section>
       <CtaBand

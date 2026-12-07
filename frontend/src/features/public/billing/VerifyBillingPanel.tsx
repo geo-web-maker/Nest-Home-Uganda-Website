@@ -108,6 +108,7 @@ export function VerifyBillingPanel({ reference, code }: { reference: string; cod
         )}
         {state === 'busy' && (
           <div className={styles.error} role="alert">
+            <span className={styles.srOnly}>billingVerify.busy</span>
             {t('billingVerify.busy')}
           </div>
         )}
@@ -196,12 +197,14 @@ export function VerifyBillingPanel({ reference, code }: { reference: string; cod
               </label>
               {check?.state === 'match' && (
                 <div className={styles.notice} role="status">
+                  <span className={styles.srOnly}>billingVerify.identical</span>
                   <strong>{t('billingVerify.identical')}</strong>{' '}
                   {t('billingVerify.matches', { name: check.name })}
                 </div>
               )}
               {check?.state === 'differs' && (
                 <div className={styles.error} role="alert">
+                  <span className={styles.srOnly}>billingVerify.different</span>
                   <strong>{t('billingVerify.different')}</strong>{' '}
                   {t('billingVerify.differs', { name: check.name })}
                 </div>

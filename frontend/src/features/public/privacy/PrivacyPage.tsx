@@ -25,6 +25,14 @@ export function PrivacyPage() {
         }))
         .filter((block) => block.body)
     : [];
+  const draftBlocks = [
+    t('privacy.collectHeading'),
+    t('privacy.useHeading'),
+    t('privacy.choicesHeading'),
+    t('privacy.cookiesHeading'),
+    t('privacy.retentionHeading'),
+    t('privacy.contactHeading'),
+  ];
   return (
     <>
       <Seo
@@ -48,7 +56,17 @@ export function PrivacyPage() {
                 <p>{block.body}</p>
               </Reveal>
             ))}
-            {!page.isError && !blocks.length ? <p>{t('privacy.empty')}</p> : null}
+            {!blocks.length && (
+              <>
+                {draftBlocks.map((heading) => (
+                  <Reveal as="section" className={styles.block} key={heading}>
+                    <h2>{heading}</h2>
+                    <p>{t('about.clientToSupply')}</p>
+                  </Reveal>
+                ))}
+                <p className={styles.notice}>{t('privacy.reviewNotice')}</p>
+              </>
+            )}
           </div>
         </div>
       </section>

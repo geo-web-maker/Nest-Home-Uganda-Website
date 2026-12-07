@@ -157,7 +157,42 @@ export function ContentPage() {
   const [form, setForm] = useState<Record<string, string | boolean>>({});
   const [editorOpen, setEditorOpen] = useState(false);
   const canWrite = hasScopes(user, ['content:write']);
+  const canRead = hasScopes(user, ['content:read']);
   const canPublish = hasScopes(user, ['content:publish']);
+  const [transferFile, setTransferFile] = useState<File | null>(null);
+  const [transferPreview, setTransferPreview] = useState<{ counts: Record<string, number>; manifest?: { version?: number } } | null>(null);
+  const [transferResult, setTransferResult] = useState<string | null>(null);
+  const downloadArchive = async (path: string, filename: string) => {
+    const blob = await apiClient.getBlob(path);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+  const validateTransfer = useMutation({
+    mutationFn: async (file: File) => {
+      const body = new FormData();
+      body.append('file', file);
+      return apiClient.post<{ counts: Record<string, number>; manifest?: { version?: number } }>('/admin/content-transfer/validate', body);
+    },
+    onSuccess: (result) => { setTransferPreview(result); setTransferResult(null); },
+  });
+  const importTransfer = useMutation({
+    mutationFn: async (file: File) => {
+      const body = new FormData();
+      body.append('file', file);
+      return apiClient.post<{ counts: Record<string, number>; missing_assets: string[] }>('/admin/content-transfer/import', body);
+    },
+    onSuccess: (result) => {
+      setTransferResult(`Imported ${Object.values(result.counts).reduce((sum, value) => sum + value, 0)} records.` +
+        (result.missing_assets.length ? ` ${result.missing_assets.length} media asset(s) were missing from the archive.` : ''));
+      setTransferPreview(null);
+      setTransferFile(null);
+      void client.invalidateQueries({ queryKey: ['admin', 'content'] });
+    },
+  });
   const itemsQuery = useQuery({
     queryKey: ['admin', 'content', tab],
     queryFn: () =>
@@ -256,6 +291,21 @@ export function ContentPage() {
           ) : undefined
         }
       />
+      <section className={styles.transfer} aria-labelledby="content-transfer-heading">
+        <div>
+          <h2 id="content-transfer-heading">Export / import all content</h2>
+          <p className={styles.help}>Export services, hero media, pages including privacy content, careers, articles, settings and every other writable public-site record in one structured ZIP. Imports add or update records by ID and never delete records missing from the archive.</p>
+        </div>
+        <div className={styles.rowActions}>
+          <Button variant="outline" disabled={!canRead} onClick={() => void downloadArchive('/admin/content-transfer/export', 'bloomwell-content-export.zip')}>Export all content</Button>
+          <Button variant="outline" disabled={!canRead} onClick={() => void downloadArchive('/admin/content-transfer/sample', 'bloomwell-content-sample.zip')}>Download sample ZIP</Button>
+          {canWrite && <label className={styles.fileButton}>Choose ZIP<input type="file" accept=".zip,application/zip" hidden onChange={(event) => { const file = event.target.files?.[0] ?? null; setTransferFile(file); setTransferPreview(null); setTransferResult(null); if (file) validateTransfer.mutate(file); }} /></label>}
+        </div>
+        {transferFile && <p className={styles.note}>Selected: <strong>{transferFile.name}</strong>{validateTransfer.isPending ? ' — validating…' : ''}</p>}
+        {transferPreview && <div className={styles.preview} role="status"><strong>Validated archive (format v{transferPreview.manifest?.version ?? 1})</strong><p>{Object.entries(transferPreview.counts).map(([key, count]) => `${key}: ${count}`).join(' · ')}</p><Button disabled={importTransfer.isPending} onClick={() => { if (window.confirm('Import this validated archive? Existing records with matching IDs will be overwritten.')) importTransfer.mutate(transferFile!); }}>Apply import</Button></div>}
+        {transferResult && <p className={styles.success} role="status">{transferResult}</p>}
+        {(validateTransfer.isError || importTransfer.isError) && <p className={styles.error} role="alert">The archive could not be processed. Check that it is a Bloomwell sample/export ZIP and try again.</p>}
+      </section>
       <FilterTabs
         label={t('content.tabsLabel')}
         value={tab}

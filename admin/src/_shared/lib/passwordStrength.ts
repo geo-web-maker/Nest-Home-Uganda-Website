@@ -17,8 +17,8 @@ export function isWeakPassword(password: string): boolean {
 
 export function passwordStrength(password: string): PasswordStrength {
   if (!password) return 'empty';
-  if (password.length < MIN_PASSWORD_LENGTH) return 'short';
   if (isWeakPassword(password)) return 'weak';
+  if (password.length < MIN_PASSWORD_LENGTH) return 'short';
   const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((re) => re.test(password)).length;
   return password.length >= 12 || (password.length >= 10 && classes >= 3) ? 'strong' : 'okay';
 }

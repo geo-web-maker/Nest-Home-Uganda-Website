@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { InfoCard } from '../../../components/site/InfoCard';
+import { MapPlaceholder } from '../../../components/site/MapPlaceholder';
 import { PageHero } from '../../../components/site/PageHero';
 import { Seo } from '../../../components/site/Seo';
 import { Button } from '../../../components/ui/Button';
@@ -79,6 +80,10 @@ export function ContactPage() {
               openWhatsappAfter={site.forms?.open_whatsapp_after ?? false}
               submit={submitEnquiryViaClient}
               onContactClick={(channel) => trackClick(channel, pathname, baseUrl)}
+            />
+            <MapPlaceholder
+              label={t('contact.mapLabel')}
+              description={t('contact.mapDescription')}
             />
           </Reveal>
         </div>

@@ -126,7 +126,8 @@ export function createApiClient({
     totpAsked = false,
   ): Promise<Response> {
     const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (body !== undefined && !isFormData) headers['Content-Type'] = 'application/json';
     const token = getAccessToken?.();
     if (token) {
       headers.Authorization = `Bearer ${token}`;
@@ -141,7 +142,7 @@ export function createApiClient({
         headers,
         credentials: 'include',
         signal: options.signal,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
       });
     } catch (cause) {
       const reason = cause instanceof Error ? cause.message : String(cause);
