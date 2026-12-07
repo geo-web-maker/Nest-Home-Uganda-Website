@@ -147,6 +147,7 @@ export function FeedbackEditor({ form, canWrite }: Props) {
       if (target < 0 || target >= list.length) return list;
       const copy = [...list];
       const [item] = copy.splice(index, 1);
+      if (!item) return list;
       copy.splice(target, 0, item);
       return copy;
     });
