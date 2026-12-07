@@ -2,8 +2,10 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { registerDialogHost, type DialogRequest, type FormField } from '../../lib/dialogs';
 import { Button } from '../ui/Button';
+import { EyeIcon } from '../ui/EyeIcon';
 import { ButtonGroup } from './ButtonGroup';
 import { Modal } from './Modal';
+import styles from './DialogHost.module.css';
 
 const fieldStyle = { width: '100%', padding: '0.6rem 0.8rem', marginBottom: '0.75rem', font: 'inherit' } as const;
 const hintStyle = { margin: '-0.25rem 0 0.75rem', fontSize: '0.875rem', opacity: 0.75 } as const;
@@ -96,6 +98,7 @@ export function DialogHost() {
               autoFocus
               type={secret && !reveal ? 'password' : 'text'}
               autoComplete={secret ? 'new-password' : 'off'}
+              className={secret ? styles.secret : undefined}
               aria-label={current.message}
               placeholder={placeholder}
               value={text}
@@ -104,8 +107,8 @@ export function DialogHost() {
             />
           )}
           {secret ? (
-            <Button type="button" variant="outline" size="compact" aria-pressed={reveal} onClick={() => setReveal((v) => !v)}>
-              {reveal ? 'Hide' : 'Show'}
+            <Button type="button" variant="outline" size="compact" aria-pressed={reveal} aria-label={reveal ? 'Hide' : 'Show'} title={reveal ? 'Hide' : 'Show'} onClick={() => setReveal((v) => !v)}>
+              <EyeIcon off={reveal} />
             </Button>
           ) : null}
           {minLength > 0 && !valid ? <p style={hintStyle}>At least {minLength} characters ({text.trim().length} so far).</p> : null}

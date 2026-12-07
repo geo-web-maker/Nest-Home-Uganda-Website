@@ -1,3 +1,4 @@
+import { EyeIcon } from './EyeIcon';
 import { forwardRef, useId, useState } from 'react';
 import type {
   ForwardedRef,
@@ -132,9 +133,11 @@ export const Field = forwardRef<FieldElement, FieldProps>(function Field(props, 
           type="button"
           className={styles.peekButton}
           aria-pressed={revealed}
+          aria-label={revealed ? 'Hide password' : 'Show password'}
+          title={revealed ? 'Hide password' : 'Show password'}
           onClick={() => setRevealed((v) => !v)}
         >
-          {revealed ? 'Hide' : 'Show'}
+          <EyeIcon off={revealed} />
         </button>
       </div>
     ) : (

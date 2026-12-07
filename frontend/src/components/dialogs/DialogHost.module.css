@@ -1,0 +1,5 @@
+/* The dialog has its own Show/Hide button. Hide the browser's built-in reveal icon so there is only one. */
+.secret::-ms-reveal,
+.secret::-ms-clear {
+  display: none;
+}
