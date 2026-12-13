@@ -73,6 +73,16 @@
   font-size: 0.75rem;
   line-height: 1.25;
 }
+/* Dark mode: the first arch used --mint with --forest text, both near the page colour, so it vanished. */
+:global(:root[data-theme='dark']) .archCard:not(.arch2):not(.arch3) {
+  background: var(--raised);
+  color: var(--ink);
+}
+/* --gold is a fill colour: on the light sections use the text gold (4.5:1) for the small label. */
+.services .rule,
+.how .rule {
+  color: var(--gold-text);
+}
 .arch2 {
   background: var(--gold);
   transform: translateY(-1rem) rotate(3deg);
