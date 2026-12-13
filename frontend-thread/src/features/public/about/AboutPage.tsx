@@ -1,9 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { Arch } from '../../../components/thread/ThreadParts';
 import { CtaBand } from '../../../components/site/CtaBand';
-import { MapPlaceholder } from '../../../components/site/MapPlaceholder';
 import { PageHero } from '../../../components/site/PageHero';
 import { Rings } from '../../../components/site/Rings';
 import { Seo } from '../../../components/site/Seo';
@@ -68,12 +65,14 @@ export function AboutPage() {
               </div>
             ) : storyParagraphs.length ? (
               storyParagraphs.map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)
-            ) : (
-              <p>{t('about.clientToSupply')}</p>
-            )}
+            ) : null}
           </Reveal>
           <Reveal index={1}>
-            <MapPlaceholder label={t('about.teamPhotoPlaceholder')} />
+            <div className={styles.teamLink}>
+              <h3>{t('about.teamHeading')}</h3>
+              <p>{t('about.teamLead')}</p>
+              <Button href="/team" variant="outline">{t('about.teamCta')}</Button>
+            </div>
           </Reveal>
         </div>
       </section>
@@ -97,18 +96,7 @@ export function AboutPage() {
             </div>
           ) : credentialParagraphs.length ? (
             credentialParagraphs.map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)
-          ) : (
-              <p>{t('about.clientToSupply')}</p>
-            )}
-        </div>
-      </section>
-      <section className={styles.doors} aria-label={t('about.promiseHeading')}>
-        <div className="container">
-          <div className={styles.doorGrid}>
-            <Link className={styles.door} to="/team"><Arch placeholder ratio="3/4" /><strong>{t('about.teamLinkTitle')}</strong><span>{t('about.teamLinkText')}</span></Link>
-            <Link className={styles.door} to="/areas"><Arch placeholder ratio="3/4" /><strong>{t('about.areasLinkTitle')}</strong><span>{t('about.areasLinkText')}</span></Link>
-            <Link className={styles.door} to="/careers"><Arch placeholder ratio="3/4" /><strong>{t('about.careersLinkTitle')}</strong><span>{t('about.careersLinkText')}</span></Link>
-          </div>
+          ) : null}
         </div>
       </section>
       <CtaBand
