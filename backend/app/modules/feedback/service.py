@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 
 from beanie import PydanticObjectId
 
+from app.core.config import get_settings
 from app.core.deps import Principal
 from app.core.errors import NotFound, ValidationFailed
 from app.core.pagination import Page, PageParams
@@ -68,12 +69,25 @@ def to_list_item(doc: FeedbackForm, responses: int) -> FormListItem:
     )
 
 
+def public_link(slug: str, token: str | None = None) -> str:
+    """Absolute link to a form on the public site, built from the configured frontend URL.
+
+    Returns "" when no URL is configured, so a relative path is never handed out as a link.
+    """
+    base = get_settings().frontend_url.strip().rstrip("/")
+    if not base:
+        return ""
+    path = f"{base}/feedback/{slug}"
+    return f"{path}?t={token}" if token else path
+
+
 def to_detail(doc: FeedbackForm, responses: int) -> FormDetail:
     return FormDetail(
         **to_list_item(doc, responses).model_dump(),
         description=doc.description,
         thank_you=doc.thank_you,
         questions=[_qout(q) for q in doc.questions],
+        public_url=public_link(doc.slug),
     )
 
 
@@ -226,12 +240,13 @@ async def sample_pdf(form_id: str) -> tuple[str, bytes]:
     return doc.slug, await asyncio.to_thread(render.sample_pdf, doc)
 
 
-def _invite_out(doc: FeedbackInvite) -> InviteOut:
+def _invite_out(doc: FeedbackInvite, slug: str) -> InviteOut:
     return InviteOut(
         id=str(doc.id),
         client_id=doc.client_id,
         client_name=doc.client_name,
         token=doc.token,
+        link=public_link(slug, doc.token),
         created_at=doc.created_at,
         used_at=doc.used_at,
     )
@@ -239,7 +254,7 @@ def _invite_out(doc: FeedbackInvite) -> InviteOut:
 
 async def list_invites(form_id: str) -> list[InviteOut]:
     doc = await _get(form_id)
-    return [_invite_out(i) for i in await repo.list_invites(doc.id)]
+    return [_invite_out(i, doc.slug) for i in await repo.list_invites(doc.id)]
 
 
 async def create_invite(
@@ -251,7 +266,7 @@ async def create_invite(
         raise ValidationFailed("Choose a client.", {"client_id": "Client not found."})
     existing = await repo.find_open_invite(doc.id, client.id)
     if existing:  # one waiting link per client and form, so a resend never creates a second one
-        return _invite_out(existing)
+        return _invite_out(existing, doc.slug)
     invite = FeedbackInvite(
         form_id=doc.id,
         client_id=client.id,
@@ -269,7 +284,7 @@ async def create_invite(
         after={"client_id": client.id},
         ip_hash=ip_hash,
     )
-    return _invite_out(invite)
+    return _invite_out(invite, doc.slug)
 
 
 async def delete_invite(

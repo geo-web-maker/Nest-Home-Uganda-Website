@@ -43,6 +43,8 @@ export type FormDetail = FormListItem & {
   description: string;
   thank_you: string;
   questions: Question[];
+  /** Full public link built by the server; empty until the public site URL is configured there. */
+  public_url: string;
 };
 
 /** What the server accepts. A question without an id is new. */
@@ -95,6 +97,8 @@ export type Invite = {
   client_id: string;
   client_name: string;
   token: string;
+  /** Full link built by the server; empty until the public site URL is configured there. */
+  link: string;
   created_at: string;
   used_at: string | null;
 };

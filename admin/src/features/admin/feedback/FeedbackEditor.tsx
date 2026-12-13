@@ -169,8 +169,7 @@ export function FeedbackEditor({ form, canWrite }: Props) {
     ]);
 
   const sitePath = form ? `/feedback/${form.slug}` : '';
-  const siteBase = ((import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined) ?? '').replace(/\/+$/, '');
-  const fullLink = form ? `${siteBase}${sitePath}` : '';
+  const fullLink = form?.public_url ?? '';
   const [sampling, setSampling] = useState(false);
   const [sampleError, setSampleError] = useState(false);
   const downloadSample = async () => {
@@ -226,12 +225,12 @@ export function FeedbackEditor({ form, canWrite }: Props) {
           <p className={styles.muted}>
             {form.status === 'open' ? t('feedback.editor.shareOpen') : t('feedback.editor.shareNotOpen')}
           </p>
-          <p className={styles.link}><code>{fullLink}</code></p>
+          <p className={styles.link}><code>{fullLink || sitePath}</code></p>
           <div className={styles.row}>
-            <Button type="button" variant="outline" onClick={() => void copy()}>
+            <Button type="button" variant="outline" disabled={!fullLink} onClick={() => void copy()}>
               {copied ? t('feedback.editor.copied') : t('feedback.editor.copy')}
             </Button>
-            {form.status === 'open' && siteBase && (
+            {form.status === 'open' && fullLink && (
               <Button href={fullLink} variant="outline" target="_blank" rel="noopener noreferrer">
                 {t('feedback.editor.openLink')}
               </Button>

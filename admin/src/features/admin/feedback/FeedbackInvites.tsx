@@ -25,9 +25,6 @@ export function FeedbackInvites({ form, canWrite }: { form: FormDetail; canWrite
   const [copiedId, setCopiedId] = useState('');
   const [error, setError] = useState(false);
 
-  const siteBase = ((import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined) ?? '').replace(/\/+$/, '');
-  const linkFor = (invite: Invite) => `${siteBase}/feedback/${form.slug}?t=${invite.token}`;
-
   const refresh = () => queryClient.invalidateQueries({ queryKey: invitesKey(form.id) });
   const create = useMutation({
     mutationFn: () => apiClient.post<Invite>(`/admin/feedback/${form.id}/invites`, { client_id: clientId }),
@@ -46,7 +43,7 @@ export function FeedbackInvites({ form, canWrite }: { form: FormDetail; canWrite
 
   const copy = async (invite: Invite) => {
     try {
-      await navigator.clipboard.writeText(linkFor(invite));
+      await navigator.clipboard.writeText(invite.link);
       setCopiedId(invite.id);
       window.setTimeout(() => setCopiedId(''), 2000);
     } catch {
@@ -100,9 +97,9 @@ export function FeedbackInvites({ form, canWrite }: { form: FormDetail; canWrite
             </div>
             {!invite.used_at && (
               <>
-                <p className={styles.link}><code>{linkFor(invite)}</code></p>
+                <p className={styles.link}><code>{invite.link || `/feedback/${form.slug}?t=${invite.token}`}</code></p>
                 <div className={styles.row}>
-                  <Button type="button" variant="outline" size="compact" onClick={() => void copy(invite)}>
+                  <Button type="button" variant="outline" size="compact" disabled={!invite.link} onClick={() => void copy(invite)}>
                     {copiedId === invite.id ? t('feedback.editor.copied') : t('feedback.editor.copy')}
                   </Button>
                   {canWrite && (

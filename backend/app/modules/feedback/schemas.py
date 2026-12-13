@@ -99,6 +99,7 @@ class FormDetail(FormListItem):
     description: str
     thank_you: str
     questions: list[QuestionOut]
+    public_url: str  # full shareable link; empty until the public site URL is configured
 
 
 class FormPublic(BaseModel):
@@ -175,5 +176,6 @@ class InviteOut(BaseModel):
     client_id: str
     client_name: str
     token: str
+    link: str  # full single-use link for this client; empty until the public site URL is configured
     created_at: datetime
     used_at: datetime | None
