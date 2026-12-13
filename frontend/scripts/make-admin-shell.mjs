@@ -29,7 +29,10 @@ for (const [file, title] of SHELLS) {
   const shell = (html.slice(0, rootStart) + '<div id="root"></div>\n' + NOSCRIPT + html.slice(rootEnd))
     // Home-page title, description and social tags written by react-helmet-async during pre-render.
     .replace(/<title data-rh="true">[\s\S]*?<\/title>/g, '')
-    .replace(/<(meta|link|script)\b[^>]*data-rh="true"[^>]*>(<\/script>)?/g, '')
+    // A script (the home page JSON-LD) has a body, so remove the whole element. Removing only the opening
+    // tag left the JSON behind as visible text at the top of every shell page.
+    .replace(/<script\b[^>]*data-rh="true"[^>]*>[\s\S]*?<\/script>/g, '')
+    .replace(/<(meta|link)\b[^>]*data-rh="true"[^>]*>/g, '')
     .replace('<head>', `<head><title>${title}</title><meta name="robots" content="noindex">`);
 
   writeFileSync(resolve(dist, file), shell);

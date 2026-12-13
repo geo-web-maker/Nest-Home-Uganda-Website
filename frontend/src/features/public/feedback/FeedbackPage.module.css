@@ -10,6 +10,7 @@
 .form {
   display: grid;
   gap: 20px;
+  min-width: 0;
 }
 .note {
   margin: 0;
@@ -29,7 +30,7 @@
   margin: 0;
   font-family: var(--serif);
   font-size: 1.6rem;
-  color: var(--forest);
+  color: var(--ink);
 }
 .question {
   margin: 0;
@@ -42,12 +43,22 @@
 .questionError {
   border-color: var(--danger);
 }
+/* --ink, not --forest: forest is near-black in dark mode and the question vanished on the dark card.
+   Float, not the default legend: a legend sits on the fieldset border and overlaps it when it wraps. */
 .legend {
-  padding-inline: 4px;
+  float: left;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 0;
   font-family: var(--serif);
   font-size: 1.15rem;
   font-weight: 600;
-  color: var(--forest);
+  line-height: 1.3;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.legend + * {
+  clear: both;
 }
 .hint {
   font-family: var(--sans);
@@ -174,5 +185,18 @@
   }
   .pill {
     min-width: 40px;
+  }
+  .star {
+    width: 44px;
+    height: 44px;
+  }
+}
+/* Phones turned sideways: short screen, so tighten the page padding and keep the form centred. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .section {
+    padding-block: 24px 40px;
+  }
+  .wrap {
+    margin-inline: auto;
   }
 }
