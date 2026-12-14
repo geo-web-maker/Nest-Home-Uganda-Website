@@ -1,7 +1,10 @@
 """Settings defaults, public filtering, validation, audit and update rules."""
 
+import json
 import re
 from collections.abc import Mapping
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from app.core.config import Settings, get_settings
@@ -12,8 +15,10 @@ from app.modules.settings import repository as repo
 from app.modules.settings.defaults import setting_defaults, setting_group
 from app.modules.settings.schemas import PublicSiteSettings, SettingEntry
 
-_GROUPS = {"business", "home", "forms", "notify", "theme", "seo", "site", "sms", "system"}
-_PUBLIC_GROUPS = ("business", "home", "forms", "theme", "seo", "site")
+_GROUPS = {
+    "business", "home", "about", "text", "forms", "notify", "theme", "seo", "site", "sms", "system",
+}
+_PUBLIC_GROUPS = ("business", "home", "about", "text", "forms", "theme", "seo", "site")
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 _EDITABLE_THEME_KEYS = ("theme.forest", "theme.gold", "theme.leaf", "theme.mint")
 _BRAND_THEME = {
@@ -130,11 +135,58 @@ async def public_site(lang: str) -> PublicSiteSettings:
     for key, value in values.items():
         group, suffix = key.split(".", maxsplit=1)
         if group in grouped:
-            grouped[group][suffix] = _localise(value, lang)
+            grouped[group][suffix] = value if key == "text.overrides" else _localise(value, lang)
     # Keep the compact shape already consumed by Header, Footer and the contact actions.
     grouped["business"]["phone"] = grouped["business"].get("phone_display", "0787 499 988")
     grouped["business"]["office"] = grouped["business"].get("address", "Kampala, Uganda")
     return PublicSiteSettings(**grouped)
+
+
+@lru_cache(maxsize=1)
+def text_registry() -> dict[str, str]:
+    """Editable public-site text keys and their built-in English wording."""
+    return json.loads((Path(__file__).with_name("site_text_keys.json")).read_text(encoding="utf-8"))
+
+
+_MAX_COPY = 2000
+_MAX_OVERRIDES = 400
+_KEY = re.compile(r"^[A-Za-z0-9_.-]{1,120}$")
+
+
+def _check_about_and_text(after: Mapping[str, Any]) -> None:
+    """Validate About copy and text overrides (shape and length only; plain text)."""
+    for key in ("about.mission", "about.vision"):
+        value = after.get(key)
+        if isinstance(value, str) and len(value) > _MAX_COPY:
+            raise ValidationFailed("This text is too long.", {key.split(".", 1)[1]: "2000 characters maximum"})
+    values = after.get("about.values")
+    if values is not None:
+        if len(values) > 8 or not all(
+            isinstance(v, dict)
+            and set(v) <= {"title", "text"}
+            and isinstance(v.get("title", ""), str)
+            and isinstance(v.get("text", ""), str)
+            and len(v.get("title", "")) <= 80
+            and len(v.get("text", "")) <= 400
+            for v in values
+        ):
+            raise ValidationFailed(
+                "Values need a title (80 characters) and text (400 characters); 8 at most.",
+                {"values": "invalid values"},
+            )
+    overrides = after.get("text.overrides")
+    if overrides is not None:
+        if len(overrides) > _MAX_OVERRIDES or not all(
+            isinstance(k, str) and _KEY.fullmatch(k) and isinstance(v, str) and len(v) <= _MAX_COPY
+            for k, v in overrides.items()
+        ):
+            raise ValidationFailed("Site text overrides are invalid.", {"overrides": "invalid overrides"})
+        unknown = sorted(set(overrides) - set(text_registry()))
+        if unknown:
+            raise ValidationFailed(
+                "Unknown site text key: " + ", ".join(unknown[:5]),
+                {"overrides": "unknown key"},
+            )
 
 
 async def patch_group(
@@ -266,6 +318,7 @@ async def patch_group(
                 "The homepage accent must appear in the headline.",
                 {"accent": "must appear in the headline"},
             )
+    _check_about_and_text(after)
     for key, value in after.items():
         await repo.set_value(key, value)
     if after:

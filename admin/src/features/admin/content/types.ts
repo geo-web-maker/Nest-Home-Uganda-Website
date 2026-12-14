@@ -14,6 +14,6 @@ export type ContentList =
   ContentRecord[] | { items: ContentRecord[]; total: number; page: number; page_size: number };
 export type ContentField = {
   key: string;
-  kind: 'text' | 'textarea' | 'boolean' | 'number' | 'localized' | 'lines';
+  kind: 'text' | 'textarea' | 'boolean' | 'number' | 'localized' | 'rich' | 'lines';
   required?: boolean;
 };

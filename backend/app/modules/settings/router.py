@@ -44,6 +44,12 @@ async def admin_list(principal: CanRead) -> list[SettingEntry]:
     return await service.admin_entries(principal)
 
 
+@admin_router.get("/text/registry")
+async def admin_text_registry(principal: CanRead) -> dict[str, str]:
+    """Every editable text key with its built-in wording (for the Site text editor and the field guide)."""
+    return service.text_registry()
+
+
 @admin_router.get("/sms", response_model=list[SettingEntry])
 async def admin_sms_list(principal: CanManageSystem) -> list[SettingEntry]:
     return await service.admin_entries(principal, group="sms")

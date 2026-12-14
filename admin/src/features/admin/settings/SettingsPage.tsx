@@ -9,12 +9,15 @@ import { Checkbox } from '@shared/components/ui/Checkbox';
 import { apiClient } from '@shared/lib/api/client';
 import { useAuth } from '../auth/useAuth';
 import { hasScopes } from '../auth/hasScopes';
+import { SiteTextEditor } from './SiteTextEditor';
 import type { SettingEntry, SettingsGroup } from './types';
 import styles from './SettingsPage.module.css';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
 const tabs: Array<{ id: SettingsGroup; title: string }> = [
   { id: 'business', title: 'business' },
   { id: 'home', title: 'homepage' },
+  { id: 'about', title: 'about' },
+  { id: 'text', title: 'text' },
   { id: 'forms', title: 'forms' },
   { id: 'notify', title: 'notifications' },
   { id: 'theme', title: 'appearance' },
@@ -57,8 +60,6 @@ const keys: Record<SettingsGroup, string[]> = {
     'forms.thanks_message',
     'forms.whatsapp_prefix',
     'forms.open_whatsapp_after',
-    'forms.save_enquiries',
-    'forms.require_phone',
   ],
   notify: [
     'notify.enquiry_emails',
@@ -71,6 +72,8 @@ const keys: Record<SettingsGroup, string[]> = {
     'notify.hours_to',
   ],
   theme: ['theme.forest', 'theme.gold', 'theme.leaf', 'theme.mint', 'theme.logo', 'theme.favicon'],
+  about: ['about.mission', 'about.vision', 'about.values'],
+  text: ['text.overrides'],
   seo: ['seo.home_title', 'seo.home_description', 'seo.google_business_url', 'seo.index'],
   site: ['site.default_language', 'site.languages_enabled', 'site.hero_images'],
   system: [
@@ -141,6 +144,10 @@ const NUMBER_BOUNDS: Record<string, { min: number; max: number }> = {
 };
 const EMAIL_KEYS = ['business.email', 'system.DEFAULT_SENDER_EMAIL', 'system.SUPPORT_CONTACT_EMAIL'];
 const TEXTAREA_KEYS = [
+  'about.mission',
+  'about.vision',
+  'about.values',
+  'text.overrides',
   'home.arches',
   'home.promise',
   'forms.who_options',
@@ -262,6 +269,11 @@ export function SettingsPage() {
           </h2>
           {activeTab === 'sms' && !canSms ? (
             <p role="alert">{t('settings.sms.scopeRequired')}</p>
+          ) : activeTab === 'text' ? (
+            <SiteTextEditor
+              overrides={(byKey['text.overrides'] as Record<string, string> | undefined) ?? {}}
+              canWrite={canWriteActiveTab}
+            />
           ) : (
             <form
               className={styles.fields}
@@ -321,6 +333,7 @@ export function SettingsPage() {
                   />
                 );
               })}
+              {activeTab === 'about' && <p className={styles.note}>{t('settings.aboutNote')}</p>}
               {activeTab === 'system' && (
                 <p className={styles.note}>{t('settings.system.securityNote')}</p>
               )}

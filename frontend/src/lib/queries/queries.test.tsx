@@ -16,6 +16,7 @@ const CARD: ServicePublic = {
   number: 2,
   icon_key: null,
   photo_media_id: null,
+  hero_image_url: '',
 };
 
 function setup() {

@@ -1,5 +1,7 @@
 // TODO(gen-types): replace with generated types
 export type HomeSettings = {
+  business?: { location_strip?: string };
+  seo?: { home_title?: string; home_description?: string };
   home?: {
     show_team?: boolean;
     show_testimonials?: boolean;

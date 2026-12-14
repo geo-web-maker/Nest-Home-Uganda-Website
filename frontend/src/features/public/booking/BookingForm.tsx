@@ -27,6 +27,10 @@ export type BookingFormProps = {
   whatsappDigits: string;
   /** e.g. `tel:+256787499988` */
   callHref: string;
+  /** forms.who_options: which relationships to offer (default: all). */
+  whoOptions?: readonly string[];
+  /** forms.start_options: which start times to offer (default: all). */
+  startOptions?: readonly string[];
   /** forms.open_whatsapp_after */
   openWhatsappAfter?: boolean;
   /** Sends the enquiry. Throw `BookingError` on failure. */
@@ -45,6 +49,8 @@ export function BookingForm({
   whatsappDigits,
   callHref,
   openWhatsappAfter = false,
+  whoOptions,
+  startOptions,
   submit,
   onContactClick,
 }: BookingFormProps) {
@@ -196,7 +202,7 @@ export function BookingForm({
         <option value="" disabled>
           {copy.preferredStartPlaceholder}
         </option>
-        {RELATIONSHIPS.map((key) => (
+        {RELATIONSHIPS.filter((key) => !whoOptions?.length || whoOptions.includes(key)).map((key) => (
           <option key={key} value={key}>
             {copy.relationshipOptions[key]}
           </option>
@@ -257,7 +263,7 @@ export function BookingForm({
 
       <Field kind="select" label={copy.preferredStart} {...bind('preferred_start')}>
         <option value="">{copy.preferredStartPlaceholder}</option>
-        {START_OPTIONS.map((key) => (
+        {START_OPTIONS.filter((key) => !startOptions?.length || startOptions.includes(key)).map((key) => (
           <option key={key} value={key}>
             {copy.preferredStartOptions[key]}
           </option>

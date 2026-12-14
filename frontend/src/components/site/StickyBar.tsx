@@ -14,6 +14,7 @@ export function StickyBar() {
   const { data: site } = useSiteSettings();
   const { phone, whatsapp } = site.business;
   const baseUrl = import.meta.env.VITE_API_URL ?? '';
+  if (site.home?.show_sticky_bar === false) return null;
 
   return (
     <div className={styles.bar}>

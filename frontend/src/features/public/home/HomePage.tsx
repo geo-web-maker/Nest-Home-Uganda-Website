@@ -16,6 +16,7 @@ import { useSiteSettings } from '../../../lib/queries/site';
 import { servicePhotoUrl } from '../services/servicePhotos';
 import type { TeamMemberPublic } from '../team/types';
 import type { HomeSettings, TestimonialPublic } from './types';
+import { realText } from '../../../lib/siteText';
 import styles from './HomePage.module.css';
 
 export function HomePage() {
@@ -38,24 +39,25 @@ export function HomePage() {
       apiClient.get<TestimonialPublic[]>('/public/testimonials', { params: { lang: 'en' } }),
   });
   const home = site.home;
-  const promise = [0, 1, 2].map((index) => ({
-    id: String(index),
+  const adminPromise = (home?.promise ?? []).filter((item) => realText(item.title));
+  const promise = (adminPromise.length === 3 ? adminPromise : [0, 1, 2].map((index) => ({
     title: t(`home.promise.${index}.title`),
     text: t(`home.promise.${index}.text`),
-  }));
+  }))).map((item, index) => ({ id: String(index), title: item.title ?? '', text: item.text ?? '' }));
   const steps = [0, 1, 2].map((index) => ({
     id: String(index),
     number: `0${index + 1}`,
     title: t(`home.steps.${index}.title`),
     text: t(`home.steps.${index}.text`),
   }));
-  const arches = [0, 1, 2].map((index) => ({
+  const adminArches = (home?.arches ?? []).filter((item) => realText(item.title));
+  const arches = (adminArches.length === 3 ? adminArches : [0, 1, 2].map((index) => ({
     title: t(`home.arches.${index}.title`),
     caption: t(`home.arches.${index}.caption`),
-  }));
+  }))).map((item) => ({ title: item.title ?? '', caption: item.caption ?? '' }));
   return (
     <>
-      <Seo title={t('home.seoTitle')} description={t('home.seoDescription')} path="/" 
+      <Seo title={realText(settings.data?.seo?.home_title) ?? t('home.seoTitle')} description={realText(settings.data?.seo?.home_description) ?? t('home.seoDescription')} path="/" 
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "Organization",
@@ -91,7 +93,7 @@ export function HomePage() {
         </div>
       </section>
       <Strip
-        text={settings.data?.home?.location_strip ?? t('home.strip')}
+        text={realText(settings.data?.business?.location_strip) ?? realText(settings.data?.home?.location_strip) ?? t('home.strip')}
         label={t('home.stripLabel')}
       />
       <section className={styles.services}>

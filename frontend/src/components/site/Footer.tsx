@@ -1,3 +1,4 @@
+import { SHIPPED, editedText, socialUrl } from '../../lib/siteAppearance';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { cx } from '../../lib/cx';
@@ -38,14 +39,27 @@ export function Footer() {
   const { pathname } = useLocation();
   const { data: site } = useSiteSettings();
   const { phone, office } = site.business;
+  const facebook = socialUrl(site.business.facebook);
+  const instagram = socialUrl(site.business.instagram);
   const tel = `tel:${normaliseUgPhone(phone) ?? phone.replace(/\s/g, '')}`;
 
   return (
     <footer className={styles.footer}>
       <div className={cx('container', styles.columns)}>
         <section>
-          <h2 className={styles.heading}>{t('site:brand.name')}</h2>
-          <p>{t('site:footer.tagline')}</p>
+          <h2 className={styles.heading}>{editedText(site.business.name, SHIPPED.name) ?? t('site:brand.name')}</h2>
+          <p>{editedText(site.business.tagline, SHIPPED.tagline) ?? t('site:footer.tagline')}</p>
+          {facebook || instagram ? (
+            <p>
+              {facebook ? (
+                <a href={facebook} className={styles.link} target="_blank" rel="noopener noreferrer">Facebook</a>
+              ) : null}
+              {facebook && instagram ? ' · ' : null}
+              {instagram ? (
+                <a href={instagram} className={styles.link} target="_blank" rel="noopener noreferrer">Instagram</a>
+              ) : null}
+            </p>
+          ) : null}
           <p>
             {t('site:footer.office', { office })} ·{' '}
             <a href={tel} className={styles.link}>

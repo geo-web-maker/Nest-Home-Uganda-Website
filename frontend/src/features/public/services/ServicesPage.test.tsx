@@ -40,6 +40,7 @@ const SERVICES: ServicePublic[] = NAMES.map(([slug, name], index) => ({
   number: index + 1,
   icon_key: ICONS[index] ?? null,
   photo_media_id: null,
+    hero_image_url: '',
 }));
 
 function setup() {

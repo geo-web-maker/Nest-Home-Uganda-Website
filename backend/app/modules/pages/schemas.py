@@ -7,6 +7,7 @@ from typing import Annotated
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from app.core.i18n import LocalizedText
+from app.core.rich_text import sanitize_rich_map
 
 # Spec 8.3 keys such as about_story and about_credentials contain underscores.
 Slug = Annotated[
@@ -29,6 +30,11 @@ class ContentPageIn(BaseModel):
     body: LocalizedText = Field(default_factory=dict)
     published: bool = False
 
+    @field_validator("body")
+    @classmethod
+    def _clean_body(cls, value):  # type: ignore[no-untyped-def]
+        return sanitize_rich_map(value)
+
     @field_validator("title")
     @classmethod
     def require_english_title(cls, value: dict[str, str]) -> dict[str, str]:
@@ -44,6 +50,11 @@ class ContentPageUpdate(BaseModel):
     title: LocalizedText | None = None
     body: LocalizedText | None = None
     published: bool | None = None
+
+    @field_validator("body")
+    @classmethod
+    def _clean_body(cls, value):  # type: ignore[no-untyped-def]
+        return sanitize_rich_map(value)
 
 
 class ContentPageAdminOut(ContentPageIn):

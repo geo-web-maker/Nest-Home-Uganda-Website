@@ -17,6 +17,7 @@ import { trackClick } from '../booking/bookingApi';
 import { submitEnquiryViaClient } from '../booking/enquirySubmit';
 import type { AreaPublic } from '../areas/types';
 import { Reveal } from '../../../components/ui/Reveal';
+import { bookingCopyWithSettings } from '../../../lib/bookingSettings';
 import styles from './ContactPage.module.css';
 
 /** Contact and book (spec 5.11). No CTA band: the page is the call to action. */
@@ -72,7 +73,9 @@ export function ContactPage() {
           </Reveal>
           <Reveal className={styles.right} index={1}>
             <BookingForm
-              copy={bookingCopyEn}
+              copy={bookingCopyWithSettings(bookingCopyEn, site)}
+              whoOptions={site.forms?.who_options}
+              startOptions={site.forms?.start_options}
               services={(services.data ?? []).map((item) => ({ id: item.id, name: item.name }))}
               areaSuggestions={(areas.data ?? []).map((area) => area.name)}
               whatsappDigits={whatsapp}

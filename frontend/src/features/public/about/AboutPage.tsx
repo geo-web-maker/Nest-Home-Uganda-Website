@@ -10,6 +10,8 @@ import { apiClient } from '../../../lib/api/client';
 import type { PublicPageContent } from './types';
 import { Reveal } from '../../../components/ui/Reveal';
 import { useSiteSettings } from '../../../lib/queries/site';
+import { realText } from '../../../lib/siteText';
+import { RichText } from '../../../components/ui/RichText';
 import styles from './AboutPage.module.css';
 
 export function AboutPage() {
@@ -43,6 +45,10 @@ export function AboutPage() {
       text: t('about.promise.compassionateText'),
     },
   ];
+  const mission = realText(site.about?.mission);
+  const vision = realText(site.about?.vision);
+  const values = (site.about?.values ?? []).filter((item) => realText(item.title) || realText(item.text));
+  const showPurpose = Boolean(mission || vision || values.length);
   return (
     <>
       <Seo title={t('about.seoTitle')} description={t('about.seoDescription')} path="/about" />
@@ -65,7 +71,7 @@ export function AboutPage() {
                 </Button>
               </div>
             ) : storyParagraphs.length ? (
-              storyParagraphs.map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)
+              <RichText text={story.data?.body ?? ''} />
             ) : (
               <>
                 <MapPlaceholder label={t('about.teamPhotoPlaceholder')} />
@@ -82,6 +88,40 @@ export function AboutPage() {
           </Reveal>
         </div>
       </section>
+      {showPurpose ? (
+        <section className={styles.purpose} aria-labelledby="about-purpose">
+          <div className="container">
+            <h2 id="about-purpose" className={styles.srOnly}>{t('about.purposeHeading')}</h2>
+            <div className={styles.purposeGrid}>
+              {mission ? (
+                <Reveal>
+                  <h3>{t('about.missionHeading')}</h3>
+                  <p>{mission}</p>
+                </Reveal>
+              ) : null}
+              {vision ? (
+                <Reveal index={1}>
+                  <h3>{t('about.visionHeading')}</h3>
+                  <p>{vision}</p>
+                </Reveal>
+              ) : null}
+            </div>
+            {values.length ? (
+              <Reveal index={2}>
+                <h3>{t('about.valuesHeading')}</h3>
+                <ul className={styles.values}>
+                  {values.map((item, index) => (
+                    <li key={`${index}-${item.title}`}>
+                      <strong>{item.title}</strong>
+                      {item.text ? <span>{item.text}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              </Reveal>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
       <section className={styles.promise}>
         <div className="container">
           <h2>{t('about.promiseHeading')}</h2>
@@ -101,7 +141,7 @@ export function AboutPage() {
               </Button>
             </div>
           ) : credentialParagraphs.length ? (
-            credentialParagraphs.map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)
+            <RichText text={credentials.data?.body ?? ''} />
           ) : <p>{t('about.clientToSupply')}</p>}
         </div>
       </section>

@@ -1,0 +1,11 @@
+.wrap { display: grid; gap: 6px; }
+.label { font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border: 1px solid var(--line, #c9d6d3); border-radius: 8px 8px 0 0; background: var(--surf, #fff); }
+.btn, .select { min-height: 32px; padding: 2px 8px; border: 1px solid var(--line, #c9d6d3); border-radius: 6px; background: var(--surf, #fff); color: inherit; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.on { background: var(--mint, #ddf0ec); border-color: var(--leaf, #08675f); }
+.linkRow { display: flex; flex-wrap: wrap; gap: 6px; }
+.linkRow input { flex: 1 1 200px; min-height: 32px; padding: 2px 8px; }
+.editor :global(.ProseMirror) { min-height: 220px; padding: 12px; border: 1px solid var(--line, #c9d6d3); border-top: 0; border-radius: 0 0 8px 8px; background: var(--surf, #fff); }
+.editor :global(.ProseMirror:focus) { outline: 2px solid var(--leaf, #08675f); }
+.editor :global(.ProseMirror blockquote) { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--gold, #f8991e); }
+.editor :global(.ProseMirror a) { color: var(--leaf, #08675f); text-decoration: underline; }

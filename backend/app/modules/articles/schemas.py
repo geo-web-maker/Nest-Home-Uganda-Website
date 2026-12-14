@@ -7,6 +7,7 @@ from typing import Annotated
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from app.core.i18n import LocalizedText
+from app.core.rich_text import sanitize_rich_map
 
 Slug = Annotated[
     str,
@@ -25,6 +26,11 @@ class ArticleIn(BaseModel):
     body: LocalizedText = Field(default_factory=dict)
     image_media_id: str | None = None
     published_at: datetime | None = None
+
+    @field_validator("body")
+    @classmethod
+    def _clean_body(cls, value):  # type: ignore[no-untyped-def]
+        return sanitize_rich_map(value)
 
     @field_validator("image_media_id")
     @classmethod
@@ -49,6 +55,11 @@ class ArticleUpdate(BaseModel):
     body: LocalizedText | None = None
     image_media_id: str | None = None
     published_at: datetime | None = None
+
+    @field_validator("body")
+    @classmethod
+    def _clean_body(cls, value):  # type: ignore[no-untyped-def]
+        return sanitize_rich_map(value)
 
     @field_validator("image_media_id")
     @classmethod

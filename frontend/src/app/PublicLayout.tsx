@@ -4,6 +4,9 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Footer } from '../components/site/Footer';
 import { Header } from '../components/site/Header';
 import { StickyBar } from '../components/site/StickyBar';
+import { useSiteSettings } from '../lib/queries/site';
+import { applyFavicon, applyTheme } from '../lib/siteAppearance';
+import { applyTextOverrides } from '../lib/siteText';
 import styles from './PublicLayout.module.css';
 
 export function PublicLayout() {
@@ -11,6 +14,14 @@ export function PublicLayout() {
   const { pathname } = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const previousPath = useRef(pathname);
+  const { data: site } = useSiteSettings();
+  // Applied during render so child pages read the overridden copy on this same pass.
+  applyTextOverrides(site.text?.overrides);
+
+  useEffect(() => {
+    applyTheme(site.theme);
+    applyFavicon(site.theme?.favicon);
+  }, [site.theme]);
 
   // On a route change (not the first render): back to the top and focus <main> for screen readers.
   useEffect(() => {

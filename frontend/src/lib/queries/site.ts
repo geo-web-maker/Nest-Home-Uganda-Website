@@ -10,10 +10,20 @@ export type SiteSettings = {
     office: string;
     /** Opening hours; "Add opening hours" until supplied (spec 12.2). */
     hours?: string;
+    location_strip?: string;
+    name?: string;
+    tagline?: string;
+    facebook?: string;
+    instagram?: string;
   };
-  home?: { headline?: string; accent?: string; lead?: string; btn1?: string; btn2?: string; hero_image_url?: string; location_strip?: string; show_team?: boolean; show_testimonials?: boolean };
+  theme?: Record<string, string>;
+  home?: { arches?: Array<{ title?: string; caption?: string }>; promise?: Array<{ title?: string; text?: string }>; show_sticky_bar?: boolean; headline?: string; accent?: string; lead?: string; btn1?: string; btn2?: string; hero_image_url?: string; location_strip?: string; show_team?: boolean; show_testimonials?: boolean };
+  about?: { mission?: string; vision?: string; values?: Array<{ title?: string; text?: string }> };
+  /** Admin overrides of built-in copy, keyed `<namespace>.<path>`, e.g. `site.about.title`. */
+  text?: { overrides?: Record<string, string> };
+  seo?: { home_title?: string; home_description?: string };
   site?: { hero_images?: Record<string, string> };
-  forms?: { open_whatsapp_after?: boolean };
+  forms?: { open_whatsapp_after?: boolean; who_options?: string[]; start_options?: string[]; consent_text?: string; thanks_message?: string };
 };
 
 export const DEFAULT_SITE: SiteSettings = {

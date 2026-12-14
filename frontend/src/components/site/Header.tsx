@@ -1,3 +1,4 @@
+import { logoUrl } from '../../lib/siteAppearance';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
@@ -86,6 +87,7 @@ export function Header() {
   const { t } = useTranslation(['common', 'site']);
   const { pathname } = useLocation();
   const { data: site } = useSiteSettings();
+  const logo = logoUrl(site);
   const { data: services } = useServices();
   // Each menu remembers the path it was opened on, so a route change closes it without an effect.
   const [menuAt, setMenuAt] = useState<string | null>(null);
@@ -137,7 +139,11 @@ export function Header() {
     <header ref={headerRef} className={styles.header} onKeyDown={onKeyDown}>
       <div className={cx('container', styles.inner)}>
         <Link to="/" className={styles.brand} aria-current={pathname === '/' ? 'page' : undefined}>
-          <Logo name={t('site:brand.name')} subtitle={t('site:brand.subtitle')} />
+          {logo ? (
+            <img src={logo} alt={t('site:brand.name')} height={40} style={{ height: 40, width: 'auto', maxWidth: 200 }} />
+          ) : (
+            <Logo name={t('site:brand.name')} subtitle={t('site:brand.subtitle')} />
+          )}
         </Link>
 
         <nav

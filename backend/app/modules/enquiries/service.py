@@ -28,6 +28,7 @@ from app.modules.enquiries.schemas import (
     EnquiryUpdate,
 )
 from app.modules.services import repository as services_repo
+from app.modules.settings import repository as settings_repo
 
 ITEM_TYPE = "enquiry"
 GENERIC_FAILURE = "We couldn't send that. Please try WhatsApp or call us."
@@ -142,12 +143,23 @@ async def create_public(
         events=[EnquiryEvent(kind="received", text="Request received from the website form")],
     )
     settings = get_settings()
+    # Admin-saved values win; the deployment values remain the fallback.
+    stored = await settings_repo.get_values()
+    prefix = stored.get("forms.whatsapp_prefix")
+    digits = stored.get("business.whatsapp")
     message = rules.whatsapp_message(
-        settings.forms_whatsapp_prefix, names, doc.name, doc.area, doc.reference
+        prefix.strip() if isinstance(prefix, str) and prefix.strip() else settings.forms_whatsapp_prefix,
+        names,
+        doc.name,
+        doc.area,
+        doc.reference,
     )
     created = EnquiryCreated(
         reference=doc.reference,
-        whatsapp_url=rules.whatsapp_url(settings.business_whatsapp, message),
+        whatsapp_url=rules.whatsapp_url(
+            digits if isinstance(digits, str) and digits.isdigit() else settings.business_whatsapp,
+            message,
+        ),
     )
     return created, str(doc.id)
 

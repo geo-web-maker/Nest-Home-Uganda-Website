@@ -67,3 +67,12 @@ Rules
 2026-12-08 (feedback sample PDF watermark, both copies): draft forms are stamped DRAFT and closed forms CLOSED on every page of the sample PDF; open forms have no stamp. `modules/feedback/render.py` and `test_feedback_render.py` updated. Parity check passes ("In sync.").
 
 2026-12-13 (feedback links, both copies): `modules/feedback` now returns full links built from `frontend_url`: `InviteOut.link` and `FormDetail.public_url` (`service.public_link`, empty string when the URL is not configured). The admin no longer builds links from `VITE_PUBLIC_SITE_URL` and disables Copy when the link is empty. `test_feedback_links.py` added to both copies. Parity check passes ("In sync."). Requires `NEST_FRONTEND_URL` on every deployment.
+
+## 2026-12-14: content admin update (mission/vision, site text, import/export, dead settings)
+Changed in BOTH copies: modules/content_transfer.py, content_transfer_sample.py (new), settings/{defaults,service,schemas,router}.py,
+settings/site_text_keys.json (new, package data), enquiries/service.py (admin WhatsApp prefix and number), tests/test_content_transfer.py (new).
+Nest repo only: pyproject.toml (mongomock-motor dev dep, package data), regenerated frontend/src/types/openapi.json and api.d.ts.
+
+## 2026-12-14 (later): rich text, sections, styling export
+Both copies: core/rich_text.py (new), pages and articles models/schemas (body sanitiser), content_transfer.py (sections list, selective export, styles/), content_transfer_sample.py, tests/test_content_transfer.py.
+Nest repo only: regenerated frontend types; new frontend RichText + admin RichTextEditor, ContentSections, dompurify dependency.

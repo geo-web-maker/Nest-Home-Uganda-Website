@@ -11,6 +11,7 @@ const BASE: ServicePublic = {
   number: 2,
   icon_key: null,
   photo_media_id: null,
+  hero_image_url: '',
 };
 
 function setup(service: Partial<ServicePublic> = {}, photoUrl?: string | null) {

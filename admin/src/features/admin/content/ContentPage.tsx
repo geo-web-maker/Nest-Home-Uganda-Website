@@ -1,3 +1,5 @@
+import { ArchivePreview, ExportSectionPicker, type ArchivePreviewData } from './ContentSections';
+import { RichTextEditor } from '../../../components/admin/RichTextEditor';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type ChangeEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -88,14 +90,14 @@ const fields: Record<ContentKind, ContentField[]> = {
   articles: [
     { key: 'slug', kind: 'text', required: true },
     { key: 'title', kind: 'localized', required: true },
-    { key: 'body', kind: 'localized' },
+    { key: 'body', kind: 'rich' },
     { key: 'image_media_id', kind: 'text' },
     { key: 'published_at', kind: 'text' },
   ],
   pages: [
     { key: 'key', kind: 'text', required: true },
     { key: 'title', kind: 'localized', required: true },
-    { key: 'body', kind: 'localized' },
+    { key: 'body', kind: 'rich' },
     { key: 'published', kind: 'boolean' },
   ],
   media: [{ key: 'alt_text', kind: 'localized', required: true }],
@@ -129,7 +131,7 @@ function buildBody(
   for (const field of fields[kind]) {
     const value = form[field.key];
     if (value === undefined || value === '') continue;
-    if (field.kind === 'localized') body[field.key] = { en: String(value) };
+    if (field.kind === 'localized' || field.kind === 'rich') body[field.key] = { en: String(value) };
     else if (field.kind === 'boolean') body[field.key] = Boolean(value);
     else if (field.kind === 'number') body[field.key] = Number(value);
     else if (field.kind === 'lines') {
@@ -160,7 +162,7 @@ export function ContentPage() {
   const canRead = hasScopes(user, ['content:read']);
   const canPublish = hasScopes(user, ['content:publish']);
   const [transferFile, setTransferFile] = useState<File | null>(null);
-  const [transferPreview, setTransferPreview] = useState<{ counts: Record<string, number>; manifest?: { version?: number } } | null>(null);
+  const [transferPreview, setTransferPreview] = useState<ArchivePreviewData | null>(null);
   const [transferResult, setTransferResult] = useState<string | null>(null);
   const downloadArchive = async (path: string, filename: string) => {
     const blob = await apiClient.getBlob(path);
@@ -175,7 +177,7 @@ export function ContentPage() {
     mutationFn: async (file: File) => {
       const body = new FormData();
       body.append('file', file);
-      return apiClient.post<{ counts: Record<string, number>; manifest?: { version?: number } }>('/admin/content-transfer/validate', body);
+      return apiClient.post<ArchivePreviewData>('/admin/content-transfer/validate', body);
     },
     onSuccess: (result) => { setTransferPreview(result); setTransferResult(null); },
   });
@@ -301,8 +303,12 @@ export function ContentPage() {
           <Button variant="outline" disabled={!canRead} onClick={() => void downloadArchive('/admin/content-transfer/sample', 'bloomwell-content-sample.zip')}>Download sample ZIP</Button>
           {canWrite && <label className={styles.fileButton}>Choose ZIP<input type="file" accept=".zip,application/zip" hidden onChange={(event) => { const file = event.target.files?.[0] ?? null; setTransferFile(file); setTransferPreview(null); setTransferResult(null); if (file) validateTransfer.mutate(file); }} /></label>}
         </div>
+        <ExportSectionPicker
+          disabled={!canRead}
+          onExport={(ids) => void downloadArchive(`/admin/content-transfer/export?sections=${encodeURIComponent(ids.join(','))}`, 'bloomwell-content-selection.zip')}
+        />
         {transferFile && <p className={styles.note}>Selected: <strong>{transferFile.name}</strong>{validateTransfer.isPending ? ' — validating…' : ''}</p>}
-        {transferPreview && <div className={styles.preview} role="status"><strong>Validated archive (format v{transferPreview.manifest?.version ?? 1})</strong><p>{Object.entries(transferPreview.counts).map(([key, count]) => `${key}: ${count}`).join(' · ')}</p><Button disabled={importTransfer.isPending} onClick={() => { if (window.confirm('Import this validated archive? Existing records with matching IDs will be overwritten.')) importTransfer.mutate(transferFile!); }}>Apply import</Button></div>}
+        {transferPreview && <div className={styles.preview} role="status"><strong>Validated archive (format v{transferPreview.manifest?.version ?? 1})</strong><ArchivePreview data={transferPreview} /><Button disabled={importTransfer.isPending} onClick={() => { if (window.confirm('Import this validated archive? Existing records with matching IDs will be overwritten.')) importTransfer.mutate(transferFile!); }}>Apply import</Button></div>}
         {transferResult && <p className={styles.success} role="status">{transferResult}</p>}
         {(validateTransfer.isError || importTransfer.isError) && <p className={styles.error} role="alert">The archive could not be processed. Check that it is a Bloomwell sample/export ZIP and try again.</p>}
       </section>
@@ -364,6 +370,14 @@ export function ContentPage() {
                   onChange={(event) =>
                     setForm((current) => ({ ...current, [field.key]: event.target.checked }))
                   }
+                />
+              ) : field.kind === 'rich' ? (
+                <RichTextEditor
+                  key={`${selected?.id ?? 'new'}-${field.key}`}
+                  label={t(`content.fields.${field.key}`)}
+                  value={String(form[field.key] ?? '')}
+                  disabled={!canWrite}
+                  onChange={(html) => setForm((current) => ({ ...current, [field.key]: html }))}
                 />
               ) : (
                 <Field

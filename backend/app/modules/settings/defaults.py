@@ -42,6 +42,13 @@ def setting_defaults(runtime: Settings | None = None) -> dict[str, Any]:
             {"title": "Reliable", "text": "On time, every visit"},
             {"title": "Compassionate", "text": "Care with dignity"},
         ],
+        # Mission, vision and values are blank until an administrator writes them;
+        # the public About page hides the section while all three are empty.
+        "about.mission": "",
+        "about.vision": "",
+        "about.values": [],
+        # Per-key overrides of built-in page copy: {"site.about.title": "New text"}.
+        "text.overrides": {},
         "home.show_team": True,
         "home.show_testimonials": False,
         "home.show_sticky_bar": True,

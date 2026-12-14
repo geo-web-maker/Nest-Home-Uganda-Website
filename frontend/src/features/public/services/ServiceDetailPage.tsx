@@ -20,6 +20,7 @@ import { useSiteSettings } from '../../../lib/queries/site';
 import type { ServicePublicDetail } from '../../../types';
 import type { FaqPublic } from '../faq/types';
 import { Reveal } from '../../../components/ui/Reveal';
+import { bookingCopyWithSettings } from '../../../lib/bookingSettings';
 import styles from './ServiceDetailPage.module.css';
 
 export function ServiceDetailPage() {
@@ -122,7 +123,10 @@ export function ServiceDetailPage() {
         </div>
         <aside className={styles.booking} aria-label={t('serviceDetail.bookingLabel')}>
           <BookingForm
-            copy={{ ...bookingCopyEn, title: t('serviceDetail.bookingTitle') }}
+            copy={{ ...bookingCopyWithSettings(bookingCopyEn, site), title: t('serviceDetail.bookingTitle') }}
+            whoOptions={site.forms?.who_options}
+            startOptions={site.forms?.start_options}
+            openWhatsappAfter={site.forms?.open_whatsapp_after ?? false}
             services={(services.data ?? []).map((item) => ({ id: item.id, name: item.name }))}
             preselectedServiceIds={[service.id]}
             whatsappDigits={site.business.whatsapp}

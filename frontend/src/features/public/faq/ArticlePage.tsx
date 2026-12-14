@@ -7,6 +7,7 @@ import { Seo } from '../../../components/site/Seo';
 import { Button } from '../../../components/ui/Button';
 import { apiClient } from '../../../lib/api/client';
 import type { ArticlePublic } from './types';
+import { RichText } from '../../../components/ui/RichText';
 import styles from './ArticlePage.module.css';
 
 export function ArticlePage() {
@@ -56,12 +57,7 @@ export function ArticlePage() {
       <article className={styles.article}>
         <div className="container">
           <div className={styles.body}>
-            {article.data.body
-              .split('\n')
-              .filter(Boolean)
-              .map((paragraph, index) => (
-                <p key={`${index}-${paragraph.slice(0, 12)}`}>{paragraph}</p>
-              ))}
+            <RichText text={article.data.body} splitOn="line" />
           </div>
         </div>
       </article>

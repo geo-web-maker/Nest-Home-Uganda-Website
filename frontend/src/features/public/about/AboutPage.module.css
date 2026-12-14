@@ -1,3 +1,41 @@
+.purpose {
+  padding-block: 52px;
+  background: var(--mint, var(--bg));
+  color: var(--ink);
+}
+.purposeGrid {
+  display: grid;
+  gap: 28px;
+  margin-bottom: 28px;
+}
+.purpose h3 {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: clamp(1.4rem, 4.5vw, 2rem);
+}
+.purpose p {
+  max-width: 62ch;
+  line-height: 1.6;
+}
+.values {
+  display: grid;
+  gap: 14px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.values li {
+  display: grid;
+  gap: 4px;
+}
+@media (min-width: 760px) {
+  .purposeGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .values {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
 .story,
 .credentials {
   padding-block: 52px;
@@ -46,4 +84,30 @@
     grid-template-columns: 1.1fr 0.9fr;
     gap: 60px;
   }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.story h2,
+.credentials h2 {
+  margin-bottom: 12px;
+}
+.story :global(a),
+.credentials :global(a) {
+  color: var(--leaf);
+  text-decoration: underline;
+}
+.story :global(blockquote),
+.credentials :global(blockquote) {
+  margin: 12px 0;
+  padding-left: 14px;
+  border-left: 3px solid var(--gold);
 }

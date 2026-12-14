@@ -30,6 +30,7 @@ dependencies = [
 dev = [
   "pytest==9.1.1",
   "pytest-asyncio==1.4.0",
+  "mongomock-motor==0.0.36",
   "ruff==0.17.1",
 ]
 
@@ -43,6 +44,7 @@ include = ["app*"]
 
 [tool.setuptools.package-data]
 "app.modules.mail" = ["html_policy.json"]
+"app.modules.settings" = ["site_text_keys.json"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

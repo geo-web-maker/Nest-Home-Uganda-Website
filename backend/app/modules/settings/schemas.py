@@ -12,6 +12,8 @@ class SettingEntry(BaseModel):
 class PublicSiteSettings(BaseModel):
     business: dict[str, Any]
     home: dict[str, Any]
+    about: dict[str, Any] = {}
+    text: dict[str, Any] = {}
     forms: dict[str, Any]
     theme: dict[str, Any]
     seo: dict[str, Any]

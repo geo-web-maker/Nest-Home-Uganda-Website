@@ -5,6 +5,7 @@ import { Seo } from '../../../components/site/Seo';
 import { apiClient } from '../../../lib/api/client';
 import type { PublicPageContent } from './types';
 import { Reveal } from '../../../components/ui/Reveal';
+import { RichText, isRichHtml } from '../../../components/ui/RichText';
 import styles from './PrivacyPage.module.css';
 
 export function PrivacyPage() {
@@ -16,7 +17,8 @@ export function PrivacyPage() {
       apiClient.get<PublicPageContent>('/public/pages/privacy', { params: { lang: 'en' } }),
   });
   const suppliedBody = page.data?.body?.trim();
-  const blocks = suppliedBody
+  const richBody = suppliedBody && isRichHtml(suppliedBody) ? suppliedBody : null;
+  const blocks = suppliedBody && !richBody
     ? suppliedBody
         .split(/\n\s*\n/)
         .map((body, index) => ({
@@ -50,13 +52,14 @@ export function PrivacyPage() {
         <div className="container">
           <div className={styles.body}>
             {page.isError && <p role="alert">{t('privacy.error')}</p>}
+            {richBody ? <RichText text={richBody} /> : null}
             {blocks.map((block) => (
               <Reveal as="section" className={styles.block} key={`${block.heading}-${block.body}`}>
                 {block.heading ? <h2>{block.heading}</h2> : null}
                 <p>{block.body}</p>
               </Reveal>
             ))}
-            {!blocks.length && (
+            {!blocks.length && !richBody && (
               <>
                 {draftBlocks.map((heading) => (
                   <Reveal as="section" className={styles.block} key={heading}>

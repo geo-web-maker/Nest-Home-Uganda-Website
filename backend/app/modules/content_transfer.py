@@ -37,8 +37,11 @@ from app.modules.pricing.models import PricingBlock
 from app.modules.services.models import Service
 from app.modules.settings import repository as settings_repo
 from app.modules.settings import service as settings_service
+from app.modules.settings.defaults import setting_defaults
 from app.modules.team.models import TeamMember
 from app.modules.testimonials.models import Testimonial
+
+from . import content_transfer_sample as sample_data
 
 router = APIRouter(prefix="/admin/content-transfer", tags=["admin-content-transfer"])
 CanRead = Depends(require_scopes("content:read"))
@@ -63,7 +66,9 @@ COLLECTIONS: tuple[tuple[str, type[Any]], ...] = (
     ("pages", ContentPage),
     ("careers", Job),
 )
-PUBLIC_SETTING_GROUPS = ("business", "home", "forms", "theme", "seo", "site")
+PUBLIC_SETTING_GROUPS = ("business", "home", "about", "text", "forms", "theme", "seo", "site")
+# Archives made before the About and Site-text groups existed list only these.
+LEGACY_SETTING_GROUPS = ("business", "home", "forms", "theme", "seo", "site")
 
 
 def _json(value: Any) -> bytes:
@@ -99,44 +104,126 @@ async def _settings() -> dict[str, dict[str, Any]]:
     }
 
 
-async def build_archive(*, sample: bool = False) -> bytes:
+# Sections an administrator can pick when exporting or reviewing an archive.
+SECTION_LABELS: dict[str, tuple[str, str, str]] = {
+    "services": ("Content", "Services", "Service pages, summaries, facts and SEO"),
+    "team": ("Content", "Team", "Staff profiles, roles and photos"),
+    "faqs": ("Content", "FAQs", "Questions and answers, linked to services"),
+    "testimonials": ("Content", "Testimonials", "Client quotes and approvals"),
+    "areas": ("Content", "Areas", "Areas served, with aliases"),
+    "pricing": ("Content", "Pricing", "Pricing cards"),
+    "articles": ("Content", "Articles", "Care tips and articles (rich text)"),
+    "pages": ("Content", "Pages", "About story, credentials and privacy (rich text)"),
+    "careers": ("Content", "Careers", "Job listings"),
+    "media": ("Media", "Media", "Image records and files"),
+    "settings.business": ("Site settings", "Business details", "Contact details, hours, social links"),
+    "settings.home": ("Site settings", "Home page", "Headline, arches, promise cards, switches"),
+    "settings.about": ("Site settings", "About: mission and vision", "Mission, vision and values"),
+    "settings.text": ("Site settings", "Site text", "Wording overrides for built-in page text"),
+    "settings.forms": ("Site settings", "Forms", "Booking form options and wording"),
+    "settings.theme": ("Site settings", "Theme", "Colours, logo and favicon"),
+    "settings.seo": ("Site settings", "SEO", "Home page title and description"),
+    "settings.site": ("Site settings", "Languages and hero images", "Languages and page hero images"),
+    "styles": ("Styling", "Styling reference", "theme.css and the text styling guide (reference only)"),
+}
+
+
+def _selected(sections: set[str] | None) -> set[str]:
+    chosen = set(SECTION_LABELS) if not sections else set(sections)
+    unknown = chosen - set(SECTION_LABELS)
+    if unknown:
+        raise ValidationFailed("Unknown section: " + ", ".join(sorted(unknown)), {"sections": "unknown section"})
+    return chosen
+
+
+async def list_sections() -> list[dict[str, Any]]:
+    """Every exportable section with its current record count (settings groups count their keys)."""
+    counts: dict[str, int] = {}
+    for name, model in COLLECTIONS:
+        counts[name] = await model.find({"deleted_at": None}).count()
+    counts["media"] = await Media.find({"deleted_at": None}).count()
+    stored = await _settings()
+    for group in PUBLIC_SETTING_GROUPS:
+        counts[f"settings.{group}"] = len(stored[group])
+    counts["styles"] = 2
+    return [
+        {"id": key, "group": group, "label": label, "description": description, "count": counts.get(key, 0)}
+        for key, (group, label, description) in SECTION_LABELS.items()
+    ]
+
+
+async def build_archive(*, sample: bool = False, sections: set[str] | None = None) -> bytes:
+    """Build the ZIP, optionally limited to some sections. The archive is closed before its bytes
+    are read (a ZIP read while still open has no central directory and cannot be opened)."""
+    chosen = _selected(sections)
     output = io.BytesIO()
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
         manifest = _archive_info()
         manifest["sample"] = sample
+        manifest["sections"] = sorted(chosen)
         archive.writestr("README.md", _readme(sample))
         archive.writestr("manifest.json", _json(manifest))
+        archive.writestr("FIELD_GUIDE.md", _field_guide())
+        groups_all = _sample_settings() if sample else await _settings()
         if sample:
-            for name, _ in COLLECTIONS:
-                archive.writestr(f"content/{name}.json", _json([]))
-            archive.writestr("content/media.json", _json([]))
-            archive.writestr("settings/site.json", _json({group: {} for group in PUBLIC_SETTING_GROUPS}))
-            archive.writestr("assets/.keep", b"")
-            return output.getvalue()
-
-        for name, model in COLLECTIONS:
-            archive.writestr(f"content/{name}.json", _json(await _records(model)))
-        archive.writestr("settings/site.json", _json(await _settings()))
-        media_records = await _records(Media)
-        for record in media_records:
-            media_id = str(record["id"])
-            extension = str(record.get("mime", "application/octet-stream")).split("/")[-1]
-            extension = {"jpeg": "jpg", "svg+xml": "svg"}.get(extension, extension)
-            asset_name = f"assets/media/{media_id}.{extension}"
-            try:
-                data = await get_storage().get(Bucket.PUBLIC, str(record["storage_key"]))
-            except Exception:
-                # Keep metadata even if a legacy object is unavailable; the importer reports it.
-                continue
-            archive.writestr(asset_name, data)
-            record["asset"] = asset_name
-        archive.writestr("content/media.json", _json(media_records))
+            for name, records in sample_data.sample_collections().items():
+                if name in chosen:
+                    archive.writestr(f"content/{name}.json", _json(records))
+            if "media" in chosen:
+                archive.writestr("content/media.json", _json(sample_data.sample_media()))
+                archive.writestr(f"assets/media/{sample_data.MEDIA_ID}.png", sample_data.SAMPLE_PNG)
+        else:
+            for name, model in COLLECTIONS:
+                if name in chosen:
+                    archive.writestr(f"content/{name}.json", _json(await _records(model)))
+            if "media" in chosen:
+                media_records = await _records(Media)
+                for record in media_records:
+                    media_id = str(record["id"])
+                    extension = str(record.get("mime", "application/octet-stream")).split("/")[-1]
+                    extension = {"jpeg": "jpg", "svg+xml": "svg"}.get(extension, extension)
+                    asset_name = f"assets/media/{media_id}.{extension}"
+                    try:
+                        data = await get_storage().get(Bucket.PUBLIC, str(record["storage_key"]))
+                    except Exception:
+                        # Keep metadata even if a legacy object is unavailable; the importer reports it.
+                        continue
+                    archive.writestr(asset_name, data)
+                    record["asset"] = asset_name
+                archive.writestr("content/media.json", _json(media_records))
+        picked = {g: groups_all[g] for g in PUBLIC_SETTING_GROUPS if f"settings.{g}" in chosen}
+        if picked:
+            archive.writestr("settings/site.json", _json(picked))
+        if "styles" in chosen:
+            archive.writestr("styles/theme.css", sample_data.theme_css(groups_all.get("theme", {})))
+            archive.writestr("styles/TEXT_STYLES.md", sample_data.TEXT_STYLES_GUIDE)
     return output.getvalue()
 
 
+def _sample_settings() -> dict[str, dict[str, Any]]:
+    values = setting_defaults()
+    groups = {
+        group: {k.split(".", 1)[1]: v for k, v in values.items() if k.startswith(f"{group}.")}
+        for group in PUBLIC_SETTING_GROUPS
+    }
+    for group, changes in sample_data.sample_settings_overrides().items():
+        groups[group].update(changes)
+    return groups
+
+
+def _field_guide() -> str:
+    return sample_data.field_guide(COLLECTIONS, setting_defaults(), PUBLIC_SETTING_GROUPS, settings_service.text_registry())
+
+
 def _readme(sample: bool) -> str:
-    suffix = " This is a blank template." if sample else ""
-    return f"""# Bloomwell content archive\n\nFormat: `{FORMAT}`\nVersion: `{VERSION}`\n\nThis ZIP contains writable public-site content only.{suffix}\n\n## Layout\n\n- `manifest.json` describes the archive format and included collections.\n- `content/<collection>.json` contains complete admin records, including drafts.\n- `content/media.json` contains media metadata.\n- `assets/media/` contains the corresponding JPG, PNG or WebP files when available.\n- `settings/site.json` contains editable public site settings such as business details, homepage copy, theme and hero image URLs.\n\nIDs are retained so service, team and article media references remain connected. Import adds or updates records by ID; it does not delete records missing from the archive. Review the import preview before applying it.\n"""
+    suffix = (
+        " This is the SAMPLE archive: every record is an unpublished draft, but settings/site.json holds"
+        " all default settings plus example About and Site text values, so importing it on a live site"
+        " overwrites those settings. Use it to learn the layout; see FIELD_GUIDE.md."
+        if sample
+        else ""
+    )
+    return f"""# Bloomwell content archive\n\nFormat: `{FORMAT}`\nVersion: `{VERSION}`\n\nThis ZIP contains writable public-site content only.{suffix}\n\n## Layout\n\n- `manifest.json` describes the archive format and included collections.\n- `content/<collection>.json` contains complete admin records, including drafts.\n- `content/media.json` contains media metadata.\n- `assets/media/` contains the corresponding JPG, PNG or WebP files when available.\n- `settings/site.json` contains editable public site settings: business details, homepage copy, About mission/vision/values, text overrides, theme and hero image URLs.\n- `styles/theme.css` and `styles/TEXT_STYLES.md` describe site colours and the text styling that long text may use (reference only).\n- `FIELD_GUIDE.md` lists every field and setting.\n\nIDs are retained so service, team and article media references remain connected. Import adds or updates records by ID; it does not delete records missing from the archive. Review the import preview before applying it.\n"""
 
 
 def _load_json(archive: ZipFile, name: str, default: Any) -> Any:
@@ -192,7 +279,7 @@ def _validate_archive(data: bytes) -> ZipFile:
             or len(declared_collections) != len(set(declared_collections))
             or len(declared_settings) != len(set(declared_settings))
             or set(declared_collections) != expected_collections
-            or set(declared_settings) != set(PUBLIC_SETTING_GROUPS)
+            or not set(LEGACY_SETTING_GROUPS) <= set(declared_settings) <= set(PUBLIC_SETTING_GROUPS)
         ):
             raise ValidationFailed("This is not a supported Bloomwell content archive.", {"file": "unsupported format"})
         return archive
@@ -283,19 +370,23 @@ def _preflight_archive(archive: ZipFile) -> tuple[dict[str, list[dict[str, Any]]
 
 
 async def _upsert(model: type[Any], record: dict[str, Any]) -> str:
+    """Create or update one record.
+
+    The payload is validated into the model first, so dates, object IDs and nested types are
+    stored as real values, never as raw JSON strings. A valid ID that does not exist yet is
+    re-used, which keeps links between records intact when restoring into an empty database.
+    """
     payload = _record_payload(record)
-    record_id = payload.get("id")
-    if record_id and PydanticObjectId.is_valid(record_id):
-        payload["id"] = PydanticObjectId(record_id)
-        existing = await model.get(payload["id"])
+    raw_id = payload.pop("id", None)
+    object_id = PydanticObjectId(raw_id) if raw_id and PydanticObjectId.is_valid(str(raw_id)) else None
+    validated = model.model_validate({**payload, **({"id": object_id} if object_id else {})})
+    if object_id is not None:
+        existing = await model.get(object_id)
         if existing is not None:
-            payload.pop("id", None)
-            await existing.set(payload)
+            await existing.set({field: getattr(validated, field) for field in payload if field in model.model_fields})
             return str(existing.id)
-    payload.pop("id", None)
-    created = model(**payload)
-    await created.insert()
-    return str(created.id)
+    await validated.insert()
+    return str(validated.id)
 
 
 async def import_archive(principal: Principal, data: bytes, ip_hash: str | None) -> dict[str, Any]:
@@ -343,10 +434,23 @@ async def import_archive(principal: Principal, data: bytes, ip_hash: str | None)
     return {"counts": counts, "missing_assets": missing_assets}
 
 
+def _settings_in(archive: ZipFile) -> list[str]:
+    value = _load_json(archive, "settings/site.json", {})
+    return list(value) if isinstance(value, dict) else []
+
+
+@router.get("/sections")
+async def content_sections(_: Principal = CanRead) -> list[dict[str, Any]]:
+    """Exportable sections, grouped and counted, for the export picker."""
+    return await list_sections()
+
+
 @router.get("/export")
-async def export_content(_: Principal = CanRead) -> Response:
-    data = await build_archive()
-    return Response(content=data, media_type="application/zip", headers={"Content-Disposition": content_disposition("bloomwell-content-export.zip")})
+async def export_content(sections: str | None = None, _: Principal = CanRead) -> Response:
+    chosen = {part for part in (sections or "").split(",") if part}
+    data = await build_archive(sections=chosen or None)
+    name = "bloomwell-content-export.zip" if not chosen else "bloomwell-content-selection.zip"
+    return Response(content=data, media_type="application/zip", headers={"Content-Disposition": content_disposition(name)})
 
 
 @router.get("/sample")
@@ -373,4 +477,4 @@ async def validate_content(file: UploadFile = File(...), _: Principal = CanRead)
     counts = {name: len(records) for name, records in collections.items()}
     counts["media"] = len(media)
     missing_assets = [str(record.get("id", "unknown")) for record in media if not record.get("asset")]
-    return {"manifest": manifest, "counts": counts, "missing_assets": missing_assets, "archive_bytes": sum(i.file_size for i in archive.infolist())}
+    return {"manifest": manifest, "counts": counts, "settings_groups": sorted(_settings_in(archive)), "styles_included": "styles/theme.css" in archive.namelist(), "missing_assets": missing_assets, "archive_bytes": sum(i.file_size for i in archive.infolist())}

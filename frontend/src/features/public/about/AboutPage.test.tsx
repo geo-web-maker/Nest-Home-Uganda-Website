@@ -7,6 +7,16 @@ import { AboutPage } from './AboutPage';
 
 vi.mock('../../../components/site/Seo', () => ({ Seo: () => null }));
 
+// Test setup pins the site settings to the built-in defaults; these tests supply their own.
+const site = vi.hoisted(() => ({ data: undefined as unknown }));
+vi.mock('../../../lib/queries/site', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../lib/queries/site')>();
+  return { ...actual, useSiteSettings: () => ({ data: site.data ?? actual.DEFAULT_SITE }) };
+});
+afterEach(() => {
+  site.data = undefined;
+});
+
 function setup() {
   return render(
     <QueryClientProvider
@@ -44,5 +54,25 @@ describe('AboutPage', () => {
     vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('error'));
     setup();
     expect(await screen.findAllByRole('alert')).not.toHaveLength(0);
+  });
+  it('hides mission, vision and values until an administrator adds them', async () => {
+    site.data = { business: { phone: '1', whatsapp: '1', office: 'x' }, about: { mission: '', vision: '', values: [] } };
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ id: '1', key: 'k', title: '', body: '' });
+    setup();
+    await screen.findAllByText('client to supply');
+    expect(screen.queryByRole('heading', { name: 'Our mission' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Our values' })).not.toBeInTheDocument();
+  });
+  it('shows mission, vision and values from the admin settings', async () => {
+    site.data = {
+      business: { phone: '1', whatsapp: '1', office: 'x' },
+      about: { mission: 'Care at home.', vision: 'Every home cared for.', values: [{ title: 'Dignity', text: 'Always.' }] },
+    };
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ id: '1', key: 'k', title: '', body: '' });
+    setup();
+    expect(await screen.findByText('Care at home.')).toBeInTheDocument();
+    expect(screen.getByText('Every home cared for.')).toBeInTheDocument();
+    expect(screen.getByText('Dignity')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Our mission' })).toBeInTheDocument();
   });
 });

@@ -489,6 +489,71 @@
         "title": "AnnotateIn",
         "type": "object"
       },
+      "AnswerIn": {
+        "properties": {
+          "question_id": {
+            "maxLength": 24,
+            "title": "Question Id",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "question_id"
+        ],
+        "title": "AnswerIn",
+        "type": "object"
+      },
+      "AnswerOut": {
+        "properties": {
+          "question_id": {
+            "title": "Question Id",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "question_id",
+          "value"
+        ],
+        "title": "AnswerOut",
+        "type": "object"
+      },
       "AppReleaseCreate": {
         "properties": {
           "active": {
@@ -1507,6 +1572,36 @@
         "title": "Body_admin_upload_api_v1_admin_media_post",
         "type": "object"
       },
+      "Body_heartbeat_api_v1_field_heartbeat_post": {
+        "properties": {
+          "payload": {
+            "$ref": "#/components/schemas/HeartbeatIn"
+          },
+          "principal": {
+            "$ref": "#/components/schemas/Principal"
+          }
+        },
+        "required": [
+          "payload",
+          "principal"
+        ],
+        "title": "Body_heartbeat_api_v1_field_heartbeat_post",
+        "type": "object"
+      },
+      "Body_import_content_api_v1_admin_content_transfer_import_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_content_api_v1_admin_content_transfer_import_post",
+        "type": "object"
+      },
       "Body_public_create_api_v1_public_applications_post": {
         "properties": {
           "area": {
@@ -1579,6 +1674,20 @@
           "consent"
         ],
         "title": "Body_public_create_api_v1_public_applications_post",
+        "type": "object"
+      },
+      "Body_validate_content_api_v1_admin_content_transfer_validate_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_validate_content_api_v1_admin_content_transfer_validate_post",
         "type": "object"
       },
       "BuildBatch": {
@@ -2657,6 +2766,20 @@
         "title": "DraftIn",
         "type": "object"
       },
+      "EnabledBody": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "EnabledBody",
+        "type": "object"
+      },
       "EnquiriesPerDay": {
         "properties": {
           "count": {
@@ -3354,22 +3477,6 @@
         "title": "EventIn",
         "type": "object"
       },
-      "ExplainBody": {
-        "properties": {
-          "explanations": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "title": "Explanations",
-            "type": "object"
-          }
-        },
-        "required": [
-          "explanations"
-        ],
-        "title": "ExplainBody",
-        "type": "object"
-      },
       "FaqAdminOut": {
         "description": "Full administrative response.",
         "properties": {
@@ -3787,6 +3894,380 @@
         "title": "FillModeChoice",
         "type": "object"
       },
+      "FormDetail": {
+        "properties": {
+          "anonymous": {
+            "title": "Anonymous",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "public_url": {
+            "title": "Public Url",
+            "type": "string"
+          },
+          "question_count": {
+            "title": "Question Count",
+            "type": "integer"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionOut"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "response_count": {
+            "title": "Response Count",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "open",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "thank_you": {
+            "title": "Thank You",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "status",
+          "anonymous",
+          "question_count",
+          "response_count",
+          "created_at",
+          "updated_at",
+          "description",
+          "thank_you",
+          "questions",
+          "public_url"
+        ],
+        "title": "FormDetail",
+        "type": "object"
+      },
+      "FormIn": {
+        "properties": {
+          "anonymous": {
+            "default": true,
+            "title": "Anonymous",
+            "type": "boolean"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Description",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionIn"
+            },
+            "maxItems": 30,
+            "title": "Questions",
+            "type": "array"
+          },
+          "status": {
+            "default": "draft",
+            "enum": [
+              "draft",
+              "open",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "thank_you": {
+            "default": "",
+            "maxLength": 400,
+            "title": "Thank You",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "FormIn",
+        "type": "object"
+      },
+      "FormListItem": {
+        "properties": {
+          "anonymous": {
+            "title": "Anonymous",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "question_count": {
+            "title": "Question Count",
+            "type": "integer"
+          },
+          "response_count": {
+            "title": "Response Count",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "open",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "status",
+          "anonymous",
+          "question_count",
+          "response_count",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "FormListItem",
+        "type": "object"
+      },
+      "FormPublic": {
+        "properties": {
+          "anonymous": {
+            "title": "Anonymous",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "personal": {
+            "title": "Personal",
+            "type": "boolean"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionOut"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "thank_you": {
+            "title": "Thank You",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "anonymous",
+          "personal",
+          "title",
+          "description",
+          "thank_you",
+          "questions"
+        ],
+        "title": "FormPublic",
+        "type": "object"
+      },
+      "FormSummary": {
+        "properties": {
+          "form_id": {
+            "title": "Form Id",
+            "type": "string"
+          },
+          "last_response_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Response At"
+          },
+          "nps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nps"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionSummary"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "form_id",
+          "total",
+          "last_response_at",
+          "questions"
+        ],
+        "title": "FormSummary",
+        "type": "object"
+      },
+      "FormUpdate": {
+        "properties": {
+          "anonymous": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anonymous"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 600,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "questions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QuestionIn"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questions"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draft",
+                  "open",
+                  "closed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "thank_you": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thank You"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "FormUpdate",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3798,6 +4279,119 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HandoffCheckBody": {
+        "additionalProperties": false,
+        "properties": {
+          "app": {
+            "enum": [
+              "admin",
+              "nurse"
+            ],
+            "title": "App",
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 100,
+            "minLength": 20,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "app"
+        ],
+        "title": "HandoffCheckBody",
+        "type": "object"
+      },
+      "HandoffIssueBody": {
+        "additionalProperties": false,
+        "properties": {
+          "challenge": {
+            "anyOf": [
+              {
+                "maxLength": 43,
+                "minLength": 43,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challenge"
+          },
+          "mode": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "automatic"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "source_app": {
+            "enum": [
+              "admin",
+              "nurse"
+            ],
+            "title": "Source App",
+            "type": "string"
+          },
+          "target_app": {
+            "enum": [
+              "admin",
+              "nurse"
+            ],
+            "title": "Target App",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_app",
+          "target_app"
+        ],
+        "title": "HandoffIssueBody",
+        "type": "object"
+      },
+      "HandoffRedeemBody": {
+        "additionalProperties": false,
+        "properties": {
+          "app": {
+            "enum": [
+              "admin",
+              "nurse"
+            ],
+            "title": "App",
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 100,
+            "minLength": 20,
+            "title": "Code",
+            "type": "string"
+          },
+          "verifier": {
+            "anyOf": [
+              {
+                "maxLength": 43,
+                "minLength": 43,
+                "pattern": "^[A-Za-z0-9_-]{43}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verifier"
+          }
+        },
+        "required": [
+          "code",
+          "app"
+        ],
+        "title": "HandoffRedeemBody",
         "type": "object"
       },
       "HeartbeatIn": {
@@ -3877,96 +4471,19 @@
         "title": "InboundTraceBody",
         "type": "object"
       },
-      "InviteOut": {
-        "description": "The temporary password is returned once, here, and never stored in readable form.",
+      "InviteCreate": {
         "properties": {
-          "active": {
-            "title": "Active",
-            "type": "boolean"
-          },
-          "delivered": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "title": "Delivered",
-            "type": "object"
-          },
-          "email": {
-            "title": "Email",
+          "client_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Client Id",
             "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "is_superadmin": {
-            "title": "Is Superadmin",
-            "type": "boolean"
-          },
-          "kind": {
-            "default": "staff",
-            "title": "Kind",
-            "type": "string"
-          },
-          "last_login": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Login"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "reach": {
-            "default": "all",
-            "title": "Reach",
-            "type": "string"
-          },
-          "scopes": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Scopes",
-            "type": "array"
-          },
-          "status": {
-            "enum": [
-              "active",
-              "invited"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "temp_password": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Temp Password"
           }
         },
         "required": [
-          "id",
-          "name",
-          "email",
-          "scopes",
-          "is_superadmin",
-          "last_login",
-          "status",
-          "active"
+          "client_id"
         ],
-        "title": "InviteOut",
+        "title": "InviteCreate",
         "type": "object"
       },
       "InvoiceIn": {
@@ -4658,6 +5175,11 @@
             ],
             "title": "In Reply To"
           },
+          "letterhead": {
+            "default": false,
+            "title": "Letterhead",
+            "type": "boolean"
+          },
           "mailbox_id": {
             "title": "Mailbox Id",
             "type": "string"
@@ -5233,6 +5755,11 @@
       },
       "NurseDetailsPerson": {
         "properties": {
+          "dual_account": {
+            "default": false,
+            "title": "Dual Account",
+            "type": "boolean"
+          },
           "email": {
             "anyOf": [
               {
@@ -5353,6 +5880,11 @@
           "staff_number": {
             "title": "Staff Number",
             "type": "string"
+          },
+          "staff_number_provisional": {
+            "default": false,
+            "title": "Staff Number Provisional",
+            "type": "boolean"
           },
           "supervisor_id": {
             "anyOf": [
@@ -5652,9 +6184,76 @@
               }
             ],
             "title": "Phone"
+          },
+          "staff_number": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staff Number"
           }
         },
         "title": "NursePatch",
+        "type": "object"
+      },
+      "NurseProfileForUser": {
+        "description": "Superadmin-only: give an EXISTING account (for example an admin who is also a nurse) a nurse profile.",
+        "properties": {
+          "staff_number": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staff Number"
+          },
+          "supervisor_id": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 8,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supervisor Id"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          },
+          "user": {
+            "description": "The account's e-mail address or user id",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "User",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user"
+        ],
+        "title": "NurseProfileForUser",
         "type": "object"
       },
       "NurseProfileResponse": {
@@ -5673,6 +6272,11 @@
               }
             ],
             "title": "App Version"
+          },
+          "dual_account": {
+            "default": false,
+            "title": "Dual Account",
+            "type": "boolean"
           },
           "last_seen_at": {
             "anyOf": [
@@ -5711,6 +6315,11 @@
           "staff_number": {
             "title": "Staff Number",
             "type": "string"
+          },
+          "staff_number_provisional": {
+            "default": false,
+            "title": "Staff Number Provisional",
+            "type": "boolean"
           },
           "supervisor_id": {
             "anyOf": [
@@ -6136,6 +6745,37 @@
         "title": "Page[FaqAdminOut]",
         "type": "object"
       },
+      "Page_FormListItem_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FormListItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[FormListItem]",
+        "type": "object"
+      },
       "Page_JobAdminOut_": {
         "properties": {
           "items": {
@@ -6227,6 +6867,37 @@
           "page_size"
         ],
         "title": "Page[PricingBlockAdminOut]",
+        "type": "object"
+      },
+      "Page_ResponseOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ResponseOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[ResponseOut]",
         "type": "object"
       },
       "Page_ServiceAdminOut_": {
@@ -6820,8 +7491,48 @@
         "title": "PricingBlockUpdate",
         "type": "object"
       },
+      "Principal": {
+        "properties": {
+          "authorised_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Authorised By",
+            "type": "array"
+          },
+          "is_superadmin": {
+            "title": "Is Superadmin",
+            "type": "boolean"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array",
+            "uniqueItems": true
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "scopes",
+          "is_superadmin"
+        ],
+        "title": "Principal",
+        "type": "object"
+      },
       "PublicSiteSettings": {
         "properties": {
+          "about": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "About",
+            "type": "object"
+          },
           "business": {
             "additionalProperties": true,
             "title": "Business",
@@ -6845,6 +7556,12 @@
           "site": {
             "additionalProperties": true,
             "title": "Site",
+            "type": "object"
+          },
+          "text": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Text",
             "type": "object"
           },
           "theme": {
@@ -6920,6 +7637,167 @@
           "endpoint"
         ],
         "title": "PushUnsubscribeBody",
+        "type": "object"
+      },
+      "QuestionIn": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "maxLength": 24,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Options",
+            "type": "array"
+          },
+          "required": {
+            "default": false,
+            "title": "Required",
+            "type": "boolean"
+          },
+          "text": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "rating",
+              "score",
+              "yes_no",
+              "single_choice",
+              "multi_choice",
+              "short_text",
+              "long_text"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "text"
+        ],
+        "title": "QuestionIn",
+        "type": "object"
+      },
+      "QuestionOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "rating",
+              "score",
+              "yes_no",
+              "single_choice",
+              "multi_choice",
+              "short_text",
+              "long_text"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "text",
+          "required",
+          "options"
+        ],
+        "title": "QuestionOut",
+        "type": "object"
+      },
+      "QuestionSummary": {
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "question_id": {
+            "title": "Question Id",
+            "type": "string"
+          },
+          "recent_text": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Recent Text",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "rating",
+              "score",
+              "yes_no",
+              "single_choice",
+              "multi_choice",
+              "short_text",
+              "long_text"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "type",
+          "text",
+          "answered"
+        ],
+        "title": "QuestionSummary",
         "type": "object"
       },
       "QuoteLabels": {
@@ -7066,6 +7944,18 @@
         "title": "RegistrationIn",
         "type": "object"
       },
+      "RepairProfilesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "dry_run": {
+            "default": true,
+            "title": "Dry Run",
+            "type": "boolean"
+          }
+        },
+        "title": "RepairProfilesBody",
+        "type": "object"
+      },
       "ReportsSummary": {
         "properties": {
           "applications_count": {
@@ -7187,6 +8077,106 @@
           "status"
         ],
         "title": "ResetOut",
+        "type": "object"
+      },
+      "ResponseCreate": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerIn"
+            },
+            "maxItems": 30,
+            "title": "Answers",
+            "type": "array"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          },
+          "website": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Website",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "title": "ResponseCreate",
+        "type": "object"
+      },
+      "ResponseCreated": {
+        "properties": {
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "thank_you": {
+            "default": "",
+            "title": "Thank You",
+            "type": "string"
+          }
+        },
+        "title": "ResponseCreated",
+        "type": "object"
+      },
+      "ResponseOut": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerOut"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Name"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "answers"
+        ],
+        "title": "ResponseOut",
         "type": "object"
       },
       "SOSBody": {
@@ -7356,19 +8346,6 @@
         "title": "SOSOutcomeBody",
         "type": "object"
       },
-      "ScenarioBody": {
-        "properties": {
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "ScenarioBody",
-        "type": "object"
-      },
       "ScopeOut": {
         "properties": {
           "group": {
@@ -7458,6 +8435,11 @@
             },
             "title": "Hero Headline",
             "type": "object"
+          },
+          "hero_image_url": {
+            "default": "",
+            "title": "Hero Image Url",
+            "type": "string"
           },
           "hero_label": {
             "additionalProperties": {
@@ -7629,6 +8611,11 @@
             "title": "Hero Headline",
             "type": "object"
           },
+          "hero_image_url": {
+            "default": "",
+            "title": "Hero Image Url",
+            "type": "string"
+          },
           "hero_label": {
             "additionalProperties": {
               "type": "string"
@@ -7768,6 +8755,10 @@
       "ServicePublicCard": {
         "description": "What the Services overview needs. Text is already resolved to one language.",
         "properties": {
+          "hero_image_url": {
+            "title": "Hero Image Url",
+            "type": "string"
+          },
           "icon_key": {
             "anyOf": [
               {
@@ -7818,7 +8809,8 @@
           "summary",
           "number",
           "icon_key",
-          "photo_media_id"
+          "photo_media_id",
+          "hero_image_url"
         ],
         "title": "ServicePublicCard",
         "type": "object"
@@ -7834,6 +8826,10 @@
           },
           "hero_headline": {
             "title": "Hero Headline",
+            "type": "string"
+          },
+          "hero_image_url": {
+            "title": "Hero Image Url",
             "type": "string"
           },
           "hero_label": {
@@ -7928,6 +8924,7 @@
           "number",
           "icon_key",
           "photo_media_id",
+          "hero_image_url",
           "hero_label",
           "hero_headline",
           "hero_lead",
@@ -7976,6 +8973,17 @@
               }
             ],
             "title": "Hero Headline"
+          },
+          "hero_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hero Image Url"
           },
           "hero_label": {
             "anyOf": [
@@ -8459,6 +9467,45 @@
         "title": "SmtpTraceBody",
         "type": "object"
       },
+      "StandardQuestion": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "rating",
+              "score",
+              "yes_no",
+              "single_choice",
+              "multi_choice",
+              "short_text",
+              "long_text"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "type",
+          "text"
+        ],
+        "title": "StandardQuestion",
+        "type": "object"
+      },
       "StayIn": {
         "properties": {
           "id": {
@@ -8788,6 +9835,10 @@
       "TeamMemberPublic": {
         "description": "Fields consumed by the public team grid. Registration data stays private.",
         "properties": {
+          "bio": {
+            "title": "Bio",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -8821,6 +9872,7 @@
           "name",
           "role",
           "qualification",
+          "bio",
           "photo_media_id"
         ],
         "title": "TeamMemberPublic",
@@ -8960,6 +10012,44 @@
           "clauses"
         ],
         "title": "TemplateDraft",
+        "type": "object"
+      },
+      "TestSend": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "default": "If you can read this, push works.",
+            "maxLength": 300,
+            "title": "Body",
+            "type": "string"
+          },
+          "critical": {
+            "default": false,
+            "title": "Critical",
+            "type": "boolean"
+          },
+          "device_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Device Id",
+            "type": "string"
+          },
+          "title": {
+            "default": "Push test",
+            "maxLength": 120,
+            "title": "Title",
+            "type": "string"
+          },
+          "validate_only": {
+            "default": false,
+            "title": "Validate Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "device_id"
+        ],
+        "title": "TestSend",
         "type": "object"
       },
       "TestSendBody": {
@@ -9211,6 +10301,139 @@
           "code"
         ],
         "title": "TotpCodeBody",
+        "type": "object"
+      },
+      "TrackBatchIn": {
+        "properties": {
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TrackPointIn"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "points"
+        ],
+        "title": "TrackBatchIn",
+        "type": "object"
+      },
+      "TrackPointIn": {
+        "properties": {
+          "accuracy_m": {
+            "default": 0,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Accuracy M",
+            "type": "number"
+          },
+          "background": {
+            "default": false,
+            "title": "Background",
+            "type": "boolean"
+          },
+          "client_op_id": {
+            "maxLength": 160,
+            "minLength": 8,
+            "title": "Client Op Id",
+            "type": "string"
+          },
+          "device_time": {
+            "format": "date-time",
+            "title": "Device Time",
+            "type": "string"
+          },
+          "elapsed_s": {
+            "default": 0,
+            "maximum": 604800.0,
+            "minimum": 0.0,
+            "title": "Elapsed S",
+            "type": "integer"
+          },
+          "id": {
+            "maxLength": 160,
+            "minLength": 8,
+            "title": "Id",
+            "type": "string"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": -90.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": -180.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "state": {
+            "default": "good",
+            "enum": [
+              "good",
+              "low_accuracy",
+              "denied",
+              "unavailable"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "client_op_id",
+          "device_time"
+        ],
+        "title": "TrackPointIn",
+        "type": "object"
+      },
+      "UrgencyBody": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "mail",
+              "visit",
+              "timesheet",
+              "care_alert",
+              "sos"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "value": {
+            "enum": [
+              "default",
+              "urgent",
+              "normal"
+            ],
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "value"
+        ],
+        "title": "UrgencyBody",
         "type": "object"
       },
       "UserInvite": {
@@ -9561,6 +10784,22 @@
         "title": "NoteIn",
         "type": "object"
       },
+      "app__modules__care_ops__router__ExplainBody": {
+        "properties": {
+          "explanations": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Explanations",
+            "type": "object"
+          }
+        },
+        "required": [
+          "explanations"
+        ],
+        "title": "ExplainBody",
+        "type": "object"
+      },
       "app__modules__enquiries__schemas__NoteIn": {
         "properties": {
           "text": {
@@ -9574,6 +10813,58 @@
           "text"
         ],
         "title": "NoteIn",
+        "type": "object"
+      },
+      "app__modules__feedback__schemas__InviteOut": {
+        "properties": {
+          "client_id": {
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_name": {
+            "title": "Client Name",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used At"
+          }
+        },
+        "required": [
+          "id",
+          "client_id",
+          "client_name",
+          "token",
+          "link",
+          "created_at",
+          "used_at"
+        ],
+        "title": "InviteOut",
         "type": "object"
       },
       "app__modules__field__schemas__NoteIn": {
@@ -9614,6 +10905,172 @@
           "created_at_device"
         ],
         "title": "NoteIn",
+        "type": "object"
+      },
+      "app__modules__push__router__ExplainBody": {
+        "additionalProperties": false,
+        "properties": {
+          "app": {
+            "default": "any",
+            "enum": [
+              "any",
+              "admin",
+              "nurse"
+            ],
+            "title": "App",
+            "type": "string"
+          },
+          "mailbox_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mailbox Id"
+          },
+          "user": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "User",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user"
+        ],
+        "title": "ExplainBody",
+        "type": "object"
+      },
+      "app__modules__push__router__ScenarioBody": {
+        "additionalProperties": false,
+        "properties": {
+          "scenario": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Scenario",
+            "type": "string"
+          },
+          "user": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "User",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user",
+          "scenario"
+        ],
+        "title": "ScenarioBody",
+        "type": "object"
+      },
+      "app__modules__test_accounts__router__ScenarioBody": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ScenarioBody",
+        "type": "object"
+      },
+      "app__modules__users__schemas__InviteOut": {
+        "description": "The temporary password is returned once, here, and never stored in readable form.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "delivered": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Delivered",
+            "type": "object"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_superadmin": {
+            "title": "Is Superadmin",
+            "type": "boolean"
+          },
+          "kind": {
+            "default": "staff",
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_login": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reach": {
+            "default": "all",
+            "title": "Reach",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "invited"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "temp_password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Password"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "scopes",
+          "is_superadmin",
+          "last_login",
+          "status",
+          "active"
+        ],
+        "title": "InviteOut",
         "type": "object"
       }
     },
@@ -15498,6 +16955,116 @@
         ]
       }
     },
+    "/api/v1/admin/care/nurses/from-user": {
+      "post": {
+        "description": "Superadmin only: make an existing account (such as an admin who is also a nurse) a nurse.",
+        "operationId": "add_nurse_profile_for_existing_user_api_v1_admin_care_nurses_from_user_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NurseProfileForUser"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NurseProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Nurse Profile For Existing User",
+        "tags": [
+          "care-nurses"
+        ]
+      }
+    },
+    "/api/v1/admin/care/nurses/repair-profiles": {
+      "post": {
+        "description": "Superadmin-only repair for active field-scope users missing their NurseProfile.",
+        "operationId": "repair_missing_nurse_profiles_api_v1_admin_care_nurses_repair_profiles_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepairProfilesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Repair Missing Nurse Profiles",
+        "tags": [
+          "care-nurses"
+        ]
+      }
+    },
     "/api/v1/admin/care/nurses/supervisor-options": {
       "get": {
         "description": "Active accounts that can be assigned as a nurse's supervisor, within the caller's reach.",
@@ -17236,7 +18803,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ExplainBody"
+                "$ref": "#/components/schemas/app__modules__care_ops__router__ExplainBody"
               }
             }
           },
@@ -17793,6 +19360,210 @@
         "summary": "Stream Visit Photo",
         "tags": [
           "care-operations"
+        ]
+      }
+    },
+    "/api/v1/admin/content-transfer/export": {
+      "get": {
+        "operationId": "export_content_api_v1_admin_content_transfer_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sections",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sections"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export Content",
+        "tags": [
+          "admin-content-transfer"
+        ]
+      }
+    },
+    "/api/v1/admin/content-transfer/import": {
+      "post": {
+        "operationId": "import_content_api_v1_admin_content_transfer_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_content_api_v1_admin_content_transfer_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Import Content Api V1 Admin Content Transfer Import Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Import Content",
+        "tags": [
+          "admin-content-transfer"
+        ]
+      }
+    },
+    "/api/v1/admin/content-transfer/sample": {
+      "get": {
+        "operationId": "sample_content_api_v1_admin_content_transfer_sample_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sample Content",
+        "tags": [
+          "admin-content-transfer"
+        ]
+      }
+    },
+    "/api/v1/admin/content-transfer/sections": {
+      "get": {
+        "description": "Exportable sections, grouped and counted, for the export picker.",
+        "operationId": "content_sections_api_v1_admin_content_transfer_sections_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Content Sections Api V1 Admin Content Transfer Sections Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Content Sections",
+        "tags": [
+          "admin-content-transfer"
+        ]
+      }
+    },
+    "/api/v1/admin/content-transfer/validate": {
+      "post": {
+        "operationId": "validate_content_api_v1_admin_content_transfer_validate_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_validate_content_api_v1_admin_content_transfer_validate_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Validate Content Api V1 Admin Content Transfer Validate Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Validate Content",
+        "tags": [
+          "admin-content-transfer"
         ]
       }
     },
@@ -18486,6 +20257,662 @@
         "summary": "Admin Update",
         "tags": [
           "admin-faqs"
+        ]
+      }
+    },
+    "/api/v1/admin/feedback": {
+      "get": {
+        "operationId": "admin_list_api_v1_admin_feedback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_FormListItem_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin List",
+        "tags": [
+          "admin-feedback"
+        ]
+      },
+      "post": {
+        "operationId": "admin_create_api_v1_admin_feedback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Create",
+        "tags": [
+          "admin-feedback"
+        ]
+      }
+    },
+    "/api/v1/admin/feedback/standard-questions": {
+      "get": {
+        "operationId": "admin_standard_questions_api_v1_admin_feedback_standard_questions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StandardQuestion"
+                  },
+                  "title": "Response Admin Standard Questions Api V1 Admin Feedback Standard Questions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Standard Questions",
+        "tags": [
+          "admin-feedback"
+        ]
+      }
+    },
+    "/api/v1/admin/feedback/{form_id}": {
+      "delete": {
+        "operationId": "admin_delete_api_v1_admin_feedback__form_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "form_id",
+            "required": true,
+            "schema": {
+              "title": "Form Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Delete",
+        "tags": [
+          "admin-feedback"
+        ]
+      },
+      "get": {
+        "operationId": "admin_get_api_v1_admin_feedback__form_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "form_id",
+            "required": true,
+            "schema": {
+              "title": "Form Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Get",
+        "tags": [
+          "admin-feedback"
+        ]
+      },
+      "patch": {
+        "operationId": "admin_update_api_v1_admin_feedback__form_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "form_id",
+            "required": true,
+            "schema": {
+              "title": "Form Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Update",
+        "tags": [
+          "admin-feedback"
+        ]
+      }
+    },
+    "/api/v1/admin/feedback/{form_id}/export.csv": {
+      "get": {
+        "operationId": "admin_export_api_v1_admin_feedback__form_id__export_csv_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "form_id",
+            "required": true,
+            "schema": {
+              "title": "Form Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Export",
+        "tags": [
+          "admin-feedback"
+        ]
+      }
+    },
+    "/api/v1/admin/feedback/{form_id}/invites": {
+      "get": {
+        "operationId": "admin_invites_api_v1_admin_feedback__form_id__invites_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "form_id",
+            "required": true,
+            "schema": {
+              "title": "Form Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/app__modules__feedback__schemas__InviteOut"
+                  },
+                  "title": "Response Admin Invites Api V1 Admin Feedback  Form Id  Invites Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Invites",
+        "tags": [
+          "admin-feedback"
+        ]
+      },
+      "post": {
+        "operationId": "admin_create_invite_api_v1_admin_feedback__form_id__invites_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "form_id",
+            "required": true,
+            "schema": {
+              "title": "Form Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__modules__feedback__schemas__InviteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Create Invite",
+        "tags": [
+          "admin-feedback"
+        ]
+      }
+    },
+    "/api/v1/admin/feedback/{form_id}/invites/{invite_id}": {
+      "delete": {
+        "operationId": "admin_delete_invite_api_v1_admin_feedback__form_id__invites__invite_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "form_id",
+            "required": true,
+            "schema": {
+              "title": "Form Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "title": "Invite Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Delete Invite",
+        "tags": [
+          "admin-feedback"
+        ]
+      }
+    },
+    "/api/v1/admin/feedback/{form_id}/responses": {
+      "get": {
+        "operationId": "admin_responses_api_v1_admin_feedback__form_id__responses_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "form_id",
+            "required": true,
+            "schema": {
+              "title": "Form Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ResponseOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Responses",
+        "tags": [
+          "admin-feedback"
+        ]
+      }
+    },
+    "/api/v1/admin/feedback/{form_id}/sample.pdf": {
+      "get": {
+        "operationId": "admin_sample_pdf_api_v1_admin_feedback__form_id__sample_pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "form_id",
+            "required": true,
+            "schema": {
+              "title": "Form Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Sample Pdf",
+        "tags": [
+          "admin-feedback"
+        ]
+      }
+    },
+    "/api/v1/admin/feedback/{form_id}/summary": {
+      "get": {
+        "operationId": "admin_summary_api_v1_admin_feedback__form_id__summary_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "form_id",
+            "required": true,
+            "schema": {
+              "title": "Form Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Summary",
+        "tags": [
+          "admin-feedback"
         ]
       }
     },
@@ -19638,6 +22065,778 @@
         ]
       }
     },
+    "/api/v1/admin/push/diagnostics/browser-test": {
+      "post": {
+        "description": "Send a labelled test to YOUR OWN subscribed browsers (browser notifications, not the phone apps).",
+        "operationId": "browser_test_api_v1_admin_push_diagnostics_browser_test_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Browser Test",
+        "tags": [
+          "push-diagnostics"
+        ]
+      }
+    },
+    "/api/v1/admin/push/diagnostics/deliveries": {
+      "get": {
+        "operationId": "deliveries_api_v1_admin_push_diagnostics_deliveries_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Deliveries",
+        "tags": [
+          "push-diagnostics"
+        ]
+      }
+    },
+    "/api/v1/admin/push/diagnostics/devices": {
+      "get": {
+        "operationId": "devices_api_v1_admin_push_diagnostics_devices_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "user",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User"
+            }
+          },
+          {
+            "in": "query",
+            "name": "app",
+            "required": false,
+            "schema": {
+              "default": "any",
+              "enum": [
+                "any",
+                "admin",
+                "nurse"
+              ],
+              "title": "App",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Devices",
+        "tags": [
+          "push-diagnostics"
+        ]
+      }
+    },
+    "/api/v1/admin/push/diagnostics/explain": {
+      "post": {
+        "description": "Why would (or wouldn't) this person get a mail notification?",
+        "operationId": "explain_api_v1_admin_push_diagnostics_explain_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__push__router__ExplainBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Explain",
+        "tags": [
+          "push-diagnostics"
+        ]
+      }
+    },
+    "/api/v1/admin/push/diagnostics/google-auth": {
+      "post": {
+        "description": "Live: prove Google accepts the service account key. Sends no notification.",
+        "operationId": "google_auth_api_v1_admin_push_diagnostics_google_auth_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Google Auth",
+        "tags": [
+          "push-diagnostics"
+        ]
+      }
+    },
+    "/api/v1/admin/push/diagnostics/nurse-access": {
+      "get": {
+        "description": "Accounts that would get 404/403 in the nurse app (no profile, inactive profile, or missing permission).",
+        "operationId": "nurse_access_api_v1_admin_push_diagnostics_nurse_access_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Nurse Access",
+        "tags": [
+          "push-diagnostics"
+        ]
+      }
+    },
+    "/api/v1/admin/push/diagnostics/pipeline": {
+      "post": {
+        "description": "Send a labelled notification to YOUR OWN devices through the real dispatcher.",
+        "operationId": "pipeline_api_v1_admin_push_diagnostics_pipeline_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Pipeline",
+        "tags": [
+          "push-diagnostics"
+        ]
+      }
+    },
+    "/api/v1/admin/push/diagnostics/run": {
+      "post": {
+        "description": "Passive checks: settings, key, devices and recent delivery results. Contacts nobody.",
+        "operationId": "run_checks_api_v1_admin_push_diagnostics_run_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Run Checks",
+        "tags": [
+          "push-diagnostics"
+        ]
+      }
+    },
+    "/api/v1/admin/push/diagnostics/scenario": {
+      "post": {
+        "description": "Send one real-looking notification (visit, timesheet, mail, safety alert) to a person via the real dispatcher.",
+        "operationId": "scenario_api_v1_admin_push_diagnostics_scenario_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__push__router__ScenarioBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Scenario",
+        "tags": [
+          "push-diagnostics"
+        ]
+      }
+    },
+    "/api/v1/admin/push/diagnostics/scenarios": {
+      "get": {
+        "description": "The real notifications the apps receive, so a test can reproduce each one.",
+        "operationId": "scenarios_api_v1_admin_push_diagnostics_scenarios_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Scenarios",
+        "tags": [
+          "push-diagnostics"
+        ]
+      }
+    },
+    "/api/v1/admin/push/diagnostics/send": {
+      "post": {
+        "description": "Send one test (or a validate-only dry run) straight to a device and return Google's exact answer.",
+        "operationId": "send_api_v1_admin_push_diagnostics_send_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestSend"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send",
+        "tags": [
+          "push-diagnostics"
+        ]
+      }
+    },
+    "/api/v1/admin/push/diagnostics/urgency": {
+      "get": {
+        "description": "How urgent each kind of notification is. \"default\" keeps the built-in rule (only safety alerts and critical care alerts are urgent).",
+        "operationId": "get_urgency_api_v1_admin_push_diagnostics_urgency_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Urgency",
+        "tags": [
+          "push-diagnostics"
+        ]
+      },
+      "put": {
+        "description": "Make a kind of notification always urgent, always normal, or back to the built-in rule. Audited.",
+        "operationId": "set_urgency_api_v1_admin_push_diagnostics_urgency_put",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UrgencyBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Urgency",
+        "tags": [
+          "push-diagnostics"
+        ]
+      }
+    },
     "/api/v1/admin/reports/export": {
       "get": {
         "operationId": "report_export_api_v1_admin_reports_export_get",
@@ -19831,6 +23030,255 @@
         "summary": "List Scopes",
         "tags": [
           "admin-auth"
+        ]
+      }
+    },
+    "/api/v1/admin/security/auto-sso": {
+      "get": {
+        "operationId": "superadmin_auto_sso_settings_api_v1_admin_security_auto_sso_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Superadmin Auto Sso Settings Api V1 Admin Security Auto Sso Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Superadmin Auto Sso Settings",
+        "tags": [
+          "admin-auto-sso"
+        ]
+      }
+    },
+    "/api/v1/admin/security/auto-sso/master": {
+      "patch": {
+        "operationId": "update_master_auto_sso_api_v1_admin_security_auto_sso_master_patch",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnabledBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Update Master Auto Sso Api V1 Admin Security Auto Sso Master Patch",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Master Auto Sso",
+        "tags": [
+          "admin-auto-sso"
+        ]
+      }
+    },
+    "/api/v1/admin/security/auto-sso/users/{user_id}": {
+      "patch": {
+        "operationId": "update_user_auto_sso_api_v1_admin_security_auto_sso_users__user_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnabledBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "title": "Response Update User Auto Sso Api V1 Admin Security Auto Sso Users  User Id  Patch",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update User Auto Sso",
+        "tags": [
+          "admin-auto-sso"
         ]
       }
     },
@@ -20248,6 +23696,37 @@
           }
         ],
         "summary": "Admin System List",
+        "tags": [
+          "admin-settings"
+        ]
+      }
+    },
+    "/api/v1/admin/settings/text/registry": {
+      "get": {
+        "description": "Every editable text key with its built-in wording (for the Site text editor and the field guide).",
+        "operationId": "admin_text_registry_api_v1_admin_settings_text_registry_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Admin Text Registry Api V1 Admin Settings Text Registry Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Text Registry",
         "tags": [
           "admin-settings"
         ]
@@ -21416,7 +24895,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ScenarioBody"
+                "$ref": "#/components/schemas/app__modules__test_accounts__router__ScenarioBody"
               }
             }
           },
@@ -22020,7 +25499,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InviteOut"
+                  "$ref": "#/components/schemas/app__modules__users__schemas__InviteOut"
                 }
               }
             },
@@ -22597,6 +26076,276 @@
         "summary": "Accept Invite",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/app-access": {
+      "get": {
+        "operationId": "get_app_access_api_v1_auth_app_access_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get App Access Api V1 Auth App Access Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get App Access",
+        "tags": [
+          "auth-app-switch"
+        ]
+      }
+    },
+    "/api/v1/auth/auto-sso": {
+      "get": {
+        "operationId": "my_auto_sso_settings_api_v1_auth_auto_sso_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response My Auto Sso Settings Api V1 Auth Auto Sso Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My Auto Sso Settings",
+        "tags": [
+          "auth-auto-sso"
+        ]
+      },
+      "patch": {
+        "operationId": "update_my_auto_sso_settings_api_v1_auth_auto_sso_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnabledBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Update My Auto Sso Settings Api V1 Auth Auto Sso Patch",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update My Auto Sso Settings",
+        "tags": [
+          "auth-auto-sso"
+        ]
+      }
+    },
+    "/api/v1/auth/handoff": {
+      "post": {
+        "operationId": "issue_handoff_api_v1_auth_handoff_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoffIssueBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Issue Handoff Api V1 Auth Handoff Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Issue Handoff",
+        "tags": [
+          "auth-app-switch"
+        ]
+      }
+    },
+    "/api/v1/auth/handoff/check": {
+      "post": {
+        "description": "Check whether a pending handoff belongs to the current account without consuming it.\n\nUsed by the nurse app to preserve queued offline records when the handoff changes identity.\nThe response intentionally reveals only whether both identities match.",
+        "operationId": "check_handoff_api_v1_auth_handoff_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoffCheckBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Check Handoff Api V1 Auth Handoff Check Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Check Handoff",
+        "tags": [
+          "auth-app-switch"
+        ]
+      }
+    },
+    "/api/v1/auth/handoff/redeem": {
+      "post": {
+        "operationId": "redeem_handoff_api_v1_auth_handoff_redeem_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Client",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoffRedeemBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/TokenResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NativeLoginResponse"
+                    }
+                  ],
+                  "title": "Response Redeem Handoff Api V1 Auth Handoff Redeem Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Redeem Handoff",
+        "tags": [
+          "auth-app-switch"
         ]
       }
     },
@@ -23923,11 +27672,23 @@
     "/api/v1/field/heartbeat": {
       "post": {
         "operationId": "heartbeat_api_v1_field_heartbeat_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "inactive_status",
+            "required": false,
+            "schema": {
+              "default": 404,
+              "title": "Inactive Status",
+              "type": "integer"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HeartbeatIn"
+                "$ref": "#/components/schemas/Body_heartbeat_api_v1_field_heartbeat_post"
               }
             }
           },
@@ -25148,6 +28909,62 @@
           }
         },
         "summary": "Stream Field Visit Photo",
+        "tags": [
+          "field"
+        ]
+      }
+    },
+    "/api/v1/field/visits/{visit_id}/track": {
+      "post": {
+        "description": "Work-time location samples for the audit trail. Safe to resend: a point already stored is skipped.",
+        "operationId": "add_track_points_api_v1_field_visits__visit_id__track_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "visit_id",
+            "required": true,
+            "schema": {
+              "title": "Visit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackBatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Track Points",
         "tags": [
           "field"
         ]
@@ -30137,6 +33954,151 @@
         "summary": "Public List",
         "tags": [
           "public-faqs"
+        ]
+      }
+    },
+    "/api/v1/public/feedback/{slug}": {
+      "get": {
+        "operationId": "public_get_api_v1_public_feedback__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "t",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "T"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormPublic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Public Get",
+        "tags": [
+          "public-feedback"
+        ]
+      }
+    },
+    "/api/v1/public/feedback/{slug}/responses": {
+      "post": {
+        "operationId": "public_submit_api_v1_public_feedback__slug__responses_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResponseCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Public Submit",
+        "tags": [
+          "public-feedback"
         ]
       }
     },
