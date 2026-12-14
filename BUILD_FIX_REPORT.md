@@ -26,3 +26,21 @@ Date: 2026-12-14
 ## Checks not performed
 
 Per the instruction not to run tests, no tests were executed. No TypeScript build, Vite build, package installation, or deployment was run; the changes still need to be verified by the next CI/deployment run.
+
+## Follow-up: pnpm v9 lockfile graph correction
+
+The next deployment reported `ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY` for
+`@types/trusted-types@^2.0.7`. The cause was a malformed range-valued
+`optionalDependencies` field in the DOMPurify **packages metadata** record. In pnpm v9,
+`packages` stores version-specific package facts, while dependency links are resolved in
+`snapshots`.
+
+- Removed the stray range-valued optional-dependency field from the DOMPurify package
+  metadata entry in `admin/pnpm-lock.yaml` and `frontend/pnpm-lock.yaml`.
+- Preserved the resolved snapshot edge `@types/trusted-types: 2.0.7` under
+  `dompurify@3.5.1`, plus the package resolution and integrity record.
+- Kept `package.json` and npm lockfiles unchanged.
+
+Static validation confirms both pnpm lockfiles parse, each importer matches its package
+manifest, and all direct and transitive dependency references resolve to snapshot keys.
+No package installation, TypeScript/Vite build, or tests were run.
