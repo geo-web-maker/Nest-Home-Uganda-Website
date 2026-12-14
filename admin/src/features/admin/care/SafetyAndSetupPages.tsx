@@ -3,7 +3,6 @@ import { LoadingNote } from '../../../components/admin/LoadingNote';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PageHeader } from '../../../components/admin/PageHeader';
-import { BackButton } from '../../../components/admin/BackButton';
 import { DataTable } from '../../../components/admin/DataTable';
 import { Button } from '@shared/components/ui/Button';
 import { Field } from '@shared/components/ui/Field';
@@ -75,7 +74,7 @@ export function SOSConsolePage() {
   }
   const isClosed = Boolean(selected && ['resolved', 'closed', 'cancelled'].includes(String(selected.status)));
   return <div className="stage-page">
-    <PageHeader title={id ? 'SOS case detail' : 'SOS response console'} actions={<ButtonGroup size="compact"><Button variant="outline" loading={loading} onClick={() => void load()}>Refresh</Button>{id && <BackButton onClick={() => navigate('/care/sos')} label="Back to console" />}</ButtonGroup>} />
+    <PageHeader title={id ? 'SOS case detail' : 'SOS response console'} onBack={id ? () => navigate('/care/sos') : undefined} backLabel="Back to console" actions={<ButtonGroup size="compact"><Button variant="outline" loading={loading} onClick={() => void load()}>Refresh</Button></ButtonGroup>} />
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}{notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}
     {!id ? <section className="stage-panel"><SectionHeader title="Current and recent SOS cases" />{rows.length === 0 && !loading ? <p className="stage-empty">No SOS cases are available within your permitted reach.</p> : <DataTable
     columns={[

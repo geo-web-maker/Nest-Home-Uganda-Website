@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../../components/admin/PageHeader';
@@ -35,6 +35,7 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 });
 export function ApplicantDetailPage() {
   const { id = '' } = useParams();
+  const navigate = useNavigate();
   const { t } = useTranslation('admin');
   const client = useQueryClient();
   const { user } = useAuth();
@@ -89,6 +90,8 @@ export function ApplicantDetailPage() {
   return (
     <>
       <PageHeader
+        onBack={() => navigate('/applications')}
+        backLabel="Back to applications"
         title={application.name}
         subtitle={t('applications.detail.subtitle', {
           role: application.job_title,

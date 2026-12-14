@@ -185,3 +185,8 @@
 
 .overviewHeader { min-width: 0; }
 @media (max-width: 1040px) { .page.detailMode .overviewHeader { display: none; } }
+
+/* Back sits on its own row, top left, above the heading (same as every detail page). */
+.backRow { display: flex; justify-content: flex-start; margin-bottom: 4px; }
+.editorPanel > .backRow { flex: none; }
+.empty .backRow { text-align: left; }

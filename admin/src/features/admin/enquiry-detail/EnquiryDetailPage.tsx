@@ -87,6 +87,8 @@ export function EnquiryDetailPage() {
   return (
     <>
       <PageHeader
+        onBack={() => navigate('/enquiries')}
+        backLabel="Back to enquiries"
         title={item.name}
         subtitle={t('enquiryDetail.received', {
           time: dateFormat.format(new Date(item.created_at)),

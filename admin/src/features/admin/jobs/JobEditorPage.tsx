@@ -98,6 +98,8 @@ export function JobEditorPage() {
   return (
     <>
       <PageHeader
+        onBack={() => navigate('/careers')}
+        backLabel="Back to careers"
         title={isNew ? t('jobs.editor.newTitle') : t('jobs.editor.title')}
       />
       {query.isError && <p role="alert">{t('jobs.editor.loadError')}</p>}

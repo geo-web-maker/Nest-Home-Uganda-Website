@@ -283,9 +283,9 @@ export function ClientDetailPage() {
 
   return (
     <section className="admin-page client-detail" aria-labelledby="client-detail-title">
+      <BackButton onClick={() => navigate('/care/clients')} label="Back to clients" />
       <header className="page-header">
         <div><p className="eyebrow">Client profile</p><h1 id="client-detail-title">{client.display_name}</h1><p>{client.id} · {client.status ?? 'active'}</p></div>
-        <BackButton onClick={() => navigate('/care/clients')} label="Back to clients" />
       </header>
       {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}
       {notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}

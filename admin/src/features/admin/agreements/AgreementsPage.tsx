@@ -500,13 +500,13 @@ export function AgreementsPage() {
             </div>
           ) : !detail ? (
             <div className={styles.empty}>
-              <BackButton onClick={closeDetail} label="Back to agreements" />
+              <div className={styles.backRow}><BackButton onClick={closeDetail} label="Back to agreements" /></div>
               <p>Loading agreement details…</p>
             </div>
           ) : <>
+            <div className={styles.backRow}><BackButton onClick={closeDetail} label="Back to agreements" /></div>
             <div className={styles.editorHeading}>
               <div className={styles.editorTitle}>
-                <BackButton onClick={closeDetail} label="Back to agreements" />
                 <div>
                 <h2>{detail.reference}</h2>
                 <p>{detail.client_name || 'Client details pending'} · {detail.status.replaceAll('_', ' ')}</p>

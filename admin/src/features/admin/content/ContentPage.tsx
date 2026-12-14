@@ -356,8 +356,8 @@ export function ContentPage() {
       </div>
       {editorOpen ? (
         <section className={styles.editor}>
+          <div style={{ marginBottom: '0.5rem' }}><BackButton onClick={closeEditor} label={t('common.back')} /></div>
           <div className={styles.editorHeading}>
-            <BackButton onClick={closeEditor} label={t('common.back')} />
             <h2>{selected ? t('content.editItem') : t('content.newItem')}</h2>
           </div>
           <form

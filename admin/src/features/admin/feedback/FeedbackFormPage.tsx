@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { FilterTabs } from '../../../components/admin/FilterTabs';
 import { PageHeader } from '../../../components/admin/PageHeader';
 import { Badge } from '@shared/components/ui/Badge';
@@ -16,6 +16,7 @@ export function FeedbackFormPage() {
   const { id = 'new' } = useParams();
   const isNew = id === 'new';
   const { t } = useTranslation('admin');
+  const navigate = useNavigate();
   const { user } = useAuth();
   const canWrite = hasScopes(user, ['feedback:write']);
   const [params, setParams] = useSearchParams();
@@ -37,12 +38,11 @@ export function FeedbackFormPage() {
   return (
     <>
       <PageHeader
+        onBack={() => navigate('/feedback')}
+        backLabel={t('feedback.page.back')}
         title={isNew ? t('feedback.page.newTitle') : (detail?.title ?? '')}
         actions={
-          <>
-            {detail && <Badge tone={detail.status === 'open' ? 'default' : detail.status === 'draft' ? 'new' : 'muted'}>{t(`feedback.statuses.${detail.status}`)}</Badge>}
-            <Button href="/feedback" variant="outline">{t('feedback.page.back')}</Button>
-          </>
+          detail ? <Badge tone={detail.status === 'open' ? 'default' : detail.status === 'draft' ? 'new' : 'muted'}>{t(`feedback.statuses.${detail.status}`)}</Badge> : undefined
         }
       />
       {!isNew && (

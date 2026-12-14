@@ -17,3 +17,19 @@ describe('PageHeader', () => {
     expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
   });
 });
+
+describe('PageHeader back button', () => {
+  it('shows Back before the title only when asked, and calls onBack', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event');
+    const onBack = vi.fn();
+    const { rerender } = render(<PageHeader title="Manzi" />);
+    expect(screen.queryByRole('button', { name: /back/i })).not.toBeInTheDocument();
+
+    rerender(<PageHeader title="Manzi" onBack={onBack} backLabel="Back to enquiries" />);
+    const back = screen.getByRole('button', { name: 'Back to enquiries' });
+    const title = screen.getByRole('heading', { name: 'Manzi' });
+    expect(back.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.setup().click(back);
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});

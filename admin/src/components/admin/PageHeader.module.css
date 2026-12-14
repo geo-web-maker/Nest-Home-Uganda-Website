@@ -27,3 +27,9 @@
   align-items: center;
   gap: 8px;
 }
+
+/* Back sits alone on the first row, top left, on every detail page. */
+.back {
+  flex: 0 0 100%;
+  margin-block-end: -4px;
+}
