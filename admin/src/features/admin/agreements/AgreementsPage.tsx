@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { PageHeader } from '../../../components/admin/PageHeader';
+import { BackButton } from '../../../components/admin/BackButton';
+import { useDetailBack } from '../../../components/admin/useDetailBack';
 import { Notice } from '@shared/components/dialogs/Notice';
 import { Button } from '@shared/components/ui/Button';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
@@ -143,6 +145,7 @@ export function AgreementsPage() {
   }, [search, status, showPractice]);
 
   const loadDetail = useCallback(async (id: string) => {
+    setDetail(null);
     try {
       const result = await apiClient.get<AgreementDetail>(`/admin/agreements/${id}`);
       setDetail(result);
@@ -153,6 +156,9 @@ export function AgreementsPage() {
 
   useEffect(() => { void loadList(); }, [loadList]);
   useEffect(() => { if (selected) void loadDetail(selected); else setDetail(null); }, [selected, loadDetail]);
+
+  const closeDetail = useCallback(() => { setSelected(null); setDetail(null); setTab('parties'); }, []);
+  useDetailBack(Boolean(selected), closeDetail);
 
   const create = async (practice = false) => {
     setBusy(true); setError('');
@@ -379,7 +385,8 @@ export function AgreementsPage() {
   };
 
   return (
-    <div className={styles.page}>
+    <div className={[styles.page, selected ? styles.detailMode : ''].filter(Boolean).join(' ')}>
+      <div className={styles.overviewHeader}>
       <PageHeader title="Agreements"
         actions={canWrite ? <div className={styles.actionRow}>
           <Button onClick={() => void create()} disabled={busy}>New agreement</Button>
@@ -392,9 +399,10 @@ export function AgreementsPage() {
             onChange={(value) => { setShowPractice(value === 'practice'); setSelected(null); }}
           />
         </div> : undefined} />
+      </div>
       {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}
       {notice && <Notice tone="success" floating onDismiss={() => setNotice('')}>{notice}</Notice>}
-      <div className={styles.layout}>
+      <div className={[styles.layout, selected ? styles.detailMode : ''].filter(Boolean).join(' ')}>
         <section className={styles.listPanel} aria-label="Agreement list">
           <FilterBar label="Agreement filters">
             {canWrite && <>
@@ -485,16 +493,24 @@ export function AgreementsPage() {
         </section>
 
         <section className={styles.editorPanel} aria-label="Agreement editor">
-          {!selected || !detail ? (
+          {!selected ? (
             <div className={styles.empty}>
               <h2>Select an agreement</h2>
               <p>Open an item from the list or create a new agreement.</p>
             </div>
+          ) : !detail ? (
+            <div className={styles.empty}>
+              <BackButton onClick={closeDetail} label="Back to agreements" />
+              <p>Loading agreement details…</p>
+            </div>
           ) : <>
             <div className={styles.editorHeading}>
-              <div>
+              <div className={styles.editorTitle}>
+                <BackButton onClick={closeDetail} label="Back to agreements" />
+                <div>
                 <h2>{detail.reference}</h2>
                 <p>{detail.client_name || 'Client details pending'} · {detail.status.replaceAll('_', ' ')}</p>
+                </div>
               </div>
               <StatusBadge status={statusTone(detail.status)}>{detail.status.replaceAll('_', ' ')}</StatusBadge>
             </div>

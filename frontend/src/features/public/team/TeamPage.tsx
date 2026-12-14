@@ -45,6 +45,7 @@ export function TeamPage() {
                       name={member.name}
                       role={[member.role, member.qualification].filter(Boolean).join(' · ')}
                       bio={member.bio}
+                      photoUrl={member.photo_media_id ? `/api/v1/public/media/${encodeURIComponent(member.photo_media_id)}` : null}
                       placeholderLabel={t('team.photoPlaceholder')}
                     />
                   </Reveal>

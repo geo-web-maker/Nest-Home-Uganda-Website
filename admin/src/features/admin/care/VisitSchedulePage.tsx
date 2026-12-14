@@ -6,6 +6,7 @@ import { PageHeader } from '../../../components/admin/PageHeader';
 import { FilterTabs } from '../../../components/admin/FilterTabs';
 import { Button } from '@shared/components/ui/Button';
 import { Field } from '@shared/components/ui/Field';
+import { Checkbox } from '@shared/components/ui/Checkbox';
 import { ApiError, apiClient } from '@shared/lib/api/client';
 import { useAuth } from '../auth/useAuth';
 import { hasScopes } from '../auth/hasScopes';
@@ -15,6 +16,7 @@ import { Notice } from '@shared/components/dialogs/Notice';
 import { StatusBadge } from '@shared/components/ui/Badge';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
+import { buildVisitOccurrences, type VisitOccurrence, type VisitRepeat } from './visitSeries';
 
 type Visit = Record<string, any> & {
   id: string;
@@ -57,6 +59,7 @@ const displayName = (rows: Choice[], id: unknown, key: 'nurse' | 'client') => {
   return row ? String(row.display_name ?? row.name ?? row.staff_number ?? id) : String(id ?? '—');
 };
 const newRecordId = () => `visit-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+const WEEKDAYS = [{ value: 1, label: 'Mon' }, { value: 2, label: 'Tue' }, { value: 3, label: 'Wed' }, { value: 4, label: 'Thu' }, { value: 5, label: 'Fri' }, { value: 6, label: 'Sat' }, { value: 0, label: 'Sun' }] as const;
 
 export function VisitSchedulePage() {
   const { user } = useAuth();
@@ -84,6 +87,9 @@ export function VisitSchedulePage() {
   const [currentStayId, setCurrentStayId] = useState('');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
+  const [repeat, setRepeat] = useState<VisitRepeat>('none');
+  const [repeatUntil, setRepeatUntil] = useState('');
+  const [repeatWeekdays, setRepeatWeekdays] = useState<number[]>([]);
   const [instructions, setInstructions] = useState('');
   const [replacementNurseId, setReplacementNurseId] = useState('');
   const [cancelReason, setCancelReason] = useState('');
@@ -177,32 +183,83 @@ export function VisitSchedulePage() {
       setError('Choose a client, current-stay place, nurse, start and end time.');
       return;
     }
-    if (new Date(end).getTime() <= new Date(start).getTime()) {
-      setError('The end time must be after the start time.');
-      return;
-    }
     if (!currentStayId) {
       setError('This client has no current stay. Add or correct the stay before scheduling a visit.');
       return;
     }
-    const body = {
-      id: newRecordId(), client_id: clientId, nurse_id: nurseId, place_id: placeId,
-      scheduled_start: isoLocal(start), scheduled_end: isoLocal(end), instructions: instructions.trim(),
-      confirm_overlap: false,
-    };
-    setSaving(true); setError('');
+
+    let occurrences: VisitOccurrence[];
     try {
-      await apiClient.post('/admin/care/visits', body);
+      occurrences = buildVisitOccurrences(start, end, repeat, repeatUntil, repeatWeekdays);
     } catch (reason) {
-      if (reason instanceof ApiError && reason.status === 409 && reason.fields.code === 'nurse_busy' && await dialogs.confirm('This nurse has an overlapping scheduled visit. Confirm the overlap and record it in the audit log?', { confirmLabel: 'Allow overlap' })) {
-        try { await apiClient.post('/admin/care/visits', { ...body, confirm_overlap: true }); }
-        catch (retryReason) { setError(retryReason instanceof Error ? retryReason.message : 'Visit could not be created.'); setSaving(false); return; }
-      } else {
-        setError(reason instanceof Error ? reason.message : 'Visit could not be created.'); setSaving(false); return;
+      setError(reason instanceof Error ? reason.message : 'The repeat schedule is invalid.');
+      return;
+    }
+
+    const requests = occurrences.map((occurrence) => ({
+      id: newRecordId(),
+      client_id: clientId,
+      nurse_id: nurseId,
+      place_id: placeId,
+      scheduled_start: isoLocal(occurrence.start),
+      scheduled_end: isoLocal(occurrence.end),
+      instructions: instructions.trim(),
+      confirm_overlap: false,
+    }));
+
+    setSaving(true);
+    setError('');
+    const overlapRequests: typeof requests = [];
+    const failures: string[] = [];
+    let created = 0;
+
+    // Create sequentially so the server remains the authority for availability and audit checks.
+    for (const request of requests) {
+      try {
+        await apiClient.post('/admin/care/visits', request);
+        created += 1;
+      } catch (reason) {
+        if (reason instanceof ApiError && reason.status === 409 && reason.fields.code === 'nurse_busy') {
+          overlapRequests.push(request);
+        } else {
+          failures.push(reason instanceof Error ? reason.message : 'A visit could not be created.');
+        }
       }
     }
-    setSaving(false); setCreateOpen(false); setNotice('Visit created. The current place was copied into the visit snapshot.');
-    setClientId(''); setNurseId(''); setPlaceId(''); setCurrentStayId(''); setInstructions(''); setStart(''); setEnd('');
+
+    if (overlapRequests.length > 0) {
+      const confirmed = await dialogs.confirm(
+        `${overlapRequests.length} of these visits overlap another scheduled visit for the nurse. Allow only those overlapping visits and record the override in the audit log?`,
+        { confirmLabel: 'Allow overlaps' },
+      );
+      if (confirmed) {
+        for (const request of overlapRequests) {
+          try {
+            await apiClient.post('/admin/care/visits', { ...request, confirm_overlap: true });
+            created += 1;
+          } catch (reason) {
+            failures.push(reason instanceof Error ? reason.message : 'An overlapping visit could not be created.');
+          }
+        }
+      }
+    }
+
+    const notCreated = requests.length - created;
+    setSaving(false);
+    if (created === 0) {
+      const reason = failures[0] ? ` ${failures[0]}` : '';
+      setError(`No visits were created. ${notCreated} visit${notCreated === 1 ? '' : 's'} remain unscheduled.${reason}`);
+      return;
+    }
+
+    const summary = [`Created ${created} of ${requests.length} visit${requests.length === 1 ? '' : 's'}.`];
+    if (notCreated > 0) summary.push(`${notCreated} visit${notCreated === 1 ? '' : 's'} were not created.`);
+    if (failures.length > 0) summary.push(failures[0]);
+    summary.push('Each visit keeps a snapshot of the client’s current stay place.');
+    setCreateOpen(false);
+    setNotice(summary.join(' '));
+    setClientId(''); setNurseId(''); setPlaceId(''); setCurrentStayId(''); setInstructions('');
+    setStart(''); setEnd(''); setRepeat('none'); setRepeatUntil(''); setRepeatWeekdays([]);
     await loadVisits();
   }
 
@@ -284,7 +341,15 @@ export function VisitSchedulePage() {
         <Field label="Place (from current stay)" kind="select" value={placeId} onChange={(event) => setPlaceId(event.target.value)} requiredLabel="required" required disabled={!clientId || !currentStayId}><option value="">{currentStayId ? 'Choose the current place' : 'Select a client with a current stay'}</option>{places.map((place) => <option key={String(place.id)} value={String(place.id)}>{String(place.label ?? 'Home')} · {String(place.address_text ?? place.id)}</option>)}</Field>
         {clientId && !currentStayId && <Notice tone="error">No active stay was found for this client. Scheduling is blocked until the current stay is corrected.</Notice>}
         <Field label="Nurse" kind="select" value={nurseId} onChange={(event) => setNurseId(event.target.value)} requiredLabel="required" required><option value="">Choose an assigned nurse</option>{nurses.filter((nurse) => nurse.active !== false && isNurseAssigned(nurse, clientId)).map((nurse) => <option key={String(nurse.user_id ?? nurse.id)} value={String(nurse.user_id ?? nurse.id)}>{String(nurse.display_name ?? nurse.staff_number ?? nurse.user_id ?? nurse.id)}</option>)}</Field>
-        <div className="stage-form-columns"><Field label="Start" type="datetime-local" value={start} onChange={(event) => setStart(event.target.value)} requiredLabel="required" required /><Field label="End" type="datetime-local" value={end} onChange={(event) => setEnd(event.target.value)} requiredLabel="required" required /></div>
+        <div className="stage-form-columns"><Field label="Start" type="datetime-local" value={start} onChange={(event) => { setStart(event.target.value); if (repeat === 'weekly' && repeatWeekdays.length === 0 && event.target.value) setRepeatWeekdays([new Date(event.target.value).getDay()]); }} requiredLabel="required" required /><Field label="End" type="datetime-local" value={end} onChange={(event) => setEnd(event.target.value)} requiredLabel="required" required /></div>
+        <Field label="Repeat" kind="select" value={repeat} onChange={(event) => { const value = event.target.value as VisitRepeat; setRepeat(value); if (value === 'weekly' && start) setRepeatWeekdays([new Date(start).getDay()]); }}>
+          <option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekly">Selected weekdays</option>
+        </Field>
+        {repeat !== 'none' && <div className="stage-repeat-options">
+          <Field label="Repeat until (inclusive)" type="date" min={start ? start.slice(0, 10) : undefined} value={repeatUntil} onChange={(event) => setRepeatUntil(event.target.value)} requiredLabel="required" required />
+          {repeat === 'weekly' && <fieldset className="stage-repeat-fieldset"><legend>Repeat on</legend><div className="stage-repeat-days">{WEEKDAYS.map((day) => <Checkbox key={day.value} label={day.label} checked={repeatWeekdays.includes(day.value)} onChange={(event) => setRepeatWeekdays((current) => event.target.checked ? [...current, day.value] : current.filter((value) => value !== day.value))} />)}</div></fieldset>}
+          <p className="stage-muted">The last date is included. Repeat schedules are limited to one year.</p>
+        </div>}
         <Field label="Instructions for the nurse" kind="textarea" value={instructions} onChange={(event) => setInstructions(event.target.value)} maxLength={1000} />
         <ButtonGroup spaced><Button type="submit" disabled={saving || !currentStayId}>{saving ? 'Saving…' : 'Create visit'}</Button><Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button></ButtonGroup>
       </form></Modal>}

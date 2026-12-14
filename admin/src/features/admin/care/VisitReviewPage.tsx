@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { apiClient } from '@shared/lib/api/client';
 import { PageHeader } from '../../../components/admin/PageHeader';
+import { BackButton } from '../../../components/admin/BackButton';
 import { Button } from '@shared/components/ui/Button';
 import { Field } from '@shared/components/ui/Field';
 import { MapPicker } from './components/MapPicker';
@@ -57,9 +58,7 @@ export function VisitReviewPage() {
         title="Visit review"
         subtitle={`Visit ${id}`}
         actions={
-          <Button variant="outline" onClick={() => navigate('/care/visits')}>
-            Back
-          </Button>
+          <BackButton onClick={() => navigate('/care/visits')} label="Back" />
         }
       />
       <section className="care-detail">

@@ -56,6 +56,23 @@ describe('MoreActions', () => {
     expect(screen.getByRole('button', { name: 'More' })).toHaveFocus();
   });
 
+  it('portals the menu outside its action row so it cannot resize neighbouring actions', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <div data-testid="action-row">
+        <button type="button">Primary action</button>
+        <MoreActions actions={[{ label: 'Receipt', onSelect: vi.fn() }]} />
+      </div>,
+    );
+    const row = screen.getByTestId('action-row');
+    const childCount = row.childElementCount;
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    const panel = screen.getByRole('group', { name: 'More actions' });
+    expect(panel).toHaveAttribute('data-dismiss-on-escape', 'true');
+    expect(row.childElementCount).toBe(childCount);
+    expect(container.contains(panel)).toBe(false);
+  });
+
   it('can be labelled for the page it is on', () => {
     render(<MoreActions label="More actions for Asha" actions={[{ label: 'Rename', onSelect: vi.fn() }]} />);
     expect(screen.getByRole('button', { name: 'More actions for Asha' })).toBeInTheDocument();

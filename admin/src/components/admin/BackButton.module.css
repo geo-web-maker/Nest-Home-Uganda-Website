@@ -1,0 +1,22 @@
+.back {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 10px 14px;
+  gap: 6px;
+  border-color: transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surf) 86%, transparent);
+  color: var(--mut);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.back:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--line);
+}
+.arrow {
+  display: inline-block;
+  font-size: 1.65rem;
+  line-height: .7;
+  transform: translateY(-1px);
+}

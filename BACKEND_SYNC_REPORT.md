@@ -1,24 +1,22 @@
-# Backend Sync Report — 7 December 2026
+# Backend Sync Report — 14 December 2026
 
 ## Result
 
-The Nest backend source and the mounted Nest backend copy are synchronized for application code.
+The Nest backend application code and its Multi-Site-Hosting copy are synchronized after applying the admin media/public-image changes.
 
-- Source: `errornest/backend/app/`
-- Mounted copy: `errormulti/projects/nest/`
-- Parity check: `python scripts/check_nest_sync.py <Nest>/backend/app projects/nest` reported `In sync.`
-- Checked application areas: `core/`, `modules/`, `jobs.py`, `main.py`, `registry.py`, `migrate.py`, and `seed.py`.
+- Source: `backend/app/`
+- Hosting copy: `projects/nest/`
+- Parity command: `python scripts/check_nest_sync.py <Nest>/backend/app projects/nest`
+- Result: `In sync.` (the checker normalizes the expected `app.` versus `projects.nest.` import prefix).
 
-## Migrations and deployment-specific files
+## Changes synced in this pass
 
-- The 21 numbered Python migrations are present in both copies. The only source/mounted differences are the expected `app.` versus `projects.nest.` import prefixes.
-- The current mail SQL migration payloads are present in both copies. In the mounted copy, the historical filenames `0007_inbound_log.sql`, `0008_web_push.sql`, and `0009_message_header_index.sql` are retained alongside the current Nest filenames. Their SQL contents match the corresponding current migrations. The older nested `mail_migrations/` directory is also retained for compatibility; the mounted app resolves the top-level migration directory.
-- Hosting-specific changes were preserved: mounted cookie path, `NEST_CARE_` environment prefix, namespaced imports, and the adjusted migration-directory path.
+- `modules/media/service.py`: persists `/api/v1/public/media/{id}` after metadata creation; cleans up the inserted metadata and stored object if saving the URL fails; adds public image retrieval restricted to the media bucket prefix and supported image MIME types.
+- `modules/media/router.py`: mounts the public image endpoint and returns the image with cache and `X-Content-Type-Options: nosniff` headers.
+- `registry.py`: registers the public media router so the URL is reachable by the application.
 
-## Known intentional dependency difference
-
-- The standalone Nest backend pins `pywebpush==2.3.0`; the hosting repository pins `pywebpush==2.5.0`. This difference is already documented in `projects/nest/SYNC_REQUIRED.md` and was left intact rather than changing a deployed dependency as part of a code sync.
+These were the only three application-code parity differences found before the sync. Hosting-specific configuration, namespaced imports, and the documented hosting dependency pin were left unchanged.
 
 ## Verification boundary
 
-No tests, builds, or lint commands were run, as requested. The parity script and file-content comparisons are synchronization checks, not test-suite execution.
+The backend parity checker was run as a file-synchronization check and reported `In sync.` No test suites, builds, type checks, or lint commands were run. Deployment is still required for the hosting backend to serve the new public image route.

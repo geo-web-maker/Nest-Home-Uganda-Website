@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { dialogs } from '@shared/lib/dialogs';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@shared/components/ui/Button';
+import { BackButton } from '../../../../components/admin/BackButton';
 import { Field } from '@shared/components/ui/Field';
 import { ApiError, apiClient } from '@shared/lib/api/client';
 import { hasScopes } from '../../auth/hasScopes';
@@ -84,7 +85,7 @@ export function NurseDetailPage() {
   }
 
   if (loading) return <section className="admin-page"><LoadingNote>Loading nurse details…</LoadingNote></section>;
-  if (!details) return <section className="admin-page"><p role="alert">{error || 'Nurse not found.'}</p><Button variant="outline" onClick={() => navigate('/care/nurses')}>Back to nurses</Button></section>;
+  if (!details) return <section className="admin-page"><p role="alert">{error || 'Nurse not found.'}</p><BackButton onClick={() => navigate('/care/nurses')} label="Back to nurses" /></section>;
 
   const nurse = details.profile;
   const licenceExpiry = nurse.unmc_licence_expiry;
@@ -98,7 +99,7 @@ export function NurseDetailPage() {
     <section className="admin-page nurse-detail" aria-labelledby="nurse-detail-title">
       <header className="page-header">
         <div><p className="eyebrow">Nurse profile</p><h1 id="nurse-detail-title">{details.person.name ?? nurse.staff_number}</h1><p>{nurse.staff_number} · {details.person.email ?? 'No email recorded'}{details.person.dual_account ? ' · Also an admin' : ''}</p></div>
-        <div className="nurse-header-actions"><Button variant="outline" onClick={() => navigate('/care/nurses')}>Back to nurses</Button>{canWriteNurse && !details.person.dual_account && <Button type="button" disabled={busy} onClick={() => void runAction(() => apiClient.post(`/admin/care/nurses/${encodeURIComponent(userId)}/invite`, {}), 'Invitation resent.')}>Resend invite</Button>}{canWriteNurse && !details.person.dual_account && <Button type="button" variant="outline" disabled={busy} onClick={async () => { const pw = await dialogs.prompt('Set a password for this nurse (at least 12 characters). Share it with them privately.', '', { minLength: MIN_PASSWORD_LENGTH, secret: true, confirmLabel: 'Set password' }); if (!pw) return; if (isWeakPassword(pw)) { void dialogs.alert('That password is too easy to guess. Choose something less common.'); return; } void runAction(() => apiClient.post(`/admin/care/nurses/${encodeURIComponent(userId)}/password`, { password: pw }), 'Password set. The nurse can sign in now.'); }}>Set password</Button>}</div>
+        <div className="nurse-header-actions"><BackButton onClick={() => navigate('/care/nurses')} label="Back to nurses" />{canWriteNurse && !details.person.dual_account && <Button type="button" disabled={busy} onClick={() => void runAction(() => apiClient.post(`/admin/care/nurses/${encodeURIComponent(userId)}/invite`, {}), 'Invitation resent.')}>Resend invite</Button>}{canWriteNurse && !details.person.dual_account && <Button type="button" variant="outline" disabled={busy} onClick={async () => { const pw = await dialogs.prompt('Set a password for this nurse (at least 12 characters). Share it with them privately.', '', { minLength: MIN_PASSWORD_LENGTH, secret: true, confirmLabel: 'Set password' }); if (!pw) return; if (isWeakPassword(pw)) { void dialogs.alert('That password is too easy to guess. Choose something less common.'); return; } void runAction(() => apiClient.post(`/admin/care/nurses/${encodeURIComponent(userId)}/password`, { password: pw }), 'Password set. The nurse can sign in now.'); }}>Set password</Button>}</div>
       </header>
       {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}
       {notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}

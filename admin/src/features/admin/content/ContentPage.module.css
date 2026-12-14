@@ -62,3 +62,12 @@
     grid-column: 1/-1;
   }
 }
+
+.overview { display: grid; gap: 1rem; min-width: 0; }
+.editorHeading { display: flex; align-items: center; gap: .7rem; margin-bottom: 1rem; }
+.editorHeading h2 { margin: 0; }
+@media (max-width: 1040px) {
+  .page.editorMode .overview { display: none; }
+  .page.editorMode .editor { margin: 0; min-height: calc(100dvh - 2rem); padding: 1rem; border-radius: 0; }
+  .page.editorMode .fields { grid-template-columns: minmax(0, 1fr); }
+}

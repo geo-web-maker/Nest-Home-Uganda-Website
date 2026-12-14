@@ -56,6 +56,17 @@ export function ArticlePage() {
       />
       <article className={styles.article}>
         <div className="container">
+          {article.data.image_media_id ? (
+            <div className={styles.imageFrame}>
+              <img
+                className={styles.image}
+                src={`/api/v1/public/media/${encodeURIComponent(article.data.image_media_id)}`}
+                alt={article.data.title}
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+          ) : null}
           <div className={styles.body}>
             <RichText text={article.data.body} splitOn="line" />
           </div>

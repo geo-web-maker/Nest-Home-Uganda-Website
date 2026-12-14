@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { PushNotifications } from '@capacitor/push-notifications';
+import { getAdminDeviceId, PUSH_ENABLED, registerAdminPush } from '../../../admin-native/push';
 import { apiClient } from '@shared/lib/api/client';
 import { MAIL_CHANGED_EVENT } from './useMailUnread';
 
@@ -54,6 +57,7 @@ export type MailPush = {
 };
 
 export function useMailPush(enabled: boolean): MailPush {
+  const native = Capacitor.isNativePlatform();
   const [serverKey, setServerKey] = useState<string | null>(null);
   const [subscribed, setSubscribed] = useState(false);
   const [blocked, setBlocked] = useState(false);
@@ -63,6 +67,21 @@ export function useMailPush(enabled: boolean): MailPush {
 
   useEffect(() => {
     if (!enabled) return;
+    if (native) {
+      if (!PUSH_ENABLED) {
+        setNote('Native push is not configured in this Android build. Install a build with Firebase push enabled to receive notifications.');
+        return;
+      }
+      let alive = true;
+      void PushNotifications.checkPermissions().then((permission) => {
+        if (!alive) return;
+        setBlocked(permission.receive === 'denied');
+        setSubscribed(permission.receive === 'granted');
+      }).catch(() => {
+        if (alive) setNote('Android notification permission could not be checked. Review this app’s notification permission in Android Settings.');
+      });
+      return () => { alive = false; };
+    }
     if (!canPush()) {
       setNote('This browser cannot show notifications. On iPhone, install the app to your Home Screen first.');
       return;
@@ -86,9 +105,38 @@ export function useMailPush(enabled: boolean): MailPush {
       }
     })();
     return () => { alive = false; };
-  }, [enabled]);
+  }, [enabled, native]);
 
   const toggle = useCallback(async () => {
+    if (native) {
+      if (!PUSH_ENABLED) return;
+      setBusy(true);
+      setError('');
+      try {
+        const registered = await registerAdminPush(async (pushToken) => {
+          await apiClient.post('/admin/care/devices', {
+            device_id: getAdminDeviceId(),
+            platform: Capacitor.getPlatform(),
+            push_token: pushToken,
+          });
+        });
+        const permission = await PushNotifications.checkPermissions();
+        setBlocked(permission.receive === 'denied');
+        setSubscribed(permission.receive === 'granted');
+        if (permission.receive !== 'granted') {
+          setError('Notifications were not allowed. Enable notifications for this app in Android Settings, then try again.');
+        } else if (!registered) {
+          setError('Android permission is enabled, but this device could not register for push. Check the app configuration and try again.');
+        } else {
+          setNote('Android notifications are enabled for this device. Delivery is managed by the app notification service.');
+        }
+      } catch {
+        setError('Android could not enable notifications. Review this app’s notification permission in Android Settings.');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (!serverKey) return;
     setBusy(true);
     setError('');
@@ -119,7 +167,7 @@ export function useMailPush(enabled: boolean): MailPush {
     } finally {
       setBusy(false);
     }
-  }, [serverKey]);
+  }, [native, serverKey]);
 
-  return { available: Boolean(serverKey), subscribed, blocked, busy, error, note: serverKey ? '' : note, toggle };
+  return { available: native ? PUSH_ENABLED : Boolean(serverKey), subscribed, blocked, busy, error, note: native ? note : serverKey ? '' : note, toggle };
 }

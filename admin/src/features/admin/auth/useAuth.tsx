@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { registerAdminPush } from '../../../admin-native/push';
+import { getAdminDeviceId, registerAdminPush } from '../../../admin-native/push';
 import { apiClient } from '@shared/lib/api/client';
 import {
   createContext,
@@ -36,14 +36,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform() || state.status !== 'signedIn') return;
-    let deviceId = window.localStorage.getItem('nhc.admin.device-id');
-    if (!deviceId) {
-      deviceId = crypto.randomUUID();
-      window.localStorage.setItem('nhc.admin.device-id', deviceId);
-    }
     void registerAdminPush(async (pushToken) => {
       await apiClient.post('/admin/care/devices', {
-        device_id: deviceId,
+        device_id: getAdminDeviceId(),
         platform: Capacitor.getPlatform(),
         push_token: pushToken,
       });

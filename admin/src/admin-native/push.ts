@@ -21,27 +21,52 @@ export const PUSH_RECEIVED_EVENT = 'nest:push-received';
  */
 export const PUSH_ENABLED = import.meta.env.VITE_PUSH_ENABLED === 'true';
 
-export async function registerAdminPush(onToken: (token: string) => Promise<void>) {
-  if (!Capacitor.isNativePlatform() || !PUSH_ENABLED) return;
-  try {
-    await registerAdminPushUnsafe(onToken);
-  } catch {
-    /* Push is optional: a registration problem must never take the app down or block sign-in. */
+let tokenHandler: ((token: string) => Promise<void>) | null = null;
+let listenerSetup: Promise<void> | null = null;
+
+export function getAdminDeviceId(): string {
+  let deviceId = window.localStorage.getItem('nhc.admin.device-id');
+  if (!deviceId) {
+    deviceId = crypto.randomUUID();
+    window.localStorage.setItem('nhc.admin.device-id', deviceId);
   }
+  return deviceId;
 }
 
-async function registerAdminPushUnsafe(onToken: (token: string) => Promise<void>) {
-  const permission = await PushNotifications.requestPermissions();
-  if (permission.receive !== 'granted') return;
-  await ensurePushChannels();
-  await PushNotifications.addListener('registration', (token) => {
-    void onToken(token.value);
-  });
-  await PushNotifications.addListener('pushNotificationReceived', (notification) => {
-    window.dispatchEvent(new CustomEvent(PUSH_RECEIVED_EVENT, { detail: { title: notification.title ?? '', body: notification.body ?? '' } }));
-  });
-  await PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
-    window.dispatchEvent(new CustomEvent(PUSH_OPEN_EVENT, { detail: action.notification.data ?? {} }));
-  });
-  await PushNotifications.register();
+/**
+ * Register the current admin account's native device token. The handler is refreshed when the signed-in
+ * account changes, while native listeners are installed only once per app process. Returning false means
+ * this build cannot register push or the permission was not granted.
+ */
+export async function registerAdminPush(onToken: (token: string) => Promise<void>): Promise<boolean> {
+  if (!Capacitor.isNativePlatform() || !PUSH_ENABLED) return false;
+  tokenHandler = onToken;
+  try {
+    const permission = await PushNotifications.requestPermissions();
+    if (permission.receive !== 'granted') return false;
+    await ensurePushChannels();
+    if (!listenerSetup) {
+      listenerSetup = (async () => {
+        await PushNotifications.addListener('registration', (token) => {
+          const handler = tokenHandler;
+          if (handler) void handler(token.value).catch(() => undefined);
+        });
+        await PushNotifications.addListener('pushNotificationReceived', (notification) => {
+          window.dispatchEvent(new CustomEvent(PUSH_RECEIVED_EVENT, { detail: { title: notification.title ?? '', body: notification.body ?? '' } }));
+        });
+        await PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
+          window.dispatchEvent(new CustomEvent(PUSH_OPEN_EVENT, { detail: action.notification.data ?? {} }));
+        });
+      })().catch((reason) => {
+        listenerSetup = null;
+        throw reason;
+      });
+    }
+    await listenerSetup;
+    await PushNotifications.register();
+    return true;
+  } catch {
+    /* Push is optional: a registration problem must never take the app down or block sign-in. */
+    return false;
+  }
 }

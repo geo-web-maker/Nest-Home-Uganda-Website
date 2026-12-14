@@ -97,8 +97,8 @@ export function ProfilePage() {
       {error && <p role="alert">{error}</p>}
     </article>}
     <article className="care-form">
-      <h2>Browser notifications</h2>
-      <p>Get visit, timesheet, safety and mail alerts in this browser, even when the app is closed.</p>
+      <h2>Notifications</h2>
+      <p>Get visit, timesheet, safety and mail alerts on this device, even when the app is closed.</p>
       <BrowserNotifications push={push} />
     </article>
     <article className="care-form">

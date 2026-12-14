@@ -11,6 +11,8 @@ interface ModalProps {
   subtitle?: ReactNode;
   onClose: () => void;
   closeLabel?: string;
+  /** Use a text close action only when a dialog has no separate cancel control. */
+  closeVariant?: 'icon' | 'text';
   /** Hide the header button when the dialog's own footer already has a Cancel; Escape still closes. */
   hideClose?: boolean;
   className?: string;
@@ -19,7 +21,7 @@ interface ModalProps {
 }
 
 /** The one admin dialog: backdrop, heading, Close button, Escape to close, focus moves inside. */
-export function Modal({ id, title, subtitle, onClose, closeLabel = 'Close', hideClose = false, className, role = 'dialog', children }: ModalProps) {
+export function Modal({ id, title, subtitle, onClose, closeLabel = 'Close', closeVariant = 'icon', hideClose = false, className, role = 'dialog', children }: ModalProps) {
   const dialog = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -56,9 +58,13 @@ export function Modal({ id, title, subtitle, onClose, closeLabel = 'Close', hide
             {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
           </div>
           {hideClose ? null : (
-            <Button variant="outline" onClick={onClose}>
-              {closeLabel}
-            </Button>
+            closeVariant === 'text' ? (
+              <Button variant="outline" onClick={onClose}>{closeLabel}</Button>
+            ) : (
+              <Button variant="outline" className={styles.closeIcon} aria-label={closeLabel} title={closeLabel} onClick={onClose}>
+                <span aria-hidden="true">×</span>
+              </Button>
+            )
           )}
         </header>
         {children}

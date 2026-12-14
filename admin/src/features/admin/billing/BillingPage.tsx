@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../../components/admin/PageHeader';
+import { BackButton } from '../../../components/admin/BackButton';
+import { useDetailBack } from '../../../components/admin/useDetailBack';
 import { Notice } from '@shared/components/dialogs/Notice';
 import { Button } from '@shared/components/ui/Button';
 import { apiClient } from '@shared/lib/api/client';
@@ -33,6 +35,7 @@ const today = new Date().toISOString().slice(0, 10);
 export function BillingPage() {
   const { t } = useTranslation('admin');
   const location = useLocation();
+  const [, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const receiptsView = location.pathname.endsWith('/receipts');
   const canWrite = hasScopes(user, ['billing:write']);
@@ -79,6 +82,18 @@ export function BillingPage() {
   const [downloadTarget, setDownloadTarget] = useState<{ kind: DocKind; doc: DocRef } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ kind: DocKind; doc: DocRef } | null>(null);
   const [deleteReason, setDeleteReason] = useState('');
+
+  const closeInvoiceDetail = useCallback(() => {
+    setSelected(null);
+    setShowEditor(false);
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete('invoice');
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+  const invoiceDetailActive = !receiptsView && (showEditor || Boolean(selected));
+  useDetailBack(invoiceDetailActive, closeInvoiceDetail);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -468,7 +483,7 @@ export function BillingPage() {
   }
 
   return (
-    <section className={styles.page}>
+    <section className={[styles.page, invoiceDetailActive ? styles.detailMode : ''].filter(Boolean).join(' ')}>
       <PageHeader
         title={receiptsView ? t('billing.receiptsTitle') : t('billing.title')}
         subtitle={t('billing.intro')}
@@ -488,6 +503,7 @@ export function BillingPage() {
           <p>{message}</p>
         </Notice>
       ) : null}
+      <div className={styles.recordsPanel}>
       <BillingRecordsPanel
         receiptsView={receiptsView}
         status={status}
@@ -533,7 +549,10 @@ export function BillingPage() {
         }}
         onDeleteRecord={openDelete}
       />
+      </div>
       {showEditor ? (
+        <div className={styles.detailStage}>
+        <BackButton onClick={closeInvoiceDetail} label={t('common.back')} />
         <BillingInvoiceEditor
           billName={billName}
           billEmail={billEmail}
@@ -574,10 +593,13 @@ export function BillingPage() {
           onAddItem={() => setItems((current) => [...current, newInvoiceItem()])}
           onRemoveItem={(index) => setItems((current) => current.filter((_, itemIndex) => itemIndex !== index))}
           onSave={() => void saveDraft()}
-          onCancel={() => setShowEditor(false)}
+          onCancel={closeInvoiceDetail}
         />
+        </div>
       ) : null}
       {selected && !showEditor ? (
+        <div className={styles.detailStage}>
+        <BackButton onClick={closeInvoiceDetail} label={t('common.back')} />
         <BillingInvoiceDetail
           invoice={selected}
           canWrite={canWrite}
@@ -603,6 +625,7 @@ export function BillingPage() {
           }}
           onDeleteInvoice={(invoice) => openDelete('invoice', invoice)}
         />
+        </div>
       ) : null}
       <BillingDialogs
         today={today}

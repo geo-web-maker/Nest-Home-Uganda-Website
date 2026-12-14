@@ -26,7 +26,7 @@ describe('TeamPage', () => {
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeInTheDocument();
   });
-  it('shows only public team fields and card placeholders', async () => {
+  it('shows public team fields and uploaded team photos', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue([
       {
         id: 't1',
@@ -39,6 +39,7 @@ describe('TeamPage', () => {
     setup();
     expect(await screen.findByRole('heading', { name: 'Name from API' })).toBeInTheDocument();
     expect(screen.getByText('Role from API · Qualification from API')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Name from API, Role from API · Qualification from API' })).toHaveAttribute('src', `/api/v1/public/media/${'a'.repeat(24)}`);
     expect(screen.queryByText(/registration number/i)).not.toBeInTheDocument();
   });
   it('requests the published team endpoint', () => {

@@ -28,7 +28,7 @@ describe('ArticlePage', () => {
       title: 'Care guide',
       summary: 'Short guide',
       body: 'First paragraph',
-      image_media_id: null,
+      image_media_id: 'a'.repeat(24),
       published_at: null,
       seo_title: '',
       seo_description: '',
@@ -36,6 +36,7 @@ describe('ArticlePage', () => {
     setup();
     expect(await screen.findByRole('heading', { name: 'Care guide' })).toBeInTheDocument();
     expect(screen.getByText('First paragraph')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Care guide' })).toHaveAttribute('src', `/api/v1/public/media/${'a'.repeat(24)}`);
   });
   it('shows a retry action after an API error', async () => {
     vi.mocked(apiClient.get).mockRejectedValueOnce(new Error('offline'));

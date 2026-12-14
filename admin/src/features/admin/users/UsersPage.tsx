@@ -6,6 +6,8 @@ import type { Translate } from './userManagementShared';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { DataTable, type DataColumn } from '../../../components/admin/DataTable';
 import { PageHeader } from '../../../components/admin/PageHeader';
+import { BackButton } from '../../../components/admin/BackButton';
+import { useDetailBack } from '../../../components/admin/useDetailBack';
 import { MoreActions } from '../../../components/admin/MoreActions';
 import { Badge } from '@shared/components/ui/Badge';
 import { Button } from '@shared/components/ui/Button';
@@ -66,6 +68,15 @@ export function UsersPage() {
   const [editingPreset, setEditingPreset] = useState('nurse');
   const [editing, setEditing] = useState<AdminUser | null>(null);
   const [editingScopes, setEditingScopes] = useState<string[]>([]);
+  const detailActive = Boolean(issued || resetting || openInvite || editing);
+  const closeDetail = () => {
+    setIssued(null);
+    setResetting(null);
+    setOpenInvite(false);
+    setEditing(null);
+    setEditingScopes([]);
+  };
+  useDetailBack(detailActive, closeDetail);
   const users = useQuery({
     queryKey: ['admin', 'users'],
     queryFn: () =>
@@ -221,7 +232,8 @@ export function UsersPage() {
     },
   ];
   return (
-    <>
+    <section className={[styles.page, detailActive ? styles.detailMode : ''].filter(Boolean).join(' ')}>
+      <div className={styles.overview}>
       <PageHeader
         title={t('nav.users')}
         actions={
@@ -269,16 +281,22 @@ export function UsersPage() {
           }}
         />
       )}
+      </div>
       {issued && (
+        <div className={styles.detailStage}>
+        <BackButton onClick={closeDetail} label={t('common.back')} />
         <IssuedCredentialsPanel
           issued={issued}
           copied={copied}
           t={tr}
           onCopied={() => setCopied(true)}
-          onDismiss={() => setIssued(null)}
+          onDismiss={closeDetail}
         />
+        </div>
       )}
       {resetting && canWrite && (
+        <div className={styles.detailStage}>
+        <BackButton onClick={closeDetail} label={t('common.back')} />
         <PasswordResetPanel
           resetting={resetting}
           resetDelivery={resetDelivery}
@@ -293,10 +311,13 @@ export function UsersPage() {
           }
           t={tr}
           onSubmit={() => reset.mutate({ id: resetting.id, channels: resetDelivery })}
-          onCancel={() => setResetting(null)}
+          onCancel={closeDetail}
         />
+        </div>
       )}
       {openInvite && canWrite && (
+        <div className={styles.detailStage}>
+        <BackButton onClick={closeDetail} label={t('common.back')} />
         <UserInvitePanel
           t={tr}
           name={name}
@@ -322,10 +343,13 @@ export function UsersPage() {
           applyPreset={applyPreset}
           matchesInvitePreset={matchesInvitePreset}
           onSubmit={(body) => invite.mutate(body)}
-          onCancel={() => setOpenInvite(false)}
+          onCancel={closeDetail}
         />
+        </div>
       )}
       {editing && (
+        <div className={styles.detailStage}>
+        <BackButton onClick={closeDetail} label={t('common.back')} />
         <UserAccessEditorPanel
           editing={editing}
           currentUserId={current?.id}
@@ -345,12 +369,10 @@ export function UsersPage() {
           t={tr}
           applyPreset={applyPreset}
           onUpdate={(body) => update.mutate({ id: editing.id, body })}
-          onCancel={() => {
-            setEditing(null);
-            setEditingScopes([]);
-          }}
+          onCancel={closeDetail}
         />
+        </div>
       )}
-    </>
+    </section>
   );
 }

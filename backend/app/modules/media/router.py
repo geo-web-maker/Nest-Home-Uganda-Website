@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
 
 from app.core.deps import Principal, require_scopes
 from app.core.pagination import Page, PageParams, page_params
@@ -12,6 +12,7 @@ from app.modules.media import service
 from app.modules.media.schemas import MediaAdminOut, MediaUpdate
 
 router = APIRouter(prefix="/admin/media", tags=["admin-media"])
+public_router = APIRouter(prefix="/public/media", tags=["public-media"])
 CanRead = Annotated[Principal, Depends(require_scopes("content:read"))]
 CanWrite = Annotated[Principal, Depends(require_scopes("media:write"))]
 
@@ -48,3 +49,16 @@ async def admin_update(
 @router.delete("/{media_id}", status_code=204)
 async def admin_delete(media_id: str, principal: CanWrite, request: Request) -> None:
     await service.delete(principal, media_id, hash_ip(client_ip(request)))
+
+
+@public_router.get("/{media_id}")
+async def public_image(media_id: str) -> Response:
+    data, mime = await service.public_image(media_id)
+    return Response(
+        content=data,
+        media_type=mime,
+        headers={
+            "Cache-Control": "public, max-age=31536000, immutable",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

@@ -5,6 +5,9 @@ import { useMemo, useState, type ChangeEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FilterTabs } from '../../../components/admin/FilterTabs';
+import { BackButton } from '../../../components/admin/BackButton';
+import { useDetailBack } from '../../../components/admin/useDetailBack';
+import { ImageUploadField } from '../../../components/admin/ImageUploadField';
 import { DataTable, type DataColumn } from '../../../components/admin/DataTable';
 import { PageHeader } from '../../../components/admin/PageHeader';
 import { Badge } from '@shared/components/ui/Badge';
@@ -16,6 +19,7 @@ import { useAuth } from '../auth/useAuth';
 import { hasScopes } from '../auth/hasScopes';
 import type { ContentField, ContentKind, ContentList, ContentRecord } from './types';
 import styles from './ContentPage.module.css';
+import { cx } from '@shared/lib/cx';
 
 const tabs: ContentKind[] = [
   'services',
@@ -26,7 +30,6 @@ const tabs: ContentKind[] = [
   'pricing',
   'articles',
   'pages',
-  'media',
 ];
 const fields: Record<ContentKind, ContentField[]> = {
   services: [
@@ -41,7 +44,8 @@ const fields: Record<ContentKind, ContentField[]> = {
     { key: 'who_for', kind: 'lines' },
     { key: 'includes', kind: 'lines' },
     { key: 'how_often', kind: 'localized' },
-    { key: 'hero_image_url', kind: 'text' },
+    { key: 'hero_image_url', kind: 'image-url' },
+    { key: 'photo_media_id', kind: 'image-id' },
     { key: 'icon_key', kind: 'text' },
     { key: 'related', kind: 'lines' },
     { key: 'seo_title', kind: 'localized' },
@@ -55,7 +59,7 @@ const fields: Record<ContentKind, ContentField[]> = {
     { key: 'qualification', kind: 'localized', required: true },
     { key: 'registration_number', kind: 'text' },
     { key: 'bio', kind: 'localized' },
-    { key: 'photo_media_id', kind: 'text' },
+    { key: 'photo_media_id', kind: 'image-id' },
     { key: 'sort_order', kind: 'number' },
     { key: 'published', kind: 'boolean' },
   ],
@@ -91,7 +95,7 @@ const fields: Record<ContentKind, ContentField[]> = {
     { key: 'slug', kind: 'text', required: true },
     { key: 'title', kind: 'localized', required: true },
     { key: 'body', kind: 'rich' },
-    { key: 'image_media_id', kind: 'text' },
+    { key: 'image_media_id', kind: 'image-id' },
     { key: 'published_at', kind: 'text' },
   ],
   pages: [
@@ -100,7 +104,6 @@ const fields: Record<ContentKind, ContentField[]> = {
     { key: 'body', kind: 'rich' },
     { key: 'published', kind: 'boolean' },
   ],
-  media: [{ key: 'alt_text', kind: 'localized', required: true }],
 };
 const statusKey: Partial<Record<ContentKind, string>> = {
   services: 'published',
@@ -130,7 +133,9 @@ function buildBody(
   const body: Record<string, unknown> = {};
   for (const field of fields[kind]) {
     const value = form[field.key];
-    if (value === undefined || value === '') continue;
+    if (value === undefined) continue;
+    if (value === '' && (field.kind === 'image-id' || field.kind === 'image-url')) { body[field.key] = null; continue; }
+    if (value === '') continue;
     if (field.kind === 'localized' || field.kind === 'rich') body[field.key] = { en: String(value) };
     else if (field.kind === 'boolean') body[field.key] = Boolean(value);
     else if (field.kind === 'number') body[field.key] = Number(value);
@@ -161,9 +166,12 @@ export function ContentPage() {
   const canWrite = hasScopes(user, ['content:write']);
   const canRead = hasScopes(user, ['content:read']);
   const canPublish = hasScopes(user, ['content:publish']);
+  const canUploadMedia = hasScopes(user, ['media:write']);
   const [transferFile, setTransferFile] = useState<File | null>(null);
   const [transferPreview, setTransferPreview] = useState<ArchivePreviewData | null>(null);
   const [transferResult, setTransferResult] = useState<string | null>(null);
+  const closeEditor = () => { setSelected(null); setForm({}); setEditorOpen(false); };
+  useDetailBack(editorOpen, closeEditor);
   const downloadArchive = async (path: string, filename: string) => {
     const blob = await apiClient.getBlob(path);
     const url = URL.createObjectURL(blob);
@@ -276,11 +284,12 @@ export function ContentPage() {
     },
   ];
   return (
-    <>
+    <div className={cx(styles.page, editorOpen && styles.editorMode)}>
+      <div className={styles.overview}>
       <PageHeader
         title={t('nav.content')}
         actions={
-          canWrite && tab !== 'media' ? (
+          canWrite ? (
             <Button
               onClick={() => {
                 setSelected(null);
@@ -344,9 +353,13 @@ export function ContentPage() {
           }}
         />
       )}
-      {editorOpen && selected?.id && tab === 'media' ? null : editorOpen && tab !== 'media' ? (
+      </div>
+      {editorOpen ? (
         <section className={styles.editor}>
-          <h2>{selected ? t('content.editItem') : t('content.newItem')}</h2>
+          <div className={styles.editorHeading}>
+            <BackButton onClick={closeEditor} label={t('common.back')} />
+            <h2>{selected ? t('content.editItem') : t('content.newItem')}</h2>
+          </div>
           <form
             className={styles.fields}
             onSubmit={(event) => {
@@ -355,7 +368,17 @@ export function ContentPage() {
             }}
           >
             {fields[tab].map((field) =>
-              field.kind === 'boolean' ? (
+              field.kind === 'image-id' || field.kind === 'image-url' ? (
+                <ImageUploadField
+                  key={field.key}
+                  label={t(field.key === 'photo_media_id' && tab === 'team' ? 'content.fields.team_photo' : `content.fields.${field.key}`)}
+                  value={String(form[field.key] ?? '')}
+                  valueKind={field.kind === 'image-id' ? 'id' : 'url'}
+                  disabled={!canWrite}
+                  canUpload={canUploadMedia}
+                  onChange={(value) => setForm((current) => ({ ...current, [field.key]: value }))}
+                />
+              ) : field.kind === 'boolean' ? (
                 <Checkbox
                   key={field.key}
                   label={t(`content.fields.${field.key}`)}
@@ -421,9 +444,7 @@ export function ContentPage() {
                 type="button"
                 variant="outline"
                 onClick={() => {
-                  setSelected(null);
-                  setForm({});
-                  setEditorOpen(false);
+                  closeEditor();
                 }}
               >
                 {t('common.cancel')}
@@ -446,9 +467,7 @@ export function ContentPage() {
             </div>
           </form>
         </section>
-      ) : tab === 'media' ? (
-        <p className={styles.note}>{t('content.mediaUploadNote')}</p>
       ) : null}
-    </>
+    </div>
   );
 }

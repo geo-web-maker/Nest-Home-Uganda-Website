@@ -75,8 +75,8 @@ async def create(
 ) -> MediaAdminOut:
     """Validate and store one image, then record its metadata.
 
-    TODO: safe image decoding, width and height, responsive variants (480, 800, 1280)
-    and the public URL. They need an image library that is not pinned yet.
+    Public URLs resolve through the application so the media bucket can remain private
+    from direct browser access while the image itself is intentionally public.
     """
     if not data:
         raise ValidationFailed("Choose an image to upload.", {"file": "required"})
@@ -91,7 +91,7 @@ async def create(
     uploader = principal.user_id if PydanticObjectId.is_valid(principal.user_id) else None
     doc = Media(
         storage_key=key,
-        public_url="",  # TODO: build from the public bucket configuration.
+        public_url="",
         mime=mime,
         size_bytes=len(data),
         alt_text=alt_text,
@@ -99,7 +99,11 @@ async def create(
     )
     try:
         await doc.insert()
+        doc.public_url = f"/api/v1/public/media/{doc.id}"
+        await doc.save()
     except Exception:
+        if doc.id is not None:
+            await doc.delete()
         await get_storage().delete(Bucket.PUBLIC, key)  # no orphan object without a record
         raise
     await audit.record(
@@ -156,3 +160,17 @@ async def delete(principal: Principal, media_id: str, ip_hash: str | None) -> No
         before=before,
         ip_hash=ip_hash,
     )
+
+
+async def public_image(media_id: str) -> tuple[bytes, str]:
+    """Read an image intentionally stored in the public media bucket."""
+    doc = await repo.get(media_id)
+    if doc is None or not doc.storage_key.startswith("media/"):
+        raise NotFound("Media not found.")
+    try:
+        data = await get_storage().get(Bucket.PUBLIC, doc.storage_key)
+    except Exception:
+        raise NotFound("Media not found.") from None
+    if doc.mime not in {"image/jpeg", "image/png", "image/webp"}:
+        raise NotFound("Media not found.")
+    return data, doc.mime

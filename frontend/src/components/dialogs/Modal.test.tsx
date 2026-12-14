@@ -16,7 +16,7 @@ describe('Modal', () => {
     expect(screen.getByText('Body text')).toBeInTheDocument();
   });
 
-  it('closes from the Close button and from Escape', async () => {
+  it('closes from the accessible close icon and from Escape', async () => {
     const onClose = vi.fn();
     render(
       <Modal id="m-title" title="Hide photo" onClose={onClose}>
@@ -54,3 +54,4 @@ describe('Modal', () => {
     expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
   });
 });
+

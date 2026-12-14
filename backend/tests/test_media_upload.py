@@ -71,8 +71,15 @@ async def test_a_valid_image_is_stored_with_server_side_metadata(
     item = response.json()
     assert item["mime"] == "image/png" and item["size_bytes"] == len(PNG)
     assert item["storage_key"].endswith(".png")
+    assert item["public_url"] == f"/api/v1/public/media/{item['id']}"
     assert (Bucket.PUBLIC, item["storage_key"]) in storage.objects
     assert await Media.find().count() == 1
+
+    image = await client.get(item["public_url"])
+    assert image.status_code == 200
+    assert image.content == PNG
+    assert image.headers["content-type"] == "image/png"
+    assert image.headers["x-content-type-options"] == "nosniff"
 
 
 async def test_a_user_without_media_write_cannot_upload(client: httpx.AsyncClient) -> None:

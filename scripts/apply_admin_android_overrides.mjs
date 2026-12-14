@@ -13,7 +13,7 @@ for (const file of [manifestPath, gradlePath]) {
 }
 
 let manifest = fs.readFileSync(manifestPath, 'utf8');
-for (const name of ['POST_NOTIFICATIONS', 'REQUEST_INSTALL_PACKAGES']) {
+for (const name of ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS', 'REQUEST_INSTALL_PACKAGES']) {
   if (!manifest.includes(`android.permission.${name}`)) {
     manifest = manifest.replace('<application', `  <uses-permission android:name="android.permission.${name}" />\n  <application`);
   }

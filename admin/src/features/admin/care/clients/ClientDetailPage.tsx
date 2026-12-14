@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@shared/components/ui/Button';
+import { BackButton } from '../../../../components/admin/BackButton';
 import { Field } from '@shared/components/ui/Field';
 import { Checkbox } from '@shared/components/ui/Checkbox';
 import { ApiError, apiClient } from '@shared/lib/api/client';
@@ -278,13 +279,13 @@ export function ClientDetailPage() {
   }
 
   if (loading) return <section className="admin-page"><LoadingNote>Loading client details…</LoadingNote></section>;
-  if (!client) return <section className="admin-page"><div role="alert">{error || 'Client not found.'}</div><Button variant="outline" onClick={() => navigate('/care/clients')}>Back to clients</Button></section>;
+  if (!client) return <section className="admin-page"><div role="alert">{error || 'Client not found.'}</div><BackButton onClick={() => navigate('/care/clients')} label="Back to clients" /></section>;
 
   return (
     <section className="admin-page client-detail" aria-labelledby="client-detail-title">
       <header className="page-header">
         <div><p className="eyebrow">Client profile</p><h1 id="client-detail-title">{client.display_name}</h1><p>{client.id} · {client.status ?? 'active'}</p></div>
-        <Button variant="outline" onClick={() => navigate('/care/clients')}>Back to clients</Button>
+        <BackButton onClick={() => navigate('/care/clients')} label="Back to clients" />
       </header>
       {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}
       {notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}
@@ -302,7 +303,7 @@ export function ClientDetailPage() {
         </Field> : <p>Agreement linking is visible to staff with agreements:read.</p>}
         <Field kind="textarea" label="Patient detail overrides (JSON object)" value={patientOverrides} onChange={(event) => setPatientOverrides(event.target.value)} disabled={!canEditClient} />
         <p className="client-form-help">Use overrides only for corrections or details not present in the agreement. Keep the agreement as the source record; supported fields include name, date of birth, contact, address, caregiver, emergency contact, allergies and accessibility.</p>
-        <Checkbox label="Photo evidence is permitted for this client" checked={photoAllowed} onChange={(event) => setPhotoAllowed(event.target.checked)} disabled={!canEditClient} />
+        <div className="client-photo-permission"><Checkbox label="Photo evidence is permitted for this client" checked={photoAllowed} onChange={(event) => setPhotoAllowed(event.target.checked)} disabled={!canEditClient} /></div>
         <Field kind="select" label="Required photo evidence" value={photoRequired} onChange={(event) => setPhotoRequired(event.target.value)} disabled={!canEditClient}>
           {PHOTO_REQUIREMENTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </Field>

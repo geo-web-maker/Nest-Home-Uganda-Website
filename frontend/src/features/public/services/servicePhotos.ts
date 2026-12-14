@@ -1,8 +1,7 @@
 import type { ServicePublic } from '../../../types';
 
-// TODO(media): the API gives only `photo_media_id` and there is no media URL builder yet. Until
-// there is, the four photos shipped in public/images/services are matched by service number
-// (file number = service number - 1). Replace this file's body with the media URL when it exists.
+// Uploaded service thumbnails are served by the public media endpoint. Keep the local
+// fallback for records that predate the media library.
 const PHOTOS: Record<number, string> = {
   1: '/images/services/service-0-elderly.jpg',
   2: '/images/services/service-1-postnatal.jpg',
@@ -11,5 +10,6 @@ const PHOTOS: Record<number, string> = {
 };
 
 export function servicePhotoUrl(service: ServicePublic): string | null {
+  if (service.photo_media_id) return `/api/v1/public/media/${encodeURIComponent(service.photo_media_id)}`;
   return service.hero_image_url || PHOTOS[service.number] || null;
 }

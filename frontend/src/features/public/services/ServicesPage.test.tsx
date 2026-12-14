@@ -105,6 +105,15 @@ describe('ServicesPage', () => {
     expect(screen.getAllByTestId('service-tile')).toHaveLength(4);
   });
 
+  it('resolves an uploaded thumbnail ID through the public media route', async () => {
+    const uploaded = SERVICES.map((service, index) => index === 0 ? { ...service, photo_media_id: 'media-123' } : service);
+    vi.spyOn(apiClient, 'get').mockResolvedValue(uploaded);
+    const container = setup();
+    await screen.findAllByRole('heading', { level: 3 });
+
+    expect(container.querySelector('li img')?.getAttribute('src')).toBe('/api/v1/public/media/media-123');
+  });
+
   it('shows a busy skeleton and no cards while loading, with the hero and CTA already there', () => {
     vi.spyOn(apiClient, 'get').mockReturnValue(new Promise(() => {}));
     setup();

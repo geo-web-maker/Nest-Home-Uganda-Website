@@ -199,6 +199,7 @@ ROUTERS: list[APIRouter] = [
     pages_router.public_router,
     pages_router.admin_router,
     media_router.router,
+    media_router.public_router,
     jobs_router.public_router,
     jobs_router.admin_router,
     content_transfer_router.router,

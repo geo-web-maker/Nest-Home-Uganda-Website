@@ -1,20 +1,59 @@
-/* Sits in a ButtonGroup row beside the visible actions. Opens downward in the flow, never as a floating layer. */
 .more {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
+  display: inline-flex;
+  align-items: center;
   min-width: 0;
-}
-.panel {
-  display: grid;
-  gap: 8px;
-  min-width: min(100%, 12rem);
-}
-/* Every item the full width of the list so each is an easy target, and the labels line up. */
-.panel > * {
-  width: 100%;
-  justify-content: flex-start;
 }
 .more > button[aria-expanded='true'] {
   background: color-mix(in srgb, var(--leaf, #1f6b4a) 14%, transparent);
+}
+.overlay {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  background: transparent;
+}
+.panel {
+  position: fixed;
+  top: var(--menu-top, 4rem);
+  right: var(--menu-right, 12px);
+  display: grid;
+  gap: 6px;
+  min-width: min(13rem, calc(100vw - 24px));
+  max-width: min(20rem, calc(100vw - 24px));
+  max-height: min(70vh, 28rem);
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surf);
+  box-shadow: 0 12px 34px color-mix(in srgb, #000 20%, transparent);
+}
+.panel > * {
+  width: 100%;
+  min-height: 44px;
+  justify-content: flex-start;
+  white-space: normal;
+}
+@media (max-width: 700px) {
+  .overlay {
+    display: flex;
+    align-items: flex-end;
+    padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+    background: color-mix(in srgb, #000 34%, transparent);
+  }
+  .panel {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    max-height: min(65dvh, 32rem);
+    gap: 8px;
+    padding: 12px;
+    border-radius: 18px;
+  }
+  .panel > * {
+    min-height: 48px;
+    padding-inline: 16px;
+  }
 }

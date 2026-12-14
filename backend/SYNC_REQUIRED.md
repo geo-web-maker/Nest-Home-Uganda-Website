@@ -76,3 +76,5 @@ Nest repo only: pyproject.toml (mongomock-motor dev dep, package data), regenera
 ## 2026-12-14 (later): rich text, sections, styling export
 Both copies: core/rich_text.py (new), pages and articles models/schemas (body sanitiser), content_transfer.py (sections list, selective export, styles/), content_transfer_sample.py, tests/test_content_transfer.py.
 Nest repo only: regenerated frontend types; new frontend RichText + admin RichTextEditor, ContentSections, dompurify dependency.
+
+2026-12-14 (admin media public images): synced the latest Nest media implementation to Multi-Site-Hosting `projects/nest`: `modules/media/service.py` now persists the application public URL and serves validated media objects through `public_image`; `modules/media/router.py` exposes `/public/media/{media_id}` with cache and content-sniffing headers; `registry.py` mounts the public media router. The import-prefix-normalized parity check reports `In sync.` Hosting-only dependency pins and environment configuration were preserved. No tests, builds or lint commands were run.

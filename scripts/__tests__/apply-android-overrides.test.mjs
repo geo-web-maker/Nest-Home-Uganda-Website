@@ -164,3 +164,13 @@ test('cross-app manifest rejects unknown schemes and package ids', () => {
   assert.throws(() => patchCrossAppManifest(GENERATED_MANIFEST, 'bad', 'ug.nesthomecare.admin', 'nhc-nurse'), /application id/);
   assert.throws(() => patchCrossAppManifest(GENERATED_MANIFEST, 'ug.nesthomecare.nurse', 'ug.nesthomecare.admin', 'other'), /URL scheme/);
 });
+
+
+test('admin Android overrides declare both foreground location permissions idempotently', () => {
+  const script = fs.readFileSync(path.join(repoRoot, 'scripts', 'apply_admin_android_overrides.mjs'), 'utf8');
+  for (const name of ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION']) {
+    assert.match(script, new RegExp(`'${name}'`));
+  }
+  assert.match(script, /manifest\.includes\(`android\.permission\.\$\{name\}`\)/);
+  assert.doesNotMatch(script, /ACCESS_BACKGROUND_LOCATION/);
+});

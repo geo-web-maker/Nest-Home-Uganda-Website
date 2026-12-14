@@ -107,3 +107,9 @@
 
 /* A table inside a panel: the panel is the box, so the table does not draw a second one (that put a panel inside a panel). */
 .stage-panel [data-datatable] { padding: 0; border: 0; border-radius: 0; background: transparent; }
+
+.stage-repeat-options { display: grid; gap: 0.65rem; min-width: 0; }
+.stage-repeat-fieldset { min-width: 0; margin: 0; padding: 0.75rem; border: 1px solid var(--line); border-radius: 0.65rem; }
+.stage-repeat-fieldset legend { padding: 0 0.35rem; color: var(--mut); font-size: 0.88rem; }
+.stage-repeat-days { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.stage-repeat-days label { flex: 0 0 auto; min-width: 3.5rem; }

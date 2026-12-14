@@ -53,3 +53,17 @@
     padding: 0.9rem;
   }
 }
+
+.closeIcon {
+  display: inline-grid;
+  flex: 0 0 44px;
+  place-items: center;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border-width: 1px;
+  font-size: 1.65rem;
+  line-height: 1;
+}
