@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import { Button } from '@shared/components/ui/Button';
@@ -24,6 +24,9 @@ interface MoreActionsProps {
 
 type MenuPosition = { top: number; right: number };
 
+const GAP = 8;
+const EDGE = 8;
+
 /** An overlay menu that never changes the height or width of the action row. */
 export function MoreActions({ actions, label = 'More', size, className }: MoreActionsProps) {
   const [open, setOpen] = useState(false);
@@ -32,13 +35,41 @@ export function MoreActions({ actions, label = 'More', size, className }: MoreAc
   const wrapper = useRef<HTMLDivElement | null>(null);
   const panel = useRef<HTMLDivElement | null>(null);
 
+  const trigger = () => wrapper.current?.querySelector<HTMLButtonElement>('button[aria-expanded]') ?? null;
+  const items = () => Array.from(panel.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? []);
+
+  // Place the panel from its measured height: below the button when it fits, above when it does not.
+  // useLayoutEffect runs before paint, so the menu never flashes in the wrong place.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const button = trigger();
+      if (!button) return;
+      const rect = button.getBoundingClientRect();
+      // The trigger scrolled out of view: the menu would point at nothing, so close it.
+      if (rect.bottom < 0 || rect.top > window.innerHeight) { setOpen(false); return; }
+      const height = panel.current?.offsetHeight ?? 0;
+      const below = window.innerHeight - rect.bottom - GAP - EDGE;
+      const above = rect.top - GAP - EDGE;
+      const flip = height > below && above > below;
+      const top = flip ? rect.top - GAP - height : rect.bottom + GAP;
+      const next = {
+        top: Math.max(EDGE, Math.min(top, window.innerHeight - height - EDGE)),
+        right: Math.max(12, window.innerWidth - rect.right),
+      };
+      setPosition((current) => (current.top === next.top && current.right === next.right ? current : next));
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
-    const trigger = wrapper.current?.querySelector<HTMLButtonElement>('button[aria-expanded]');
-    if (trigger) {
-      const rect = trigger.getBoundingClientRect();
-      setPosition({ top: Math.min(rect.bottom + 8, window.innerHeight - 120), right: Math.max(12, window.innerWidth - rect.right) });
-    }
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node | null;
       if (target && !wrapper.current?.contains(target) && !panel.current?.contains(target)) setOpen(false);
@@ -48,12 +79,14 @@ export function MoreActions({ actions, label = 'More', size, className }: MoreAc
       event.preventDefault();
       event.stopImmediatePropagation();
       setOpen(false);
-      trigger?.focus();
+      trigger()?.focus();
     };
     document.addEventListener('pointerdown', onPointerDown);
     // Capture before dialog/detail handlers so only the topmost sheet responds to Escape.
     document.addEventListener('keydown', onKeyDown, true);
-    panel.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    // Focus moves into the menu for keyboard and screen reader users. The ring is drawn with :focus-visible,
+    // so a mouse click opens the menu without a highlighted first row.
+    items()[0]?.focus();
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown, true);
@@ -64,18 +97,37 @@ export function MoreActions({ actions, label = 'More', size, className }: MoreAc
 
   function close(returnFocus: boolean) {
     setOpen(false);
-    if (returnFocus) wrapper.current?.querySelector<HTMLButtonElement>('button[aria-expanded]')?.focus();
+    if (returnFocus) trigger()?.focus();
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+  function onWrapperKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'ArrowDown' || open) return;
     event.preventDefault();
     setOpen(true);
   }
 
+  function onMenuKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const enabled = items();
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      close(true);
+      return;
+    }
+    if (enabled.length === 0) return;
+    const index = enabled.indexOf(document.activeElement as HTMLButtonElement);
+    let next: number | null = null;
+    if (event.key === 'ArrowDown') next = (index + 1) % enabled.length;
+    else if (event.key === 'ArrowUp') next = (index <= 0 ? enabled.length : index) - 1;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = enabled.length - 1;
+    if (next === null) return;
+    event.preventDefault();
+    enabled[next]?.focus();
+  }
+
   return (
-    <div ref={wrapper} className={cx(styles.more, className)} onKeyDown={onKeyDown}>
-      <Button type="button" variant="outline" size={size} aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen((value) => !value)}>
+    <div ref={wrapper} className={cx(styles.more, className)} onKeyDown={onWrapperKeyDown}>
+      <Button type="button" variant="outline" size={size} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen((value) => !value)}>
         {label}
       </Button>
       {open && typeof document !== 'undefined' && createPortal(
@@ -84,25 +136,30 @@ export function MoreActions({ actions, label = 'More', size, className }: MoreAc
             ref={panel}
             id={panelId}
             data-dismiss-on-escape="true"
-            role="group"
+            role="menu"
             aria-label={`${label} actions`}
             className={styles.panel}
             style={{ '--menu-top': `${position.top}px`, '--menu-right': `${position.right}px` } as CSSProperties}
+            onKeyDown={onMenuKeyDown}
           >
-            {actions.map((action) => (
-              <Button
-                key={action.label}
-                type="button"
-                variant={action.danger ? 'danger-outline' : 'outline'}
-                size={size}
-                disabled={action.disabled}
-                onClick={() => {
-                  close(true);
-                  void action.onSelect();
-                }}
-              >
-                {action.label}
-              </Button>
+            {actions.map((action, index) => (
+              <Fragment key={action.label}>
+                {action.danger && index > 0 && !actions[index - 1]?.danger ? <div role="separator" className={styles.divider} /> : null}
+                <button
+                  type="button"
+                  role="menuitem"
+                  tabIndex={-1}
+                  data-size={size}
+                  className={cx(styles.item, action.danger && styles.danger)}
+                  disabled={action.disabled}
+                  onClick={() => {
+                    close(true);
+                    void action.onSelect();
+                  }}
+                >
+                  {action.label}
+                </button>
+              </Fragment>
             ))}
           </div>
         </div>,

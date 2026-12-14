@@ -25,7 +25,14 @@ export function AppCenterScreen() {
   const busy = phase.kind === 'checking' || phase.kind === 'downloading' || phase.kind === 'installing';
   const upgradeRequired = useUpgradeRequired();
   const webIsNewer = channel !== 'native' && isNewerVersion(webLatest, installed.webVersion);
-  const nothingNew = !upgradeRequired && (channel === 'native' ? !apkIsNewer && !bundle : !pwa.updateReady && !webIsNewer);
+  const stagedBundle = channel === 'native' ? installed.stagedBundle : null;
+  const nothingNew = !upgradeRequired && (channel === 'native' ? !apkIsNewer && !bundle && !stagedBundle : !pwa.updateReady && !webIsNewer);
+  const [restart, setRestart] = useState<'idle' | 'working' | 'failed'>('idle');
+  /** A staged bundle is already downloaded and verified. This switches to it now instead of waiting for the next cold start. */
+  const restartNow = async () => {
+    setRestart('working');
+    try { await WebBundle.applyStaged(); } catch { setRestart('failed'); }
+  };
 
   return <section className="screen" aria-labelledby="appcenter-heading">
     <header className="screen-heading"><div><p className="eyebrow">APP CENTER</p><h2 id="appcenter-heading">Get and update the app</h2><p>See which version you have and install updates yourself.</p></div></header>
@@ -47,6 +54,13 @@ export function AppCenterScreen() {
     {phase.kind === 'error' && <Banner tone="bad" role="alert">{phase.message}</Banner>}
     {phase.kind === 'downloading' && <Card><p>{phase.what === 'apk' ? 'Downloading the app update' : 'Downloading the latest screens'}… {phase.pct}%</p><progress value={phase.pct} max={100} aria-label="Download progress" /></Card>}
     {phase.kind === 'installing' && <Banner tone="info">{channel === 'native' ? 'Opening the installer. Confirm on the next screen. Saved work stays on this phone.' : 'Updating…'}</Banner>}
+
+    {stagedBundle && <Card>
+      <div className="mk-profile-section__heading"><h3>Version {stagedBundle} is ready</h3><Chip kind="new">Quick update</Chip></div>
+      <p>It is already downloaded. Restart to start using it. Saved work stays on this phone. Otherwise it starts the next time you open the app.</p>
+      {restart === 'failed' && <Banner tone="bad" role="alert">Could not restart the app. Close it and open it again.</Banner>}
+      <PillButton tone="gold" disabled={busy || restart === 'working'} onClick={() => void restartNow()}>{restart === 'working' ? 'Restarting…' : 'Restart now'}</PillButton>
+    </Card>}
 
     {channel === 'native' && bundle && <Card>
       <div className="mk-profile-section__heading"><h3>Latest screens {bundle.version}</h3><Chip kind="new">Quick update</Chip></div>

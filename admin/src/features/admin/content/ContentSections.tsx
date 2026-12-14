@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Button } from '@shared/components/ui/Button';
+import { Checkbox } from '@shared/components/ui/Checkbox';
 import { apiClient } from '@shared/lib/api/client';
 import styles from './ContentPage.module.css';
 
@@ -61,14 +62,12 @@ export function ExportSectionPicker({ disabled, onExport }: { disabled: boolean;
             Clear {group}
           </Button>
           {items.map((item) => (
-            <label key={item.id} style={{ display: 'block' }}>
-              <input
-                type="checkbox"
-                checked={chosen.has(item.id)}
-                onChange={(event) => toggle([item.id], event.target.checked)}
-              />{' '}
-              <strong>{item.label}</strong> ({item.count}) <small>{item.description}</small>
-            </label>
+            <Checkbox
+              key={item.id}
+              checked={chosen.has(item.id)}
+              onChange={(event) => toggle([item.id], event.target.checked)}
+              label={<><strong>{item.label}</strong> ({item.count}) <small>{item.description}</small></>}
+            />
           ))}
         </fieldset>
       ))}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../../components/admin/PageHeader';
-import { BackButton } from '../../../components/admin/BackButton';
+import { DetailStage } from '../../../components/admin/DetailStage';
 import { useDetailBack } from '../../../components/admin/useDetailBack';
 import { Notice } from '@shared/components/dialogs/Notice';
 import { Button } from '@shared/components/ui/Button';
@@ -551,8 +551,7 @@ export function BillingPage() {
       />
       </div>
       {showEditor ? (
-        <div className={styles.detailStage}>
-        <BackButton onClick={closeInvoiceDetail} label={t('common.back')} />
+        <DetailStage onBack={closeInvoiceDetail} backLabel={t('common.back')} width="full">
         <BillingInvoiceEditor
           billName={billName}
           billEmail={billEmail}
@@ -595,11 +594,10 @@ export function BillingPage() {
           onSave={() => void saveDraft()}
           onCancel={closeInvoiceDetail}
         />
-        </div>
+        </DetailStage>
       ) : null}
       {selected && !showEditor ? (
-        <div className={styles.detailStage}>
-        <BackButton onClick={closeInvoiceDetail} label={t('common.back')} />
+        <DetailStage onBack={closeInvoiceDetail} backLabel={t('common.back')} width="full">
         <BillingInvoiceDetail
           invoice={selected}
           canWrite={canWrite}
@@ -625,7 +623,7 @@ export function BillingPage() {
           }}
           onDeleteInvoice={(invoice) => openDelete('invoice', invoice)}
         />
-        </div>
+        </DetailStage>
       ) : null}
       <BillingDialogs
         today={today}

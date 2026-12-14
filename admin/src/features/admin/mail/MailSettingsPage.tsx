@@ -167,7 +167,7 @@ export function MailSettingsPage() {
       );
     }
     if (item.type === 'boolean') {
-      const setupLock = item.key === 'mail.push_enabled' && !pushSetupReady && !Boolean(edit);
+      const setupLock = item.key === 'mail.push_enabled' && !pushSetupReady && !edit;
       return <Checkbox label={item.label} checked={Boolean(edit)} disabled={setupLock} onChange={(event) => setEdit(item.key, event.target.checked)} />;
     }
     if (item.choices) {

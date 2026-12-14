@@ -191,10 +191,5 @@
 
 
 .recordsPanel { min-width: 0; }
-.detailStage { display: grid; align-content: start; justify-items: start; gap: 12px; min-width: 0; }
-.detailStage > :last-child { width: 100%; }
-@media (max-width: 1040px) {
-  .page.detailMode > :first-child { display: none; }
-  .page.detailMode > .recordsPanel { display: none; }
-  .page.detailMode > .detailStage { min-height: calc(100dvh - 120px); }
-}
+.page.detailMode > :first-child { display: none; }
+.page.detailMode > .recordsPanel { display: none; }

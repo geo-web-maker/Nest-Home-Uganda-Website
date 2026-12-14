@@ -1,0 +1,18 @@
+.stage {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 12px;
+  min-width: 0;
+  scroll-margin-top: 12px;
+}
+.body {
+  width: 100%;
+  min-width: 0;
+}
+.stage[data-width='form'] .body {
+  max-width: 40rem;
+}
+.stage[data-width='wide'] .body {
+  max-width: 64rem;
+}

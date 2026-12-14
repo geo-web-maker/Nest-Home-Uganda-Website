@@ -24,9 +24,9 @@ describe('mockup-aligned admin navigation', () => {
   });
 
   it('declares implemented screens in the reference information architecture', () => {
-    expect(ADMIN_NAV).toHaveLength(47);
-    expect(Object.fromEntries(['website', 'careOperations', 'monitoring', 'safety', 'setup'].map((group) => [group, ADMIN_NAV.filter((item) => item.group === group).length]))).toEqual({ website: 12, careOperations: 10, monitoring: 8, safety: 4, setup: 13 });
-    expect(paths(visibleNav(user([], true)))).toHaveLength(47);
+    expect(ADMIN_NAV).toHaveLength(48);
+    expect(Object.fromEntries(['website', 'careOperations', 'monitoring', 'safety', 'setup'].map((group) => [group, ADMIN_NAV.filter((item) => item.group === group).length]))).toEqual({ website: 13, careOperations: 10, monitoring: 8, safety: 4, setup: 13 });
+    expect(paths(visibleNav(user([], true)))).toHaveLength(48);
     expect(visibleNav(user([], true)).some((item) => item.path.includes('/care/patients'))).toBe(false);
   });
 
@@ -77,7 +77,7 @@ describe('mockup-aligned admin navigation', () => {
       '/care/alerts',
       '/care/sos',
     ]);
-    expect(bottomNav(all).more).toHaveLength(43);
+    expect(bottomNav(all).more).toHaveLength(44);
     expect(paths(bottomNav(user(['content:read'])).primary)).toEqual(['/app-center', '/content']);
     expect(bottomNav(user(['content:read'])).more).toEqual([]);
   });

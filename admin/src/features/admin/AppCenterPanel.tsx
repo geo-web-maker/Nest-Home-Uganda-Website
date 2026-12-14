@@ -20,7 +20,14 @@ export function AppCenterPanel() {
   const busy = phase.kind === 'checking' || phase.kind === 'downloading' || phase.kind === 'installing';
   const upgradeRequired = useUpgradeRequired();
   const webIsNewer = channel !== 'native' && isNewerVersion(webLatest, installed.webVersion);
-  const nothingNew = !upgradeRequired && (channel === 'native' ? !apkIsNewer && !bundle : !pwa.updateReady && !webIsNewer);
+  const stagedBundle = channel === 'native' ? installed.stagedBundle : null;
+  const nothingNew = !upgradeRequired && (channel === 'native' ? !apkIsNewer && !bundle && !stagedBundle : !pwa.updateReady && !webIsNewer);
+  const [restart, setRestart] = useState<'idle' | 'working' | 'failed'>('idle');
+  /** A staged bundle is already downloaded and verified. This switches to it now instead of waiting for the next cold start. */
+  const restartNow = async () => {
+    setRestart('working');
+    try { await WebBundle.applyStaged(); } catch { setRestart('failed'); }
+  };
 
   return <article className="care-form" aria-labelledby="app-center-title">
     <h2 id="app-center-title">App Center</h2>
@@ -40,6 +47,12 @@ export function AppCenterPanel() {
     {phase.kind === 'downloading' && <p>{phase.what === 'apk' ? 'Downloading the app update' : 'Downloading the latest screens'}… {phase.pct}% <progress value={phase.pct} max={100} aria-label="Download progress" /></p>}
     {phase.kind === 'installing' && <p role="status">{channel === 'native' ? 'Opening the installer. Confirm on the next screen.' : 'Updating…'}</p>}
 
+    {stagedBundle && <div className="app-center-block">
+      <h3>Version {stagedBundle} is ready</h3>
+      <p>It is already downloaded. Restart to start using it. Otherwise it starts the next time you open the app.</p>
+      {restart === 'failed' && <p role="alert">Could not restart the app. Close it and open it again.</p>}
+      <Button fullWidth type="button" variant="forest" disabled={busy || restart === 'working'} onClick={() => void restartNow()}>{restart === 'working' ? 'Restarting…' : 'Restart now'}</Button>
+    </div>}
     {channel === 'native' && bundle && <div className="app-center-block">
       <h3>Latest screens {bundle.version}</h3>
       <p>{bundle.release_notes || 'Improvements to the screens. No reinstall needed.'} {formatSize(bundle.size_bytes)}</p>

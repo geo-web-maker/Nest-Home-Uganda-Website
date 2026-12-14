@@ -181,6 +181,7 @@ describe('AdminLayout phone navigation', () => {
     ).toEqual([
       'App Center',
       'Enquiries',
+      'Feedback',
       'Careers',
       'Applications',
       'Content',

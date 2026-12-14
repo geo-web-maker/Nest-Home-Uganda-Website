@@ -12,6 +12,7 @@ import { CARE_SCREEN_PATHS, CARE_SCREEN_SCOPES, endpoint, titles, type ScreenKey
 import { CreateNurseSheet } from './nurses/CreateNurseSheet';
 import { InviteNurseSheet } from './nurses/InviteNurseSheet';
 import { PageHeader } from '../../../components/admin/PageHeader';
+import { FilterBar, filterBarGrow } from '../../../components/admin/FilterBar';
 import { Button } from '@shared/components/ui/Button';
 import { Field } from '@shared/components/ui/Field';
 import { VisitReviewPage } from './VisitReviewPage';
@@ -297,7 +298,9 @@ function CareScreenContent({ screen }: { screen: ScreenKey }) {
         </Notice>
       )}
       {screen === 'flags' && (
-        <Field label="Search flags" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <FilterBar label="Flag filters" role="search">
+          <Field className={filterBarGrow} label="Search flags" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        </FilterBar>
       )}
       {screen !== 'settings' && screen !== 'readiness' && screen !== 'data' && (
         <>

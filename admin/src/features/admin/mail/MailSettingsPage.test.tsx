@@ -95,7 +95,9 @@ describe('MailSettingsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save (1)' }));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledWith('/mail/settings', { values: { 'mail.blocked_extensions': ['exe', 'js'] } }));
     await user.click(screen.getByRole('checkbox', { name: 'Mail enabled' }));
-    await user.click(screen.getByRole('button', { name: 'Save (1)' }));
+    // The mocked API keeps returning the old list value, so the Limits group is still dirty and has its own
+    // "Save (1)". The real server returns the saved value, so only one button shows there. Scope to the group.
+    await user.click(within(screen.getByRole('region', { name: 'General' })).getByRole('button', { name: 'Save (1)' }));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledWith('/mail/settings', { values: { 'mail.enabled': true } }));
   });
 

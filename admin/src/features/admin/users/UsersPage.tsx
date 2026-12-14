@@ -7,7 +7,7 @@ import type { Translate } from './userManagementShared';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { DataTable, type DataColumn } from '../../../components/admin/DataTable';
 import { PageHeader } from '../../../components/admin/PageHeader';
-import { BackButton } from '../../../components/admin/BackButton';
+import { DetailStage } from '../../../components/admin/DetailStage';
 import { useDetailBack } from '../../../components/admin/useDetailBack';
 import { MoreActions } from '../../../components/admin/MoreActions';
 import { Badge } from '@shared/components/ui/Badge';
@@ -284,8 +284,7 @@ export function UsersPage() {
       )}
       </div>
       {issued && (
-        <div className={styles.detailStage}>
-        <BackButton onClick={closeDetail} label={t('common.back')} />
+        <DetailStage onBack={closeDetail} backLabel={t('common.back')} width="form">
         <IssuedCredentialsPanel
           issued={issued}
           copied={copied}
@@ -293,11 +292,10 @@ export function UsersPage() {
           onCopied={() => setCopied(true)}
           onDismiss={closeDetail}
         />
-        </div>
+        </DetailStage>
       )}
       {resetting && canWrite && (
-        <div className={styles.detailStage}>
-        <BackButton onClick={closeDetail} label={t('common.back')} />
+        <DetailStage onBack={closeDetail} backLabel={t('common.back')} width="form">
         <PasswordResetPanel
           resetting={resetting}
           resetDelivery={resetDelivery}
@@ -314,11 +312,10 @@ export function UsersPage() {
           onSubmit={() => reset.mutate({ id: resetting.id, channels: resetDelivery })}
           onCancel={closeDetail}
         />
-        </div>
+        </DetailStage>
       )}
       {openInvite && canWrite && (
-        <div className={styles.detailStage}>
-        <BackButton onClick={closeDetail} label={t('common.back')} />
+        <DetailStage onBack={closeDetail} backLabel={t('common.back')} width="wide">
         <UserInvitePanel
           t={tr}
           name={name}
@@ -346,11 +343,10 @@ export function UsersPage() {
           onSubmit={(body) => invite.mutate(body)}
           onCancel={closeDetail}
         />
-        </div>
+        </DetailStage>
       )}
       {editing && (
-        <div className={styles.detailStage}>
-        <BackButton onClick={closeDetail} label={t('common.back')} />
+        <DetailStage onBack={closeDetail} backLabel={t('common.back')} width="wide">
         <UserAccessEditorPanel
           editing={editing}
           currentUserId={current?.id}
@@ -372,7 +368,7 @@ export function UsersPage() {
           onUpdate={(body) => update.mutate({ id: editing.id, body })}
           onCancel={closeDetail}
         />
-        </div>
+        </DetailStage>
       )}
     </section>
   );
