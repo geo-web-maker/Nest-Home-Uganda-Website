@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { dialogs } from '@shared/lib/dialogs';
 import { useMemo, useState } from 'react';
+import styles from './UsersPage.module.css';
 import { useTranslation } from 'react-i18next';
 import type { Translate } from './userManagementShared';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';

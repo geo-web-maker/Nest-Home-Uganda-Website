@@ -254,7 +254,8 @@ export function VisitSchedulePage() {
 
     const summary = [`Created ${created} of ${requests.length} visit${requests.length === 1 ? '' : 's'}.`];
     if (notCreated > 0) summary.push(`${notCreated} visit${notCreated === 1 ? '' : 's'} were not created.`);
-    if (failures.length > 0) summary.push(failures[0]);
+    const firstFailure = failures[0];
+    if (firstFailure) summary.push(firstFailure);
     summary.push('Each visit keeps a snapshot of the client’s current stay place.');
     setCreateOpen(false);
     setNotice(summary.join(' '));
