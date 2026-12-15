@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { LoadingNote } from '../../ui/Loading';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -59,7 +59,7 @@ export function MailScreen() {
   const [problem, setProblemText] = useState('');
   const [problemDetail, setProblemDetail] = useState('');
   /** Setting a new message always clears the old technical detail. */
-  const setProblem = useCallback((text: string) => { setProblemText(text); setProblemDetail(''); }, []);
+  const setProblem = useCallback((next: SetStateAction<string>) => { setProblemText(next); setProblemDetail(''); }, []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');

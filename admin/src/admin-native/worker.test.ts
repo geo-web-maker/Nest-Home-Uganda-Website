@@ -25,7 +25,7 @@ describe('admin Worker', () => {
     await vi.runAllTimersAsync();
     expect((await pending).status).toBe(200);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
-    expect(fetchSpy.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+    expect(fetchSpy.mock.calls[0]![1].signal).toBeInstanceOf(AbortSignal);
     vi.useRealTimers();
   });
 
@@ -35,7 +35,7 @@ describe('admin Worker', () => {
     const res = await worker.fetch(req('/api/v1/admin/care/settings/x', { method: 'PUT', body: '{}' }), env);
     expect(res.status).toBe(503);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(fetchSpy.mock.calls[0][1].signal).toBeUndefined();
+    expect(fetchSpy.mock.calls[0]![1].signal).toBeUndefined();
   });
 
   it('returns a readable error when the backend cannot be reached at all', async () => {
@@ -52,7 +52,7 @@ describe('admin Worker', () => {
   it('keeps a free-tier backend awake with a scheduled health call', async () => {
     const fetchSpy = vi.fn().mockResolvedValue(new Response('ok')); vi.stubGlobal('fetch', fetchSpy);
     await worker.scheduled({}, env);
-    expect(String(fetchSpy.mock.calls[0][0])).toBe('https://api.example.test/nest/api/v1/health');
+    expect(String(fetchSpy.mock.calls[0]![0])).toBe('https://api.example.test/nest/api/v1/health');
   });
 
   it('serves the app shell for everything that is not /api', async () => {

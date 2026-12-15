@@ -2,7 +2,7 @@
 export const GENERIC_ERROR = 'Something went wrong. Please try again.';
 export const OFFLINE_ERROR = "Can't reach Bloomwell right now. Check your connection and try again.";
 
-const TECHNICAL = /failed to fetch|networkerror|load failed|network request failed|unexpected token|unexpected end of json|is not valid json|<!doctype|<html|aborterror|the operation was aborted|timed? ?out|traceback|internal server error|bad gateway|service unavailable|gateway time-?out|cannot read propert|undefined is not|is not a function|could not reach the api|cors|dns\/tls|\\bat \\w+\\s*\\(/i;
+const TECHNICAL = /failed to fetch|networkerror|load failed|network request failed|unexpected token|unexpected end of json|is not valid json|<!doctype|<html|aborterror|the operation was aborted|timed? ?out|traceback|internal server error|bad gateway|service unavailable|gateway time-?out|cannot read propert|undefined is not|is not a function|could not reach the api|cors|dns\/tls|\bat \w+\s*\(/i;
 
 export function looksTechnical(message: string): boolean {
   const text = message.trim();

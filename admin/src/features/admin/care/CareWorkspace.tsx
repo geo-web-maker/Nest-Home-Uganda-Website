@@ -4,7 +4,6 @@ import { pickNurse } from './pickers';
 import { dialogs } from '@shared/lib/dialogs';
 import { useTranslation } from 'react-i18next';
 import { RefreshButton } from '../../../components/admin/RefreshButton';
-import { Button } from '@shared/components/ui/Button';
 import { FilterTabs } from '../../../components/admin/FilterTabs';
 import { ApiError, apiClient } from '@shared/lib/api/client';
 import './care.css';
