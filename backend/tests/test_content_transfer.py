@@ -193,3 +193,19 @@ def test_unsafe_folder_entry_is_still_refused():
         rebuilt.writestr("../evil/", b"")
     with pytest.raises(ct.ValidationFailed):
         ct._validate_archive(output.getvalue())
+
+
+async def test_import_matches_existing_slug_when_ids_differ(beanie_db):
+    """A live service with the same slug but another ID is updated, not duplicated (unique slug)."""
+    live = Service(slug="sample-elder-care", name={"en": "Live name"}, published=True)
+    await live.insert()
+    records = sample.sample_collections()
+    mapping = await ct._service_id_map(records["services"])
+    assert mapping == {sample.SVC_ID: str(live.id)}
+    for record in records["services"]:
+        await ct._upsert(Service, ct._remap(record, mapping), "slug")
+    assert await Service.find({"slug": "sample-elder-care"}).count() == 1
+    updated = await Service.get(live.id)
+    assert updated.name["en"] == "Sample: Elder care"
+    other = await Service.get(sample.SVC_REL_ID)
+    assert [str(i) for i in other.related] == [str(live.id)]

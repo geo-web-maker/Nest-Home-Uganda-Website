@@ -378,24 +378,64 @@ def _preflight_archive(archive: ZipFile) -> tuple[dict[str, list[dict[str, Any]]
     return collections, media_records, settings
 
 
-async def _upsert(model: type[Any], record: dict[str, Any]) -> str:
+# Collections whose unique database index is a natural key rather than the ID.
+NATURAL_KEYS = {"services": "slug", "pricing": "key", "articles": "slug", "pages": "key"}
+
+
+async def _upsert(model: type[Any], record: dict[str, Any], natural_key: str | None = None) -> str:
     """Create or update one record.
 
     The payload is validated into the model first, so dates, object IDs and nested types are
     stored as real values, never as raw JSON strings. A valid ID that does not exist yet is
     re-used, which keeps links between records intact when restoring into an empty database.
+    When the ID is new but a record with the same natural key (slug or key) already exists,
+    that record is updated instead: the database refuses a second record with the same slug,
+    and that includes records that were deleted.
     """
     payload = _record_payload(record)
     raw_id = payload.pop("id", None)
     object_id = PydanticObjectId(raw_id) if raw_id and PydanticObjectId.is_valid(str(raw_id)) else None
     validated = model.model_validate({**payload, **({"id": object_id} if object_id else {})})
-    if object_id is not None:
-        existing = await model.get(object_id)
-        if existing is not None:
-            await existing.set({field: getattr(validated, field) for field in payload if field in model.model_fields})
-            return str(existing.id)
+    existing = await model.get(object_id) if object_id is not None else None
+    if existing is None and natural_key and payload.get(natural_key):
+        existing = await model.find_one({natural_key: payload[natural_key]})
+    if existing is not None:
+        changes = {field: getattr(validated, field) for field in payload if field in model.model_fields}
+        if "deleted_at" in model.model_fields:
+            changes["deleted_at"] = None  # an imported record is live again, never left deleted
+        await existing.set(changes)
+        return str(existing.id)
     await validated.insert()
     return str(validated.id)
+
+
+async def _service_id_map(services: list[dict[str, Any]]) -> dict[str, str]:
+    """Archive service ID -> ID of the service that already holds the same slug (when they differ)."""
+    mapping: dict[str, str] = {}
+    for record in services:
+        raw_id, slug = str(record.get("id") or ""), record.get("slug")
+        if not raw_id or not slug or not PydanticObjectId.is_valid(raw_id):
+            continue
+        if await Service.get(PydanticObjectId(raw_id)) is not None:
+            continue
+        holder = await Service.find_one({"slug": slug})
+        if holder is not None and str(holder.id) != raw_id:
+            mapping[raw_id] = str(holder.id)
+    return mapping
+
+
+def _remap(record: dict[str, Any], mapping: dict[str, str]) -> dict[str, Any]:
+    """Point service references at the services that were matched by slug."""
+    if not mapping:
+        return record
+    fixed = dict(record)
+    if fixed.get("id") and str(fixed["id"]) in mapping:
+        fixed["id"] = mapping[str(fixed["id"])]
+    if isinstance(fixed.get("related"), list):
+        fixed["related"] = [mapping.get(str(item), item) for item in fixed["related"]]
+    if fixed.get("service_id") and str(fixed["service_id"]) in mapping:
+        fixed["service_id"] = mapping[str(fixed["service_id"])]
+    return fixed
 
 
 async def import_archive(principal: Principal, data: bytes, ip_hash: str | None) -> dict[str, Any]:
@@ -404,10 +444,11 @@ async def import_archive(principal: Principal, data: bytes, ip_hash: str | None)
     counts: dict[str, int] = {}
     written_keys: list[str] = []
     try:
+        service_map = await _service_id_map(collections["services"])
         for name, model in COLLECTIONS:
             records = collections[name]
             for record in records:
-                await _upsert(model, record)
+                await _upsert(model, _remap(record, service_map), NATURAL_KEYS.get(name))
             counts[name] = len(records)
         media_count = 0
         missing_assets: list[str] = []
