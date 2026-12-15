@@ -237,3 +237,126 @@ async def test_second_import_of_same_archive_is_all_unchanged(beanie_db):
     assert all(s["new"] == 0 for s in keyed)
     # Records with no ID and no slug/key cannot be matched, so they are flagged as duplicate risks.
     assert next(s for s in plan["sections"] if s["section"] == "team")["no_id"] == 3
+
+
+# ---- images: loose files, reference fields, export round trip ----------------------------------
+
+from app.core.storage import Bucket, MemoryStorage  # noqa: E402
+
+
+def _image_archive(files: dict[str, bytes], services: list[dict] | None = None, media: list[dict] | None = None) -> bytes:
+    out = io.BytesIO()
+    with ZipFile(out, "w") as z:
+        z.writestr("manifest.json", json.dumps({"format": ct.FORMAT, "version": ct.VERSION, "collections": [n for n, _ in ct.COLLECTIONS], "settings": list(ct.PUBLIC_SETTING_GROUPS)}))
+        for name, _ in ct.COLLECTIONS:
+            z.writestr(f"content/{name}.json", json.dumps(services or [] if name == "services" else []))
+        if media is not None:
+            z.writestr("content/media.json", json.dumps(media))
+        for name, body in files.items():
+            z.writestr(name, body)
+    return out.getvalue()
+
+
+@pytest.fixture
+def storage(monkeypatch):
+    store = MemoryStorage()
+    monkeypatch.setattr(ct, "get_storage", lambda: store)
+
+    async def no_audit(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(ct.audit, "record", no_audit)
+    return store
+
+
+async def test_loose_image_is_imported_and_hero_reference_resolved(beanie_db, storage):
+    service = {"slug": "elder", "name": {"en": "Elder"}, "hero_image_url": "assets/media/hero.png"}
+    data = _image_archive({"assets/media/hero.png": sample.SAMPLE_PNG}, [service])
+    result = await ct.import_archive(None, data, None)
+    assert result["counts"]["media"] == 1 and result["missing_assets"] == []
+    media = await Media.find_one({})
+    assert media.public_url == f"/api/v1/public/media/{media.id}"
+    assert (media.width, media.height) == (1, 1) and media.mime == "image/png"
+    svc = await Service.find_one({"slug": "elder"})
+    assert svc.hero_image_url == media.public_url
+    assert await storage.get(Bucket.PUBLIC, media.storage_key) == sample.SAMPLE_PNG
+
+
+async def test_reimporting_the_same_image_updates_and_removes_the_old_file(beanie_db, storage):
+    data = _image_archive({"assets/media/hero.png": sample.SAMPLE_PNG})
+    await ct.import_archive(None, data, None)
+    first = await Media.find_one({})
+    await ct.import_archive(None, data, None)
+    assert await Media.find({}).count() == 1
+    second = await Media.find_one({})
+    assert second.id == first.id and second.storage_key != first.storage_key
+    with pytest.raises(Exception):
+        await storage.get(Bucket.PUBLIC, first.storage_key)
+
+
+async def test_id_named_file_keeps_its_id_and_media_ref_works(beanie_db, storage):
+    mid = "64b0000000000000000000d1"
+    service = {"slug": "elder", "name": {"en": "Elder"}, "photo_media_id": mid, "hero_image_url": f"media:{mid}"}
+    data = _image_archive({f"assets/media/{mid}.png": sample.SAMPLE_PNG}, [service])
+    await ct.import_archive(None, data, None)
+    svc = await Service.find_one({"slug": "elder"})
+    assert str(svc.photo_media_id) == mid and svc.hero_image_url == f"/api/v1/public/media/{mid}"
+
+
+async def test_reference_to_a_missing_file_is_refused(beanie_db, storage):
+    service = {"slug": "elder", "name": {"en": "Elder"}, "hero_image_url": "assets/media/nope.png"}
+    with pytest.raises(ct.ValidationFailed):
+        await ct.import_archive(None, _image_archive({}, [service]), None)
+
+
+async def test_non_image_in_assets_is_refused(beanie_db, storage):
+    with pytest.raises(ct.ValidationFailed):
+        ct._preflight_archive(ct._validate_archive(_image_archive({"assets/media/x.png": b"not an image"})))
+
+
+async def test_export_writes_hero_as_an_archive_path_and_roundtrips(beanie_db, storage, monkeypatch):
+    mid = "64b0000000000000000000d2"
+    await storage.put(Bucket.PUBLIC, "media/k.png", sample.SAMPLE_PNG, "image/png")
+    await ct._upsert(Media, {"id": mid, "storage_key": "media/k.png", "public_url": f"/api/v1/public/media/{mid}", "mime": "image/png", "size_bytes": len(sample.SAMPLE_PNG)})
+    await ct._upsert(Service, {"slug": "elder", "name": {"en": "Elder"}, "hero_image_url": f"/api/v1/public/media/{mid}", "photo_media_id": mid})
+    exported = await ct.build_archive()
+    z = _zip(exported)
+    svc = json.loads(z.read("content/services.json"))[0]
+    assert svc["hero_image_url"] == f"assets/media/{mid}.png" and svc["photo_media_id"] == mid
+    # the exported archive imports cleanly and re-resolves the reference
+    await Service.find({}).delete()
+    await Media.find({}).delete()
+
+    async def keep_settings(*args, **kwargs):  # settings need a principal; not what this test is about
+        return []
+
+    monkeypatch.setattr(ct.settings_service, "patch_group", keep_settings)
+    await ct.import_archive(None, exported, None)
+    again = await Service.find_one({"slug": "elder"})
+    assert again.hero_image_url == f"/api/v1/public/media/{mid}"
+
+
+def test_image_size_reads_png_jpeg_webp_headers():
+    assert ct._image_size(sample.SAMPLE_PNG, "image/png") == (1, 1)
+    Image = pytest.importorskip("PIL.Image")
+    for fmt, mime in (("JPEG", "image/jpeg"), ("WEBP", "image/webp"), ("PNG", "image/png")):
+        buf = io.BytesIO()
+        Image.new("RGB", (37, 19)).save(buf, fmt)
+        assert ct._image_size(buf.getvalue(), mime) == (37, 19), fmt
+
+
+async def test_thumbnail_and_team_photo_accept_file_references(beanie_db, storage):
+    service = {"slug": "elder", "name": {"en": "Elder"}, "photo_media_id": "assets/media/thumb.png", "hero_image_url": "assets/media/hero.png"}
+    out = io.BytesIO()
+    with ZipFile(out, "w") as z:
+        z.writestr("manifest.json", json.dumps({"format": ct.FORMAT, "version": ct.VERSION, "collections": [n for n, _ in ct.COLLECTIONS], "settings": list(ct.PUBLIC_SETTING_GROUPS)}))
+        for name, _ in ct.COLLECTIONS:
+            body = [service] if name == "services" else [{"name": "Ann", "photo_media_id": "hero.png"}] if name == "team" else []
+            z.writestr(f"content/{name}.json", json.dumps(body))
+        z.writestr("assets/media/thumb.png", sample.SAMPLE_PNG)
+        z.writestr("assets/media/hero.png", sample.SAMPLE_PNG)
+    await ct.import_archive(None, out.getvalue(), None)
+    svc = await Service.find_one({"slug": "elder"})
+    assert await Media.get(svc.photo_media_id) is not None
+    assert svc.hero_image_url.startswith("/api/v1/public/media/")
+    assert svc.hero_image_url != f"/api/v1/public/media/{svc.photo_media_id}"

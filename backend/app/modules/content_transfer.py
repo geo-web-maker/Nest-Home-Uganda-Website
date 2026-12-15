@@ -6,10 +6,13 @@ IDs are retained so references between content records remain stable during a re
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import posixpath
+import re
 import stat
+import struct
 import zlib
 from datetime import UTC, datetime
 from typing import Any
@@ -69,6 +72,169 @@ COLLECTIONS: tuple[tuple[str, type[Any]], ...] = (
 PUBLIC_SETTING_GROUPS = ("business", "home", "about", "text", "forms", "theme", "seo", "site")
 # Archives made before the About and Site-text groups existed list only these.
 LEGACY_SETTING_GROUPS = ("business", "home", "forms", "theme", "seo", "site")
+
+
+# ---- images -----------------------------------------------------------------------------------
+# An archive carries images as files under assets/media/. Fields that hold an image URL may name
+# such a file ("assets/media/<file>", a bare file name, or "media:<id>"); the importer swaps the
+# reference for the public URL of the imported media record, and the exporter does the reverse.
+MEDIA_URL = "/api/v1/public/media/{}"
+_MEDIA_URL_RE = re.compile(r"(?:^|/)api/v1/public/media/([0-9a-fA-F]{24})/?$")
+ASSET_PREFIX = "assets/media/"
+IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
+RECORD_IMAGE_FIELDS: dict[str, tuple[str, ...]] = {"services": ("hero_image_url",)}
+SETTING_IMAGE_FIELDS: dict[str, tuple[str, ...]] = {"home": ("hero_image_url",), "theme": ("logo", "favicon")}
+SETTING_IMAGE_MAPS: dict[str, tuple[str, ...]] = {"site": ("hero_images",)}
+# Fields that hold a media ID (thumbnails and photos). They also accept a file reference.
+RECORD_ID_FIELDS: dict[str, tuple[str, ...]] = {"services": ("photo_media_id",), "team": ("photo_media_id",), "articles": ("image_media_id",)}
+
+
+def _media_refs(records: list[dict[str, Any]]) -> dict[str, str]:
+    refs = {str(r["asset"]): str(r["id"]) for r in records if r.get("asset") and r.get("id")}
+    for name in [n for n in refs if "/" in n]:
+        refs.setdefault(posixpath.basename(name), refs[name])
+    return refs
+
+
+def _id_from_ref(value: Any, refs: dict[str, str]) -> Any:
+    """`assets/media/<file>`, a bare file name or `media:<id>` -> media ID. A real ID is kept."""
+    if not isinstance(value, str):
+        return value
+    resolved = _from_ref(value, refs)
+    match = _MEDIA_URL_RE.search(resolved) if resolved != value else None
+    return match.group(1) if match else value
+
+
+def _map_ids(name: str, record: dict[str, Any], refs: dict[str, str]) -> dict[str, Any]:
+    fields = RECORD_ID_FIELDS.get(name, ())
+    return {**record, **{f: _id_from_ref(record[f], refs) for f in fields if record.get(f)}} if fields else record
+
+
+def _asset_name(media_id: str, mime: Any) -> str:
+    extension = str(mime or "application/octet-stream").split("/")[-1]
+    extension = {"jpeg": "jpg", "svg+xml": "svg"}.get(extension, extension)
+    return f"{ASSET_PREFIX}{media_id}.{extension}"
+
+
+def _stable_media_id(path: str) -> str:
+    """A repeatable ID for an image that arrives without one, so re-importing updates, not copies."""
+    return hashlib.sha1(path.encode("utf-8")).hexdigest()[:24]
+
+
+def _image_size(data: bytes, mime: str) -> tuple[int, int] | None:
+    """Width and height read from the image header (no imaging library needed)."""
+    try:
+        if mime == "image/png":
+            return struct.unpack(">II", data[16:24])
+        if mime == "image/jpeg":
+            i = 2
+            while i + 9 < len(data):
+                if data[i] != 0xFF:
+                    i += 1
+                    continue
+                marker = data[i + 1]
+                if marker == 0xFF:
+                    i += 1
+                    continue
+                if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+                    i += 2
+                    continue
+                if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+                    height, width = struct.unpack(">HH", data[i + 5 : i + 9])
+                    return width, height
+                i += 2 + struct.unpack(">H", data[i + 2 : i + 4])[0]
+        if mime == "image/webp":
+            kind = data[12:16]
+            if kind == b"VP8 ":
+                width, height = struct.unpack("<HH", data[26:30])
+                return width & 0x3FFF, height & 0x3FFF
+            if kind == b"VP8L":
+                bits = int.from_bytes(data[21:25], "little")
+                return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+            if kind == b"VP8X":
+                return int.from_bytes(data[24:27], "little") + 1, int.from_bytes(data[27:30], "little") + 1
+    except (struct.error, IndexError):
+        return None
+    return None
+
+
+def _complete_media(archive: ZipFile, records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Media records with every image file in assets/media/ accounted for.
+
+    A record with no `asset` picks up the file named after its ID; a file no record mentions
+    becomes a new media record (ID taken from a 24-hex file name, otherwise derived from the path).
+    """
+    files = {n: n for n in archive.namelist() if n.startswith(ASSET_PREFIX) and not n.endswith("/") and n.rsplit(".", 1)[-1].lower() in IMAGE_EXTENSIONS}
+    by_stem = {posixpath.splitext(posixpath.basename(n))[0]: n for n in sorted(files)}
+    out: list[dict[str, Any]] = []
+    referenced: set[str] = set()
+    for original in records:
+        record = dict(original)
+        if not record.get("asset") and record.get("id") and by_stem.get(str(record["id"])):
+            record["asset"] = by_stem[str(record["id"])]
+        if record.get("asset"):
+            referenced.add(record["asset"])
+            if not PydanticObjectId.is_valid(str(record.get("id") or "")):
+                record["id"] = _stable_media_id(record["asset"])
+        out.append(record)
+    used = {str(r["id"]) for r in out if r.get("id")}
+    for name in sorted(files):
+        if name in referenced:
+            continue
+        raw = archive.read(name)
+        if len(raw) > MAX_UPLOAD_BYTES or detect_image_type(raw) is None:
+            raise ValidationFailed("A file in assets/media is not a supported image within the size limit.", {"media": name})
+        stem = posixpath.splitext(posixpath.basename(name))[0]
+        media_id = stem if PydanticObjectId.is_valid(stem) and stem not in used else _stable_media_id(name)
+        used.add(media_id)
+        out.append({"id": media_id, "asset": name, "alt_text": {}})
+    if len(out) > MAX_MEDIA_RECORDS:
+        raise ValidationFailed(f"The archive may hold at most {MAX_MEDIA_RECORDS} images.", {"media": "too many images"})
+    return out
+
+
+def _from_ref(value: Any, refs: dict[str, str]) -> Any:
+    """Archive image reference -> public media URL. Any other value is left as it is."""
+    if not isinstance(value, str):
+        return value
+    ref = value.strip()
+    if ref.startswith("media:"):
+        media_id = ref[6:].strip()
+        if not PydanticObjectId.is_valid(media_id):
+            raise ValidationFailed("An image reference is not a valid media ID.", {"image": ref})
+        return MEDIA_URL.format(media_id)
+    if ref.startswith(ASSET_PREFIX) or ("/" not in ref and ref.rsplit(".", 1)[-1].lower() in IMAGE_EXTENSIONS):
+        media_id = refs.get(ref)
+        if media_id is None:
+            raise ValidationFailed("An image reference points to a file that is not in the archive.", {"image": ref})
+        return MEDIA_URL.format(media_id)
+    return value
+
+
+def _to_ref(value: Any, exported: dict[str, str]) -> Any:
+    """Public media URL -> archive image path, for images that are inside the archive."""
+    match = _MEDIA_URL_RE.search(value) if isinstance(value, str) else None
+    if match and match.group(1).lower() in exported:
+        return exported[match.group(1).lower()]
+    return value
+
+
+def _map_record(name: str, record: dict[str, Any], fn: Any) -> dict[str, Any]:
+    fields = RECORD_IMAGE_FIELDS.get(name, ())
+    return {**record, **{f: fn(record[f]) for f in fields if f in record}} if fields else record
+
+
+def _map_settings(groups: dict[str, dict[str, Any]], fn: Any) -> dict[str, dict[str, Any]]:
+    out = {group: dict(values) for group, values in groups.items()}
+    for group, fields in SETTING_IMAGE_FIELDS.items():
+        for field in fields:
+            if field in out.get(group, {}):
+                out[group][field] = fn(out[group][field])
+    for group, fields in SETTING_IMAGE_MAPS.items():
+        for field in fields:
+            if isinstance(out.get(group, {}).get(field), dict):
+                out[group][field] = {key: fn(value) for key, value in out[group][field].items()}
+    return out
 
 
 def _json(value: Any) -> bytes:
@@ -174,16 +340,12 @@ async def build_archive(*, sample: bool = False, sections: set[str] | None = Non
                 for media_id in (sample_data.MEDIA_ID, sample_data.MEDIA_ID_2):
                     archive.writestr(f"assets/media/{media_id}.png", sample_data.SAMPLE_PNG)
         else:
-            for name, model in COLLECTIONS:
-                if name in chosen:
-                    archive.writestr(f"content/{name}.json", _json(await _records(model)))
+            exported: dict[str, str] = {}  # media ID -> path of its image inside the archive
             if "media" in chosen:
                 media_records = await _records(Media)
                 for record in media_records:
                     media_id = str(record["id"])
-                    extension = str(record.get("mime", "application/octet-stream")).split("/")[-1]
-                    extension = {"jpeg": "jpg", "svg+xml": "svg"}.get(extension, extension)
-                    asset_name = f"assets/media/{media_id}.{extension}"
+                    asset_name = _asset_name(media_id, record.get("mime"))
                     try:
                         data = await get_storage().get(Bucket.PUBLIC, str(record["storage_key"]))
                     except Exception:
@@ -191,7 +353,14 @@ async def build_archive(*, sample: bool = False, sections: set[str] | None = Non
                         continue
                     archive.writestr(asset_name, data)
                     record["asset"] = asset_name
+                    exported[media_id.lower()] = asset_name
                 archive.writestr("content/media.json", _json(media_records))
+            to_ref = lambda value: _to_ref(value, exported)  # noqa: E731
+            for name, model in COLLECTIONS:
+                if name in chosen:
+                    records = [_map_record(name, record, to_ref) for record in await _records(model)]
+                    archive.writestr(f"content/{name}.json", _json(records))
+            groups_all = _map_settings(groups_all, to_ref)
         picked = {g: groups_all[g] for g in PUBLIC_SETTING_GROUPS if f"settings.{g}" in chosen}
         if picked:
             archive.writestr("settings/site.json", _json(picked))
@@ -213,7 +382,17 @@ def _sample_settings() -> dict[str, dict[str, Any]]:
 
 
 def _field_guide() -> str:
-    return sample_data.field_guide(COLLECTIONS, setting_defaults(), PUBLIC_SETTING_GROUPS, settings_service.text_registry())
+    guide = sample_data.field_guide(COLLECTIONS, setting_defaults(), PUBLIC_SETTING_GROUPS, settings_service.text_registry())
+    return guide + (
+        "\n## Images\n\nAny JPG, PNG or WebP under `assets/media/` is imported, with or without a record in "
+        "`content/media.json`. A file named `<24-hex-id>.jpg` keeps that ID; other names get a repeatable ID, so "
+        "importing again updates instead of copying. Fields that hold an image URL (service `hero_image_url`, "
+        "`home.hero_image_url`, `site.hero_images.*`, `theme.logo`, `theme.favicon`) may be set to "
+        "`assets/media/<file>` (or just `<file>`, or `media:<id>`); the import points them at the imported image. "
+        "`photo_media_id` (the service thumbnail on the home page and Services list; also a team photo) and "
+        "`image_media_id` (article image) take a media ID, or the same file reference, e.g. `\"photo_media_id\": \"assets/media/elder-thumb.jpg\"`. "
+        "`hero_image_url` is the wide image at the top of the service page.\n"
+    )
 
 
 def _readme(sample: bool) -> str:
@@ -224,7 +403,7 @@ def _readme(sample: bool) -> str:
         if sample
         else ""
     )
-    return f"""# Bloomwell content archive\n\nFormat: `{FORMAT}`\nVersion: `{VERSION}`\n\nThis ZIP contains writable public-site content only.{suffix}\n\n## Layout\n\n- `manifest.json` describes the archive format and included collections.\n- `content/<collection>.json` contains complete admin records, including drafts.\n- `content/media.json` contains media metadata.\n- `assets/media/` contains the corresponding JPG, PNG or WebP files when available.\n- `settings/site.json` contains editable public site settings: business details, homepage copy, About mission/vision/values, text overrides, theme and hero image URLs.\n- `styles/theme.css` and `styles/TEXT_STYLES.md` describe site colours and the text styling that long text may use (reference only).\n- `FIELD_GUIDE.md` lists every field and setting.\n\nIDs are retained so service, team and article media references remain connected. Import adds or updates records by ID; it does not delete records missing from the archive. Review the import preview before applying it.\n"""
+    return f"""# Bloomwell content archive\n\nFormat: `{FORMAT}`\nVersion: `{VERSION}`\n\nThis ZIP contains writable public-site content only.{suffix}\n\n## Layout\n\n- `manifest.json` describes the archive format and included collections.\n- `content/<collection>.json` contains complete admin records, including drafts.\n- `content/media.json` contains media metadata.\n- `assets/media/` contains the corresponding JPG, PNG or WebP files when available.\n- `settings/site.json` contains editable public site settings: business details, homepage copy, About mission/vision/values, text overrides, theme and hero image URLs.\n- `styles/theme.css` and `styles/TEXT_STYLES.md` describe site colours and the text styling that long text may use (reference only).\n- `FIELD_GUIDE.md` lists every field and setting.\n\nImages: put any JPG, PNG or WebP in `assets/media/`; it is imported even without a record in `content/media.json` (a file named `<24-hex-id>.jpg` keeps that ID). Image URL fields (a service's `hero_image_url` is its page hero; `photo_media_id` is its thumbnail on the home page and Services list and may use the same reference; `home.hero_image_url`, `site.hero_images.*`, `theme.logo`, `theme.favicon`) may hold `assets/media/<file>` or `media:<id>` and are pointed at the imported image. Export writes them the same way.\n\nIDs are retained so service, team and article media references remain connected. Import adds or updates records by ID; it does not delete records missing from the archive. Review the import preview before applying it.\n"""
 
 
 def _load_json(archive: ZipFile, name: str, default: Any) -> Any:
@@ -326,6 +505,8 @@ def _record_payload(record: dict[str, Any]) -> dict[str, Any]:
 
 def _preflight_archive(archive: ZipFile) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]], dict[str, dict[str, Any]]]:
     collections: dict[str, list[dict[str, Any]]] = {}
+    early = _load_json(archive, "content/media.json", [])
+    early_refs = _media_refs(_complete_media(archive, early)) if isinstance(early, list) and all(isinstance(r, dict) for r in early) else {}
     for name, model in COLLECTIONS:
         records = _load_json(archive, f"content/{name}.json", [])
         if not isinstance(records, list) or len(records) > MAX_RECORDS_PER_COLLECTION:
@@ -333,6 +514,7 @@ def _preflight_archive(archive: ZipFile) -> tuple[dict[str, list[dict[str, Any]]
         for record in records:
             if not isinstance(record, dict):
                 raise ValidationFailed(f"content/{name}.json contains an invalid record.", {name: "invalid record"})
+            record.update(_map_ids(name, record, early_refs))
             try:
                 model.model_validate(_record_payload(record))
             except Exception as exc:
@@ -363,6 +545,7 @@ def _preflight_archive(archive: ZipFile) -> tuple[dict[str, list[dict[str, Any]]
         except Exception as exc:
             raise ValidationFailed("content/media.json contains an invalid record.", {"media": "schema validation failed"}) from exc
 
+    media_records = _complete_media(archive, media_records)
     settings = _load_json(archive, "settings/site.json", {})
     if not isinstance(settings, dict) or set(settings) - set(PUBLIC_SETTING_GROUPS):
         raise ValidationFailed("settings/site.json contains an invalid setting group.", {"settings": "unknown group"})
@@ -375,6 +558,10 @@ def _preflight_archive(archive: ZipFile) -> tuple[dict[str, list[dict[str, Any]]
             key = f"{group}.{suffix}"
             if key not in values or not settings_service._same_kind(values[key], value):
                 raise ValidationFailed("settings/site.json contains an invalid setting.", {key: "unknown setting or invalid type"})
+    # Image references (asset paths, bare file names, media:<id>) become the media's public URL.
+    refs = _media_refs(media_records)
+    collections = {n: [_map_record(n, r, lambda v: _from_ref(v, refs)) for r in rs] for n, rs in collections.items()}
+    settings = _map_settings(settings, lambda v: _from_ref(v, refs))
     return collections, media_records, settings
 
 
@@ -549,16 +736,9 @@ async def import_archive(principal: Principal, data: bytes, ip_hash: str | None)
     counts: dict[str, int] = {}
     created: dict[str, int] = {}
     written_keys: list[str] = []
+    replaced_keys: list[str] = []
     try:
-        service_map = await _service_id_map(collections["services"])
-        for name, model in COLLECTIONS:
-            records = collections[name]
-            made = 0
-            for record in records:
-                _, was_created = await _upsert_ex(model, _remap(record, service_map), NATURAL_KEYS.get(name))
-                made += was_created
-            counts[name] = len(records)
-            created[name] = made
+        # Images go first so every record that points at one finds it.
         media_count = 0
         missing_assets: list[str] = []
         for record in media_records:
@@ -570,14 +750,31 @@ async def import_archive(principal: Principal, data: bytes, ip_hash: str | None)
             mime = detect_image_type(raw_asset)[0]
             extension = mime.split("/")[-1]
             key = f"media/import-{uuid4().hex}.{extension}"
+            media_id = str(record["id"])
+            previous = await Media.get(PydanticObjectId(media_id)) if PydanticObjectId.is_valid(media_id) else None
             await get_storage().put(Bucket.PUBLIC, key, raw_asset, mime)
             written_keys.append(key)
+            if previous is not None and previous.storage_key != key:
+                replaced_keys.append(previous.storage_key)
             payload = _record_payload(record)
-            payload.update({"storage_key": key, "public_url": "", "mime": mime, "size_bytes": len(raw_asset), "uploaded_by": None})
+            payload.update({"storage_key": key, "public_url": MEDIA_URL.format(media_id), "mime": mime, "size_bytes": len(raw_asset), "uploaded_by": None})
+            size = _image_size(raw_asset, mime)
+            if size:
+                payload.update({"width": size[0], "height": size[1]})
+            payload["id"] = media_id
             _, media_created = await _upsert_ex(Media, payload)
             created["media"] = created.get("media", 0) + media_created
             media_count += 1
         counts["media"] = media_count
+        service_map = await _service_id_map(collections["services"])
+        for name, model in COLLECTIONS:
+            records = collections[name]
+            made = 0
+            for record in records:
+                _, was_created = await _upsert_ex(model, _remap(record, service_map), NATURAL_KEYS.get(name))
+                made += was_created
+            counts[name] = len(records)
+            created[name] = made
         if isinstance(settings, dict):
             for group in PUBLIC_SETTING_GROUPS:
                 changes = settings.get(group, {})
@@ -590,6 +787,11 @@ async def import_archive(principal: Principal, data: bytes, ip_hash: str | None)
             except Exception:
                 pass
         raise
+    for key in replaced_keys:  # the files these images replaced are no longer referenced
+        try:
+            await get_storage().delete(Bucket.PUBLIC, key)
+        except Exception:
+            pass
     await audit.record(principal, "content.import", "content_archive", FORMAT, "Content archive", after=counts, ip_hash=ip_hash)
     return {"counts": counts, "created": created, "missing_assets": missing_assets}
 
