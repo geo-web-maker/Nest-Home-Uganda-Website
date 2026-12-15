@@ -25,7 +25,7 @@ describe('ImportReview', () => {
     render(<ImportReview data={{ counts: {}, plan }} filename="export.zip" />);
     expect(screen.getByLabelText('Import summary')).toHaveTextContent('1 new');
     expect(screen.getByLabelText('Import summary')).toHaveTextContent('1 will be replaced');
-    expect(screen.getByText(/cannot be matched/)).toBeInTheDocument();
+    expect(screen.getByText(/no ID or natural key/)).toBeInTheDocument();
     expect(screen.getByText('Old text')).toBeInTheDocument();
     expect(screen.getByText('New text')).toBeInTheDocument();
   });

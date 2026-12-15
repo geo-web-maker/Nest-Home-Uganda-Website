@@ -248,7 +248,7 @@ export function ImportReview({ data, filename }: { data: Validated; filename: st
             {section.rows.map((row, index) => (
               <li key={`${row.id}-${index}`}>
                 <span className={styles[`badge_${row.action}`]}>{ACTION_LABEL[row.action]}</span> <strong>{row.label}</strong>
-                {row.no_id ? <small> (no ID: added as a new copy)</small> : null}
+                {row.no_id ? <small> (no ID: given a stable import ID)</small> : null}
                 {row.action === 'replace' ? <ChangeList changes={row.changes} /> : null}
               </li>
             ))}
