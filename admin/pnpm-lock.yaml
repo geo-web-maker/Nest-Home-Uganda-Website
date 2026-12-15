@@ -17,6 +17,9 @@ importers:
       '@capacitor/core':
         specifier: 7.6.11
         version: 7.6.11
+      '@capacitor/geolocation':
+        specifier: 7.1.5
+        version: 7.1.5(@capacitor/core@7.6.11)
       '@capacitor/push-notifications':
         specifier: 7.0.3
         version: 7.0.3(@capacitor/core@7.6.11)
@@ -767,10 +770,18 @@ packages:
   '@capacitor/core@7.6.11':
     resolution: {integrity: sha512-A5nsGGrbne4G067p67H+wT0Nu46kIuWC8vMm0fButl8R7ia7x+j+pwAjEVfkz7ilPu6C0Ab3gwNhLIWp0kLXfQ==}
 
+  '@capacitor/geolocation@7.1.5':
+    resolution: {integrity: sha512-ndfFI4Hd1JF3aYcehtM+PHlP+PqTQZOVzxKupbMqzocDEwF1SCkr2gcO8yZ0NeFvyVdw1jRjOpHXZZUNQRV2sA==}
+    peerDependencies:
+      '@capacitor/core': '>=7.0.0'
+
   '@capacitor/push-notifications@7.0.3':
     resolution: {integrity: sha512-4qt5dRVBkHzq202NEoj3JC+S+zQCrZ1FJh7sjkICy/i1iEos+VaoB3bie8eWDQ2LTARktB4+k2xkdpu8pcVo/g==}
     peerDependencies:
       '@capacitor/core': '>=7.0.0'
+
+  '@capacitor/synapse@1.0.4':
+    resolution: {integrity: sha512-/C1FUo8/OkKuAT4nCIu/34ny9siNHr9qtFezu4kxm6GY1wNFxrCFWjfYx5C1tUhVGz3fxBABegupkpjXvjCHrw==}
 
   '@csstools/color-helpers@6.1.3':
     resolution: {integrity: sha512-c6CpX5G1pvuOKTXiRFJ54Lzc8zQrZ3qUjp44QC5DJNt1OmA1vmfUxOMCcKdDqsvffVDG0/MHnY63J+Mn0nmdUg==}
@@ -4426,9 +4437,16 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
+  '@capacitor/geolocation@7.1.5(@capacitor/core@7.6.11)':
+    dependencies:
+      '@capacitor/core': 7.6.11
+      '@capacitor/synapse': 1.0.4
+
   '@capacitor/push-notifications@7.0.3(@capacitor/core@7.6.11)':
     dependencies:
       '@capacitor/core': 7.6.11
+
+  '@capacitor/synapse@1.0.4': {}
 
   '@csstools/color-helpers@6.1.3': {}
 
