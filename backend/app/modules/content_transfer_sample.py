@@ -11,7 +11,9 @@ from typing import Any
 
 SVC_ID = "64b000000000000000000001"
 SVC_REL_ID = "64b000000000000000000002"
+SVC_3_ID = "64b000000000000000000003"
 MEDIA_ID = "64b0000000000000000000a1"
+MEDIA_ID_2 = "64b0000000000000000000a2"
 
 # 1x1 transparent PNG: a valid, tiny placeholder image for assets/media/.
 SAMPLE_PNG = base64.b64decode(
@@ -23,113 +25,117 @@ def _en(text: str) -> dict[str, str]:
     return {"en": text}
 
 
+def _svc(id_, slug, number, name, label, headline, lead, fact, who, inc, often, related, media=None):
+    return {
+        "id": id_,
+        "slug": slug,
+        "name": _en(name),
+        "summary": _en(f"{name}: one or two sentences shown on the services list."),
+        "number": number,
+        "hero_label": _en(label),
+        "hero_headline": _en(headline),
+        "hero_lead": _en(lead),
+        "facts": [{"label": "Visits", "value": fact}, {"label": "Where", "value": "At home"}],
+        "who_for": [{"title": who[0], "text": who[1]}, {"title": "Families", "text": "Who else this service supports."}],
+        "includes": [{"title": inc[0], "text": inc[1]}, {"title": "Reporting", "text": "A short note after each visit."}],
+        "how_often": _en(often),
+        "photo_media_id": media,
+        "hero_image_url": "",
+        "icon_key": None,
+        "related": related,
+        "seo_title": _en(f"{name} at home | Sample"),
+        "seo_description": _en("Search-result description, about 150 characters. Say what the service is and where."),
+        "sort_order": number,
+        "published": False,
+    }
+
+
 def sample_collections() -> dict[str, list[dict[str, Any]]]:
     return {
         "services": [
-            {
-                "id": SVC_ID,
-                "slug": "sample-elder-care",
-                "name": _en("Sample: Elder care"),
-                "summary": _en("One or two sentences shown on the services list."),
-                "number": 1,
-                "hero_label": _en("Elder care"),
-                "hero_headline": _en("Care with dignity at home."),
-                "hero_lead": _en("A short paragraph under the page headline."),
-                "facts": [{"label": "Visits", "value": "Daily or weekly"}],
-                "who_for": [{"title": "Older adults", "text": "Who this service suits."}],
-                "includes": [{"title": "Personal care", "text": "What a visit covers."}],
-                "how_often": _en("Daily, weekly or as needed."),
-                "photo_media_id": MEDIA_ID,
-                "hero_image_url": "",
-                "icon_key": None,
-                "related": [SVC_REL_ID],
-                "seo_title": _en("Elder care at home | Sample"),
-                "seo_description": _en("Search-result description, about 150 characters."),
-                "sort_order": 1,
-                "published": False,
-            },
-            {
-                "id": SVC_REL_ID,
-                "slug": "sample-newborn-care",
-                "name": _en("Sample: Newborn care"),
-                "summary": _en("A second service, linked from the first through `related`."),
-                "number": 2,
-                "sort_order": 2,
-                "published": False,
-            },
+            _svc(SVC_ID, "sample-elder-care", 1, "Sample: Elder care", "Elder care", "Care with dignity at home.",
+                 "A short paragraph under the page headline.", "Daily or weekly", ("Older adults", "Who this service suits."),
+                 ("Personal care", "What a visit covers."), "Daily, weekly or as needed.", [SVC_REL_ID, SVC_3_ID], MEDIA_ID),
+            _svc(SVC_REL_ID, "sample-newborn-care", 2, "Sample: Newborn care", "Newborn care", "Gentle support for new families.",
+                 "Linked from the first service through `related`.", "Weekly", ("New mothers", "Support after birth."),
+                 ("Feeding help", "Latching, positioning and routines."), "Weekly for the first month.", [SVC_ID], MEDIA_ID_2),
+            _svc(SVC_3_ID, "sample-post-surgery-care", 3, "Sample: Post-surgery care", "Recovery", "Recover safely at home.",
+                 "Wound care and rehabilitation after a hospital stay.", "As prescribed", ("Surgical patients", "Anyone discharged."),
+                 ("Wound care", "Dressings and monitoring."), "As the surgeon advises.", [SVC_ID]),
         ],
         "team": [
-            {
-                "name": "Sample Nurse",
-                "role": _en("Registered nurse"),
-                "qualification": _en("BSc Nursing"),
-                "registration_number": "UNMC-0000",
-                "bio": _en("Two or three sentences about this person."),
-                "photo_media_id": MEDIA_ID,
-                "sort_order": 1,
-                "published": False,
-            }
+            {"name": "Sample Nurse", "role": _en("Registered nurse"), "qualification": _en("BSc Nursing"),
+             "registration_number": "UNMC-0000", "bio": _en("Two or three sentences about this person."),
+             "photo_media_id": MEDIA_ID, "sort_order": 1, "published": False},
+            {"name": "Sample Midwife", "role": _en("Midwife"), "qualification": _en("Diploma in Midwifery"),
+             "registration_number": "UNMC-0001", "bio": _en("Newborn and postnatal specialist."),
+             "photo_media_id": MEDIA_ID_2, "sort_order": 2, "published": False},
+            {"name": "Sample Coordinator", "role": _en("Care coordinator"), "qualification": _en("BA Social Work"),
+             "registration_number": None, "bio": _en("Plans visits. No registration number is needed."),
+             "photo_media_id": None, "sort_order": 3, "published": False},
         ],
         "faqs": [
-            {
-                "question": _en("Sample: How quickly can a nurse visit?"),
-                "answer": _en("Answer text. Linked to a service through service_id."),
-                "service_id": SVC_ID,
-                "sort_order": 1,
-                "published": False,
-            }
+            {"question": _en("Sample: How quickly can a nurse visit?"), "answer": _en("Answer text. Linked to a service through service_id."),
+             "service_id": SVC_ID, "sort_order": 1, "published": False},
+            {"question": _en("Sample: Can I book for a parent abroad?"), "answer": _en("Yes. Family can book and receive updates."),
+             "service_id": SVC_ID, "sort_order": 2, "published": False},
+            {"question": _en("Sample: Do you help with breastfeeding?"), "answer": _en("Yes, as part of newborn care."),
+             "service_id": SVC_REL_ID, "sort_order": 3, "published": False},
+            {"question": _en("Sample: How do I pay?"), "answer": _en("A general FAQ: service_id is null so it shows everywhere."),
+             "service_id": None, "sort_order": 4, "published": False},
         ],
         "testimonials": [
-            {
-                "first_name": "Sample",
-                "area": "Kampala",
-                "quote": _en("Replace with a real quote. Only publish with permission."),
-                "permission_received": False,
-                "approved": False,
-            }
+            {"first_name": "Sample", "area": "Kampala", "quote": _en("Replace with a real quote. Only publish with permission."),
+             "permission_received": False, "approved": False},
+            {"first_name": "Example", "area": "Entebbe", "quote": _en("A second quote. Permission is on file; approve it in the admin."),
+             "permission_received": True, "approved": False},
+            {"first_name": "Demo", "area": "Mukono", "quote": _en("A third quote. Approve it in the admin once permission is on file."),
+             "permission_received": True, "approved": False},
         ],
-        "areas": [{"name": "Sample Area", "sort_order": 1, "aliases": ["Sample Alias"]}],
+        "areas": [
+            {"name": "Sample Area", "sort_order": 1, "aliases": ["Sample Alias", "Sample Alias Two"]},
+            {"name": "Sample Town", "sort_order": 2, "aliases": ["Sample Town Centre"]},
+            {"name": "Sample Suburb", "sort_order": 3, "aliases": []},
+            {"name": "Sample District", "sort_order": 4, "aliases": ["Sample Old Name"]},
+        ],
         "pricing": [
-            {
-                "key": "sample-visit",
-                "tag": _en("From"),
-                "title": _en("Sample visit"),
-                "text": _en("What the price covers."),
-                "price_text": _en("UGX 0"),
-                "show": False,
-                "sort_order": 1,
-            }
+            {"key": "sample-visit", "tag": _en("From"), "title": _en("Sample visit"), "text": _en("What the price covers."),
+             "price_text": _en("UGX 0"), "show": False, "sort_order": 1},
+            {"key": "sample-daily", "tag": _en("Daily"), "title": _en("Sample daily care"), "text": _en("Several hours of care each day."),
+             "price_text": _en("UGX 0 / day"), "show": False, "sort_order": 2},
+            {"key": "sample-monthly", "tag": _en("Monthly"), "title": _en("Sample monthly plan"), "text": _en("A package for ongoing care."),
+             "price_text": _en("Ask for a quote"), "show": False, "sort_order": 3},
         ],
         "articles": [
-            {
-                "slug": "sample-article",
-                "title": _en("Sample article"),
-                "body": _en("Article body.\n\nSeparate paragraphs with a blank line."),
-                "image_media_id": MEDIA_ID,
-                "published_at": None,
-            }
+            {"slug": "sample-article", "title": _en("Sample article"),
+             "body": _en("Article body.\n\nSeparate paragraphs with a blank line."),
+             "image_media_id": MEDIA_ID, "published_at": None},
+            {"slug": "sample-rich-article", "title": _en("Sample article with formatting"),
+             "body": _en('<h2>A heading</h2><p>Text with <strong>bold</strong>, <em>italic</em> and a <a href="https://example.com">link</a>.</p>'
+                         '<ul><li>First point</li><li>Second point</li></ul><blockquote>A short quote.</blockquote>'),
+             "image_media_id": MEDIA_ID_2, "published_at": None},
         ],
         "pages": [
-            {
-                "key": "about_story",
-                "title": _en("Our story"),
-                "body": _en('<h2>Our story</h2><p>First paragraph with <strong>bold</strong> and <span style="color: #08675F">colour</span>.</p><p style="text-align: center">Centred second paragraph.</p>'),
-                "published": False,
-            }
+            {"key": "about_story", "title": _en("Our story"),
+             "body": _en('<h2>Our story</h2><p>First paragraph with <strong>bold</strong> and <span style="color: #08675F">colour</span>.</p>'
+                         '<p style="text-align: center">Centred second paragraph.</p>'), "published": False},
+            {"key": "about_credentials", "title": _en("Credentials"),
+             "body": _en("<h2>Credentials</h2><p>Registrations, licences and memberships.</p><ul><li>Licence number</li><li>Nursing council registration</li></ul>"),
+             "published": False},
+            {"key": "privacy", "title": _en("Privacy notice"),
+             "body": _en("<h2>Privacy</h2><p>How personal information is collected and used.</p><h3>Your rights</h3><p>Ask us to correct or delete your data.</p>"),
+             "published": False},
         ],
         "careers": [
-            {
-                "title": _en("Sample: Home care nurse"),
-                "department": "clinical",
-                "location": "Kampala",
-                "type": "full_time",
-                "description": _en("Role description."),
-                "requirements": _en("Requirements."),
-                "closes_on": "2030-12-31",
-                "registration_required": True,
-                "published": False,
-                "show_closing": True,
-            }
+            {"title": _en("Sample: Home care nurse"), "department": "clinical", "location": "Kampala", "type": "full_time",
+             "description": _en("Role description."), "requirements": _en("Requirements."), "closes_on": "2030-12-31",
+             "registration_required": True, "published": False, "show_closing": True},
+            {"title": _en("Sample: Care assistant"), "department": "care", "location": "Entebbe", "type": "part_time",
+             "description": _en("Helps with daily living."), "requirements": _en("Experience in care."), "closes_on": None,
+             "registration_required": False, "published": False, "show_closing": False},
+            {"title": _en("Sample: Office administrator"), "department": "admin", "location": "Kampala", "type": "contract",
+             "description": _en("Scheduling and records."), "requirements": _en("Organised and friendly."), "closes_on": "2030-06-30",
+             "registration_required": False, "published": False, "show_closing": True},
         ],
     }
 
@@ -137,18 +143,21 @@ def sample_collections() -> dict[str, list[dict[str, Any]]]:
 def sample_media() -> list[dict[str, Any]]:
     return [
         {
-            "id": MEDIA_ID,
-            "storage_key": "media/sample.png",
+            "id": media_id,
+            "storage_key": f"media/sample-{index}.png",
             "public_url": "",
             "variants": {},
-            "alt_text": _en("Describe the image for screen readers."),
+            "alt_text": _en(alt),
             "mime": "image/png",
             "size_bytes": len(SAMPLE_PNG),
             "width": 1,
             "height": 1,
             "uploaded_by": None,
-            "asset": f"assets/media/{MEDIA_ID}.png",
+            "asset": f"assets/media/{media_id}.png",
         }
+        for index, (media_id, alt) in enumerate(
+            ((MEDIA_ID, "Describe the image for screen readers."), (MEDIA_ID_2, "A second image, used by a service and an article.")), start=1
+        )
     ]
 
 

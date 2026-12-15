@@ -56,7 +56,7 @@ async def test_sample_zip_opens_and_is_populated(beanie_db):
 async def test_sample_passes_its_own_preflight(beanie_db):
     archive = ct._validate_archive(await ct.build_archive(sample=True))
     collections, media, settings = ct._preflight_archive(archive)
-    assert len(collections["services"]) == 2 and len(media) == 1
+    assert len(collections["services"]) == 3 and len(media) == 2
     assert settings["about"]["mission"].startswith("SAMPLE")
     assert set(settings) == set(ct.PUBLIC_SETTING_GROUPS)
 
@@ -93,7 +93,7 @@ async def test_restore_into_empty_db_keeps_ids_and_links(beanie_db):
         await ct._upsert(Service, record)
     await ct._upsert(Faq, {**records["faqs"][0], "id": "64b0000000000000000000f1"})
     svc = await Service.get(sample.SVC_ID)
-    assert svc is not None and [str(i) for i in svc.related] == [sample.SVC_REL_ID]
+    assert svc is not None and [str(i) for i in svc.related] == [sample.SVC_REL_ID, sample.SVC_3_ID]
     faq = await Faq.get("64b0000000000000000000f1")
     assert str(faq.service_id) == sample.SVC_ID
 
@@ -171,3 +171,25 @@ def test_rich_text_keeps_plain_text_and_allowed_styles():
     assert sanitize_rich_text("Plain & simple\n\nTwo") == "Plain & simple\n\nTwo"
     out = sanitize_rich_text('<p style="color:#0B2E2A;text-align:center;position:fixed">x</p><img src=x onerror=y>')
     assert out == '<p style="color: #0B2E2A; text-align: center">x</p>'
+
+
+async def test_archive_with_folder_entries_is_accepted(beanie_db):
+    """Archives re-zipped by hand include folder entries such as ``content/``; they must import."""
+    source = _zip(await ct.build_archive(sample=True))
+    output = io.BytesIO()
+    with ZipFile(output, "w") as rebuilt:
+        for folder in ("assets/", "assets/media/", "content/", "settings/", "styles/"):
+            rebuilt.writestr(folder, b"")
+        for name in source.namelist():
+            rebuilt.writestr(name, source.read(name))
+    archive = ct._validate_archive(output.getvalue())
+    collections, media, _ = ct._preflight_archive(archive)
+    assert len(collections["services"]) == 3 and len(media) == 2
+
+
+def test_unsafe_folder_entry_is_still_refused():
+    output = io.BytesIO()
+    with ZipFile(output, "w") as rebuilt:
+        rebuilt.writestr("../evil/", b"")
+    with pytest.raises(ct.ValidationFailed):
+        ct._validate_archive(output.getvalue())

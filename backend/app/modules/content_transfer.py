@@ -171,7 +171,8 @@ async def build_archive(*, sample: bool = False, sections: set[str] | None = Non
                     archive.writestr(f"content/{name}.json", _json(records))
             if "media" in chosen:
                 archive.writestr("content/media.json", _json(sample_data.sample_media()))
-                archive.writestr(f"assets/media/{sample_data.MEDIA_ID}.png", sample_data.SAMPLE_PNG)
+                for media_id in (sample_data.MEDIA_ID, sample_data.MEDIA_ID_2):
+                    archive.writestr(f"assets/media/{media_id}.png", sample_data.SAMPLE_PNG)
         else:
             for name, model in COLLECTIONS:
                 if name in chosen:
@@ -250,10 +251,18 @@ def _validate_archive(data: bytes) -> ZipFile:
         total_uncompressed = 0
         for info in infos:
             name = info.filename
+            if info.is_dir():
+                # Folder entries (added by most zip tools) carry no data: check the path, then skip.
+                folder = name.rstrip("/")
+                if not folder or "\x00" in folder or "\\" in folder or folder.startswith("/") or _safe_name(folder) != folder or any(part in {"", ".", ".."} for part in folder.split("/")):
+                    raise ValidationFailed("The archive contains an unsafe path.", {"file": "unsafe path"})
+                if info.file_size or info.flag_bits & 0x1:
+                    raise ValidationFailed("The archive contains an unsupported entry.", {"file": "directory or encrypted entry"})
+                continue
             parts = name.split("/")
             if not name or any(part in {"", ".", ".."} for part in parts) or "\x00" in name or "\\" in name or _safe_name(name) != name or name.startswith("/"):
                 raise ValidationFailed("The archive contains an unsafe path.", {"file": "unsafe path"})
-            if info.is_dir() or info.flag_bits & 0x1:
+            if info.flag_bits & 0x1:
                 raise ValidationFailed("The archive contains an unsupported entry.", {"file": "directory or encrypted entry"})
             mode = (info.external_attr >> 16) & 0xFFFF
             if stat.S_ISLNK(mode) or stat.S_ISDIR(mode):
