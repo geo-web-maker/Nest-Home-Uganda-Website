@@ -67,6 +67,41 @@ class StorageService(Protocol):
     ) -> str: ...
 
 
+def _client_config() -> Config:
+    # boto3 1.36+ adds CRC32 checksum headers to every upload by default. Several S3-compatible
+    # providers reject them, so only send checksums when the operation requires one.
+    return Config(
+        signature_version="s3v4",
+        retries={"max_attempts": 2},
+        request_checksum_calculation="when_required",
+        response_checksum_validation="when_required",
+    )
+
+
+def storage_problem(exc: Exception) -> str | None:
+    """A safe, actionable description of a storage error, or None if it is not one."""
+    if isinstance(exc, ClientError):
+        code = str(exc.response.get("Error", {}).get("Code") or "ClientError")
+        hint = {
+            "AccessDenied": "The key may not write to this bucket. Give it Object Read and Write.",
+            "403": "The key may not write to this bucket. Give it Object Read and Write.",
+            "NoSuchBucket": "The bucket does not exist. Check NEST_S3_BUCKET_PUBLIC.",
+            "InvalidAccessKeyId": "The key ID is not recognised. Check NEST_S3_KEY.",
+            "SignatureDoesNotMatch": "The secret is wrong. Check NEST_S3_SECRET and NEST_S3_REGION.",
+        }.get(code, "Check the NEST_S3_* settings on the API server.")
+        return f"Storage refused the file ({code}). {hint}"
+    kind = type(exc).__name__
+    if kind == "ParamValidationError":
+        return "Storage is not set up correctly. Check NEST_S3_BUCKET_PUBLIC on the API server."
+    if kind == "NoCredentialsError":
+        return "Storage has no credentials. Set NEST_S3_KEY and NEST_S3_SECRET on the API server."
+    if kind in {"EndpointConnectionError", "ConnectTimeoutError", "ReadTimeoutError", "SSLError"}:
+        return f"Storage could not be reached ({kind}). Check NEST_S3_ENDPOINT."
+    if isinstance(exc, ValueError) and "endpoint" in str(exc).lower():
+        return "NEST_S3_ENDPOINT is not a valid URL. It must start with https://."
+    return None
+
+
 class S3Storage:
     def __init__(self) -> None:
         s = get_settings()
@@ -83,7 +118,7 @@ class S3Storage:
             region_name=s.s3_region or None,
             aws_access_key_id=s.s3_key or None,
             aws_secret_access_key=s.s3_secret or None,
-            config=Config(signature_version="s3v4", retries={"max_attempts": 2}),
+            config=_client_config(),
         )
         # Sealed agreements may live on a different provider/account (e.g. a dedicated Backblaze B2 bucket).
         self._signed_client = None
@@ -94,7 +129,7 @@ class S3Storage:
                 region_name=s.s3_signed_region or s.s3_region or None,
                 aws_access_key_id=s.s3_signed_key or s.s3_key or None,
                 aws_secret_access_key=s.s3_signed_secret or s.s3_secret or None,
-                config=Config(signature_version="s3v4", retries={"max_attempts": 2}),
+                config=_client_config(),
             )
 
     def _c(self, bucket: Bucket):

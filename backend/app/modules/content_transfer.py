@@ -18,6 +18,7 @@ import struct
 import zlib
 from datetime import UTC, datetime
 from typing import Any, Awaitable, Callable
+from uuid import uuid4
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
 from beanie import PydanticObjectId
@@ -29,7 +30,7 @@ from app.core.deps import Principal, require_scopes
 from app.core.errors import AppError, ValidationFailed
 from app.core.rate_limit import client_ip
 from app.core.security import hash_ip
-from app.core.storage import Bucket, content_disposition, get_storage
+from app.core.storage import Bucket, content_disposition, get_storage, storage_problem
 from app.modules.areas.models import Area
 from app.modules.articles.models import Article
 from app.modules.audit import service as audit
@@ -299,6 +300,22 @@ async def _retry_transient(
             )
             await asyncio.sleep(delay)
     raise RuntimeError(f"{context} failed after retries")
+
+
+async def _probe_media_storage() -> str | None:
+    """Write and remove a tiny file, so broken storage is reported before an import starts."""
+    key = f"media/.probe-{uuid4().hex}"
+    try:
+        store = get_storage()
+        await store.put(Bucket.PUBLIC, key, b"probe", "text/plain")
+    except Exception as exc:
+        log.warning("Media storage probe failed", exc_info=True)
+        return storage_problem(exc) or "Storage could not save a test file. Check the API server logs."
+    try:
+        await store.delete(Bucket.PUBLIC, key)
+    except Exception:
+        log.warning("Could not remove storage probe %s", key, exc_info=True)
+    return None
 
 
 def _safe_name(name: str) -> str:
@@ -976,8 +993,8 @@ def _import_failure_event(failure: ImportStepFailure, request_id: str | None) ->
                     fields[name] = str(item.get("msg") or "Invalid value")
             except Exception:
                 pass
-    elif failure.section == "media":
-        reason = "The media file could not be written or linked in storage. Check object-storage connectivity and permissions, then retry."
+    elif problem := storage_problem(cause):
+        reason = problem
     elif _is_transient_error(cause):
         reason = "A temporary database or storage connection failed after automatic retries. Check service connectivity, then retry."
     else:
@@ -1346,6 +1363,6 @@ async def validate_content(file: UploadFile = File(...), _: Principal = CanRead)
         counts["media"] = len(media)
         missing_assets = [str(record.get("id", "unknown")) for record in media if not record.get("asset")]
         plan = await _build_plan(collections, media, _settings)
-        return {"manifest": manifest, "counts": counts, "plan": plan, "settings_groups": sorted(_settings_in(archive)), "styles_included": "styles/theme.css" in archive.namelist(), "missing_assets": missing_assets, "archive_bytes": sum(i.file_size for i in archive.infolist())}
+        return {"manifest": manifest, "counts": counts, "plan": plan, "settings_groups": sorted(_settings_in(archive)), "styles_included": "styles/theme.css" in archive.namelist(), "missing_assets": missing_assets, "storage_error": await _probe_media_storage() if any(record.get("asset") for record in media) else None, "archive_bytes": sum(i.file_size for i in archive.infolist())}
     finally:
         archive.close()

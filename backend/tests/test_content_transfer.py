@@ -359,3 +359,19 @@ async def test_thumbnail_and_team_photo_accept_file_references(beanie_db, storag
     assert await Media.get(svc.photo_media_id) is not None
     assert svc.hero_image_url.startswith("/api/v1/public/media/")
     assert svc.hero_image_url != f"/api/v1/public/media/{svc.photo_media_id}"
+
+
+async def test_storage_probe_leaves_nothing_behind(storage):
+    assert await ct._probe_media_storage() is None
+    assert storage.objects == {}
+
+
+async def test_storage_probe_names_the_problem(monkeypatch):
+    from botocore.exceptions import ClientError
+
+    class Denied(MemoryStorage):
+        async def put(self, *args):
+            raise ClientError({"Error": {"Code": "AccessDenied"}}, "PutObject")
+
+    monkeypatch.setattr(ct, "get_storage", lambda: Denied())
+    assert "AccessDenied" in await ct._probe_media_storage()

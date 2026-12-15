@@ -17,7 +17,7 @@ export type TransferPlan = {
   totals: { new: number; replace: number; unchanged: number; no_id: number };
   deletes: number;
 };
-type Validated = ArchivePreviewData & { plan?: TransferPlan; missing_assets?: string[]; archive_bytes?: number };
+type Validated = ArchivePreviewData & { plan?: TransferPlan; missing_assets?: string[]; archive_bytes?: number; storage_error?: string | null };
 type ImportResult = { counts: Record<string, number>; created?: Record<string, number>; missing_assets: string[] };
 type ImportStep = { id: string; label: string; total: number; completed: number; status: 'pending' | 'running' | 'complete'; detail?: string };
 type ImportProgressState = { filename: string; phase: 'uploading' | 'validating' | 'processing'; sections: ImportStep[] };
@@ -106,8 +106,8 @@ export function TransferProgress({ label, detail }: { label: string; detail?: st
   const seconds = useElapsed(true);
   return (
     <div className={styles.progress} role="status" aria-live="polite">
-      <progress aria-label={label} />
-      <p><strong>{label}</strong> <span>{seconds}s</span></p>
+      <p className={styles.progressHead}><strong>{label}</strong> <span>{seconds}s</span></p>
+      <progress className={styles.bar} aria-label={label} />
       {detail ? <p className={styles.help}>{detail}</p> : null}
     </div>
   );
@@ -145,24 +145,24 @@ function ImportLoadingScreen({ progress }: { progress: ImportProgressState }) {
         <p>{progress.filename}</p>
         {progress.phase === 'uploading' ? (
           <>
-            <progress aria-label="Uploading archive" />
+            <progress className={styles.bar} aria-label="Uploading archive" />
             <p className={styles.help}>Uploading the ZIP. Nothing is written while the file is being sent.</p>
           </>
         ) : progress.phase === 'validating' || !progress.sections.length ? (
           <>
-            <progress aria-label="Validating archive" />
+            <progress className={styles.bar} aria-label="Validating archive" />
             <p className={styles.help}>Upload complete. Checking the ZIP, images, record fields and settings. No content is changed during this step.</p>
           </>
         ) : (
           <>
-            <progress aria-label="Import progress" value={completed} max={Math.max(total, 1)} />
+            <progress className={styles.bar} aria-label="Import progress" value={completed} max={Math.max(total, 1)} />
             <p className={styles.help}>{completed} of {total} items processed · {completeSections} of {progress.sections.length} sections complete</p>
             <ul className={styles.loadingSteps} aria-label="Import section progress">
               {progress.sections.map((section) => (
                 <li key={section.id} className={styles[`step_${section.status}`]}>
                   <span><strong>{section.label}</strong>{section.detail ? <small> · {section.detail}</small> : null}</span>
                   <span>{section.status === 'complete' ? 'Complete' : section.status === 'running' ? `${section.completed}/${section.total}` : 'Waiting'}</span>
-                  {section.status !== 'complete' ? <progress aria-label={`${section.label} progress`} value={section.status === 'running' ? section.completed : 0} max={Math.max(section.total, 1)} /> : null}
+                  {section.status !== 'complete' ? <progress className={styles.bar} aria-label={`${section.label} progress`} value={section.status === 'running' ? section.completed : 0} max={Math.max(section.total, 1)} /> : null}
                 </li>
               ))}
             </ul>
@@ -223,6 +223,9 @@ export function ImportReview({ data, filename }: { data: Validated; filename: st
         </p>
       ) : null}
       {data.missing_assets?.length ? <p className={styles.warn} role="note">{data.missing_assets.length} media record(s) have no image file in the archive and will be skipped.</p> : null}
+      {data.storage_error ? (
+        <p className={styles.blocker} role="alert"><strong>Images cannot be saved, so this import is blocked.</strong> {data.storage_error} Then choose the ZIP again.</p>
+      ) : null}
       <div className={styles.reviewTools}>
         <label>
           Show
@@ -447,10 +450,10 @@ export function ContentTransferPanel({ canRead, canWrite }: { canRead: boolean; 
   return (
     <section className={styles.transfer} aria-labelledby="content-transfer-heading" aria-busy={busy}>
       <div>
-        <h2 id="content-transfer-heading">Export / import all content</h2>
-        <p className={styles.help}>Export services, hero media, pages including privacy content, careers, articles, settings and every other writable public-site record in one structured ZIP. Imports add or update records and never delete records missing from the archive. You review exactly what will change before anything is written.</p>
+        <h2 id="content-transfer-heading">Export / import content</h2>
+        <p className={styles.help}>Back up or move your website content as one ZIP. Importing only adds or updates, and you review every change first.</p>
       </div>
-      <div className={styles.rowActions}>
+      <div className={styles.actions}>
         <Button variant="outline" disabled={!canRead || busy} onClick={() => void download('/admin/content-transfer/export', 'bloomwell-content-export.zip', 'Preparing the full export')}>Export all content</Button>
         <Button variant="outline" disabled={!canRead || busy} onClick={() => void download('/admin/content-transfer/sample', 'bloomwell-content-sample.zip', 'Preparing the sample ZIP')}>Download sample ZIP</Button>
         {canWrite && (
@@ -485,7 +488,7 @@ export function ContentTransferPanel({ canRead, canWrite }: { canRead: boolean; 
         <div className={styles.preview}>
           <ImportReview data={review} filename={file.name} />
           <div className={styles.rowActions}>
-            <Button onClick={() => void confirmImport()}>Apply import</Button>
+            <Button disabled={Boolean(review.storage_error)} onClick={() => void confirmImport()}>Apply import</Button>
             <Button variant="outline" onClick={reset}>Cancel</Button>
           </div>
         </div>

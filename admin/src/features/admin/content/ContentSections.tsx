@@ -47,36 +47,50 @@ export function ExportSectionPicker({ disabled, onExport }: { disabled: boolean;
     });
   if (disabled) return null;
   return (
-    <details className={styles.preview} onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details className={styles.picker} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>Export only some sections</summary>
-      <label className={styles.help}>
-        Search sections
-        <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
-      </label>
-      {sections.isError ? <p role="alert">The section list could not be loaded.</p> : null}
-      {sections.data && groups.length === 0 ? <p>No sections match your search.</p> : null}
-      {groups.map(([group, items]) => (
-        <fieldset key={group}>
-          <legend>{group}</legend>
-          <Button variant="outline" onClick={() => toggle(items.map((i) => i.id), true)}>
-            Select all in {group}
-          </Button>{' '}
-          <Button variant="outline" onClick={() => toggle(items.map((i) => i.id), false)}>
-            Clear {group}
+      <div className={styles.pickerBody}>
+        <input
+          className={styles.control}
+          type="search"
+          aria-label="Search sections"
+          placeholder="Search sections"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        {sections.isLoading ? <p className={styles.help} role="status">Loading sections…</p> : null}
+        {sections.isError ? <p role="alert">The section list could not be loaded. Close this panel and open it again.</p> : null}
+        {sections.data && groups.length === 0 ? <p>No sections match your search.</p> : null}
+        {groups.map(([group, items]) => (
+          <fieldset key={group} className={styles.group}>
+            <legend>{group}</legend>
+            <div className={styles.groupActions}>
+              <button type="button" className={styles.textButton} aria-label={`Select all in ${group}`} onClick={() => toggle(items.map((i) => i.id), true)}>
+                Select all
+              </button>
+              <button type="button" className={styles.textButton} aria-label={`Clear ${group}`} onClick={() => toggle(items.map((i) => i.id), false)}>
+                Clear
+              </button>
+            </div>
+            <div className={styles.options}>
+              {items.map((item) => (
+                <Checkbox
+                  key={item.id}
+                  className={styles.option}
+                  checked={chosen.has(item.id)}
+                  onChange={(event) => toggle([item.id], event.target.checked)}
+                  label={<><strong>{item.label}</strong> ({item.count})<small>{item.description}</small></>}
+                />
+              ))}
+            </div>
+          </fieldset>
+        ))}
+        <div className={styles.pickerFooter}>
+          <Button disabled={chosen.size === 0} onClick={() => onExport([...chosen])}>
+            Export selected ({chosen.size})
           </Button>
-          {items.map((item) => (
-            <Checkbox
-              key={item.id}
-              checked={chosen.has(item.id)}
-              onChange={(event) => toggle([item.id], event.target.checked)}
-              label={<><strong>{item.label}</strong> ({item.count}) <small>{item.description}</small></>}
-            />
-          ))}
-        </fieldset>
-      ))}
-      <Button disabled={chosen.size === 0} onClick={() => onExport([...chosen])}>
-        Export selected ({chosen.size})
-      </Button>
+        </div>
+      </div>
     </details>
   );
 }
