@@ -383,7 +383,12 @@ NATURAL_KEYS = {"services": "slug", "pricing": "key", "articles": "slug", "pages
 
 
 async def _upsert(model: type[Any], record: dict[str, Any], natural_key: str | None = None) -> str:
-    """Create or update one record.
+    """Create or update one record and return its ID (see `_upsert_ex`)."""
+    return (await _upsert_ex(model, record, natural_key))[0]
+
+
+async def _upsert_ex(model: type[Any], record: dict[str, Any], natural_key: str | None = None) -> tuple[str, bool]:
+    """Create or update one record. Returns (ID, created).
 
     The payload is validated into the model first, so dates, object IDs and nested types are
     stored as real values, never as raw JSON strings. A valid ID that does not exist yet is
@@ -404,9 +409,9 @@ async def _upsert(model: type[Any], record: dict[str, Any], natural_key: str | N
         if "deleted_at" in model.model_fields:
             changes["deleted_at"] = None  # an imported record is live again, never left deleted
         await existing.set(changes)
-        return str(existing.id)
+        return str(existing.id), False
     await validated.insert()
-    return str(validated.id)
+    return str(validated.id), True
 
 
 async def _service_id_map(services: list[dict[str, Any]]) -> dict[str, str]:
@@ -438,18 +443,122 @@ def _remap(record: dict[str, Any], mapping: dict[str, str]) -> dict[str, Any]:
     return fixed
 
 
+_SKIP_COMPARE = {"id", "revision_id", "created_at", "updated_at", "deleted_at"}
+_LABEL_FIELDS = ("name", "title", "question", "quote", "slug", "key", "first_name", "alt_text")
+MAX_PLAN_ROWS = 300
+
+
+def _label(record: dict[str, Any]) -> str:
+    for field in _LABEL_FIELDS:
+        value = record.get(field)
+        if isinstance(value, dict):
+            value = value.get("en") or next((v for v in value.values() if isinstance(v, str) and v), "")
+        if isinstance(value, str) and value.strip():
+            text = " ".join(value.split())
+            return text if len(text) <= 90 else text[:87] + "..."
+    return str(record.get("id") or "(untitled)")
+
+
+def _short(value: Any) -> str:
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, sort_keys=True)
+    text = " ".join(text.split())
+    return text if len(text) <= 140 else text[:137] + "..."
+
+
+async def _find_existing(model: type[Any], record: dict[str, Any], natural_key: str | None) -> Any | None:
+    payload = _record_payload(record)
+    raw_id = payload.get("id")
+    existing = None
+    if raw_id and PydanticObjectId.is_valid(str(raw_id)):
+        existing = await model.get(PydanticObjectId(str(raw_id)))
+    if existing is None and natural_key and payload.get(natural_key):
+        existing = await model.find_one({natural_key: payload[natural_key]})
+    return existing
+
+
+def _changed_fields(model: type[Any], existing: Any, record: dict[str, Any]) -> list[dict[str, str]]:
+    """Fields whose stored value differs from the archive (read-only comparison)."""
+    payload = _record_payload(record)
+    payload.pop("id", None)
+    incoming = model.model_validate(payload).model_dump(mode="json")
+    stored = existing.model_dump(mode="json")
+    changes = []
+    for field in payload:
+        if field in _SKIP_COMPARE or field not in model.model_fields:
+            continue
+        if incoming.get(field) != stored.get(field):
+            changes.append({"field": field, "from": _short(stored.get(field)), "to": _short(incoming.get(field))})
+    return changes
+
+
+async def _build_plan(
+    collections: dict[str, list[dict[str, Any]]],
+    media_records: list[dict[str, Any]],
+    settings: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """What an import would do, without writing anything: new / replace / unchanged per record."""
+    sections: list[dict[str, Any]] = []
+    service_map = await _service_id_map(collections["services"])
+    work = [(name, model, collections[name]) for name, model in COLLECTIONS] + [("media", Media, media_records)]
+    for name, model, records in work:
+        rows: list[dict[str, Any]] = []
+        totals = {"new": 0, "replace": 0, "unchanged": 0}
+        no_id = 0
+        for record in records:
+            record = _remap(record, service_map) if name != "media" else record
+            existing = await _find_existing(model, record, NATURAL_KEYS.get(name))
+            if existing is None:
+                action, changes = "new", []
+            else:
+                changes = _changed_fields(model, existing, record) if name != "media" else []
+                if name == "media":
+                    changes = [{"field": "image file", "from": "current file", "to": "file from the archive"}]
+                action = "replace" if changes or getattr(existing, "deleted_at", None) is not None else "unchanged"
+                if action == "replace" and not changes:
+                    changes = [{"field": "deleted record", "from": "deleted", "to": "restored"}]
+            totals[action] += 1
+            # With no ID (and no slug/key), nothing can be matched: every import adds another copy.
+            duplicate_risk = action == "new" and not record.get("id") and not NATURAL_KEYS.get(name)
+            no_id += duplicate_risk
+            if len(rows) < MAX_PLAN_ROWS:
+                rows.append({"action": action, "label": _label(record), "id": str(record.get("id") or ""), "changes": changes, "no_id": duplicate_risk})
+        sections.append({"section": name, **totals, "no_id": no_id, "total": len(records), "rows": rows, "truncated": len(records) > len(rows)})
+    current = await _settings()
+    groups: list[dict[str, Any]] = []
+    for group in PUBLIC_SETTING_GROUPS:
+        incoming = settings.get(group)
+        if not isinstance(incoming, dict) or not incoming:
+            continue
+        diffs = [
+            {"field": key, "from": _short(current.get(group, {}).get(key)), "to": _short(value)}
+            for key, value in sorted(incoming.items())
+            if current.get(group, {}).get(key) != value
+        ]
+        groups.append({"group": group, "total": len(incoming), "changed": len(diffs), "changes": diffs[:MAX_PLAN_ROWS]})
+    return {
+        "sections": sections,
+        "settings": groups,
+        "totals": {k: sum(s[k] for s in sections) for k in ("new", "replace", "unchanged", "no_id")},
+        "deletes": 0,
+    }
+
+
 async def import_archive(principal: Principal, data: bytes, ip_hash: str | None) -> dict[str, Any]:
     archive = _validate_archive(data)
     collections, media_records, settings = _preflight_archive(archive)
     counts: dict[str, int] = {}
+    created: dict[str, int] = {}
     written_keys: list[str] = []
     try:
         service_map = await _service_id_map(collections["services"])
         for name, model in COLLECTIONS:
             records = collections[name]
+            made = 0
             for record in records:
-                await _upsert(model, _remap(record, service_map), NATURAL_KEYS.get(name))
+                _, was_created = await _upsert_ex(model, _remap(record, service_map), NATURAL_KEYS.get(name))
+                made += was_created
             counts[name] = len(records)
+            created[name] = made
         media_count = 0
         missing_assets: list[str] = []
         for record in media_records:
@@ -465,7 +574,8 @@ async def import_archive(principal: Principal, data: bytes, ip_hash: str | None)
             written_keys.append(key)
             payload = _record_payload(record)
             payload.update({"storage_key": key, "public_url": "", "mime": mime, "size_bytes": len(raw_asset), "uploaded_by": None})
-            await _upsert(Media, payload)
+            _, media_created = await _upsert_ex(Media, payload)
+            created["media"] = created.get("media", 0) + media_created
             media_count += 1
         counts["media"] = media_count
         if isinstance(settings, dict):
@@ -481,7 +591,7 @@ async def import_archive(principal: Principal, data: bytes, ip_hash: str | None)
                 pass
         raise
     await audit.record(principal, "content.import", "content_archive", FORMAT, "Content archive", after=counts, ip_hash=ip_hash)
-    return {"counts": counts, "missing_assets": missing_assets}
+    return {"counts": counts, "created": created, "missing_assets": missing_assets}
 
 
 def _settings_in(archive: ZipFile) -> list[str]:
@@ -527,4 +637,5 @@ async def validate_content(file: UploadFile = File(...), _: Principal = CanRead)
     counts = {name: len(records) for name, records in collections.items()}
     counts["media"] = len(media)
     missing_assets = [str(record.get("id", "unknown")) for record in media if not record.get("asset")]
-    return {"manifest": manifest, "counts": counts, "settings_groups": sorted(_settings_in(archive)), "styles_included": "styles/theme.css" in archive.namelist(), "missing_assets": missing_assets, "archive_bytes": sum(i.file_size for i in archive.infolist())}
+    plan = await _build_plan(collections, media, _settings)
+    return {"manifest": manifest, "counts": counts, "plan": plan, "settings_groups": sorted(_settings_in(archive)), "styles_included": "styles/theme.css" in archive.namelist(), "missing_assets": missing_assets, "archive_bytes": sum(i.file_size for i in archive.infolist())}

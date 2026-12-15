@@ -7,6 +7,7 @@ import { useDetailBack } from '../../../components/admin/useDetailBack';
 import { Notice } from '@shared/components/dialogs/Notice';
 import { Button } from '@shared/components/ui/Button';
 import { apiClient } from '@shared/lib/api/client';
+import { dialogs } from '@shared/lib/dialogs';
 import { useAuth } from '../auth/useAuth';
 import { hasScopes } from '../auth/hasScopes';
 import {
@@ -289,7 +290,7 @@ export function BillingPage() {
   }
 
   async function issue() {
-    if (!selected || !window.confirm(t('billing.issueConfirm'))) return;
+    if (!selected || !(await dialogs.confirm(t('billing.issueConfirm'), { confirmLabel: 'Issue invoice' }))) return;
     setBusy(true);
     setError('');
     try {
@@ -307,7 +308,7 @@ export function BillingPage() {
   }
 
   async function deleteDraft() {
-    if (!selected || !window.confirm(t('billing.deleteConfirm'))) return;
+    if (!selected || !(await dialogs.confirm(t('billing.deleteConfirm'), { confirmLabel: 'Delete', danger: true }))) return;
     setBusy(true);
     setError('');
     try {

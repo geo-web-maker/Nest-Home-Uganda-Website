@@ -209,3 +209,31 @@ async def test_import_matches_existing_slug_when_ids_differ(beanie_db):
     assert updated.name["en"] == "Sample: Elder care"
     other = await Service.get(sample.SVC_REL_ID)
     assert [str(i) for i in other.related] == [str(live.id)]
+
+
+async def test_plan_reports_new_replace_and_unchanged(beanie_db):
+    live = Service(slug="sample-elder-care", name={"en": "Live name"}, published=True)
+    await live.insert()
+    archive = ct._validate_archive(await ct.build_archive(sample=True))
+    collections, media, settings = ct._preflight_archive(archive)
+    plan = await ct._build_plan(collections, media, settings)
+    services = next(s for s in plan["sections"] if s["section"] == "services")
+    assert (services["new"], services["replace"], services["unchanged"]) == (2, 1, 0)
+    replaced = next(r for r in services["rows"] if r["action"] == "replace")
+    assert "name" in {c["field"] for c in replaced["changes"]}
+    assert plan["deletes"] == 0 and plan["totals"]["new"] > 0
+    # Planning is read-only: nothing was written.
+    assert await Service.find({}).count() == 1
+
+
+async def test_second_import_of_same_archive_is_all_unchanged(beanie_db):
+    archive = ct._validate_archive(await ct.build_archive(sample=True))
+    collections, media, _ = ct._preflight_archive(archive)
+    for name, model in ct.COLLECTIONS:
+        for record in collections[name]:
+            await ct._upsert(model, record, ct.NATURAL_KEYS.get(name))
+    plan = await ct._build_plan(collections, [], {})
+    keyed = [s for s in plan["sections"] if s["section"] in {"services", "pricing", "articles", "pages"}]
+    assert all(s["new"] == 0 for s in keyed)
+    # Records with no ID and no slug/key cannot be matched, so they are flagged as duplicate risks.
+    assert next(s for s in plan["sections"] if s["section"] == "team")["no_id"] == 3

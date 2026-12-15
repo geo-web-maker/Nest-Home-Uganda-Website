@@ -12,6 +12,9 @@ export type ArchivePreviewData = {
   settings_groups?: string[];
   styles_included?: boolean;
   manifest?: { version?: number };
+  missing_assets?: string[];
+  archive_bytes?: number;
+  plan?: unknown;
 };
 
 /** Pick which sections to export. Sections are grouped and can be searched by name or description. */
