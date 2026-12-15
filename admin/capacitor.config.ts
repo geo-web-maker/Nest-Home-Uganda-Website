@@ -7,6 +7,16 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
   },
+  plugins: {
+    Geolocation: {
+      permissions: {
+        location: {
+          title: 'Location for client address setup',
+          message: 'Location is used only when an administrator chooses Use my current location to set or verify a client visit address.',
+        },
+      },
+    },
+  },
 };
 
 export default config;

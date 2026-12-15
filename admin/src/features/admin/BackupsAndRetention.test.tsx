@@ -149,7 +149,7 @@ describe('Backups and hosting health', () => {
   it('does not request live diagnostics without system:manage access', async () => {
     auth.scopes = ['carecfg:read', 'carecfg:write'];
     renderPage(<BackupsHealthPage />);
-    expect(await screen.findByText(/Live backup, database and GitHub checks require the/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Live backup, database and GitHub checks require the system:manage permission/i)).toBeInTheDocument();
     expect(vi.mocked(apiClient.get).mock.calls.some(([path]) => path === '/admin/care/ops/backup/health')).toBe(false);
   });
 

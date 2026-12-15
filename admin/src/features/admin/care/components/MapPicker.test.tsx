@@ -11,6 +11,8 @@ const fake = vi.hoisted(() => {
     tiles: [] as string[],
     tileOptions: [] as Array<Record<string, unknown>>,
     tileHandlers: {} as Record<string, () => void>,
+    native: false,
+    getCurrentPosition: vi.fn(),
   };
   const L = {
     map: () => ({
@@ -59,6 +61,8 @@ const fake = vi.hoisted(() => {
 
 vi.mock('leaflet', () => ({ default: fake.L, ...fake.L }));
 vi.mock('leaflet/dist/leaflet.css', () => ({}));
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => fake.state.native } }));
+vi.mock('@capacitor/geolocation', () => ({ Geolocation: { getCurrentPosition: (...args: unknown[]) => fake.state.getCurrentPosition(...args) } }));
 
 import { MapPicker } from './MapPicker';
 
@@ -70,6 +74,8 @@ beforeEach(() => {
   fake.state.tiles = [];
   fake.state.tileOptions = [];
   fake.state.tileHandlers = {};
+  fake.state.native = false;
+  fake.state.getCurrentPosition.mockReset();
 });
 
 afterEach(() => {
@@ -113,6 +119,26 @@ describe('MapPicker', () => {
     fake.state.pin!.latlng = [0.32, 32.59];
     act(() => fake.state.pin?.dragend?.());
     expect(onChange).toHaveBeenCalledWith({ lat: '0.320000', lng: '32.590000', radius: '300', source: 'pin' });
+  });
+
+  it('uses the native Capacitor location plugin in the Android app', async () => {
+    fake.state.native = true;
+    fake.state.getCurrentPosition.mockResolvedValue({ coords: { latitude: 0.31, longitude: 32.58, accuracy: 12 } });
+    const onChange = vi.fn();
+    render(<MapPicker lat="" lng="" radius="150" onChange={onChange} />);
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Use my current location' }));
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith({ lat: '0.310000', lng: '32.580000', radius: '150', source: 'gps' }));
+    expect(fake.state.getCurrentPosition).toHaveBeenCalledWith({ enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 });
+  });
+
+  it('explains how to enable Android location when native permission is denied', async () => {
+    fake.state.native = true;
+    fake.state.getCurrentPosition.mockRejectedValue(new Error('Location permission denied'));
+    render(<MapPicker lat="" lng="" radius="150" onChange={vi.fn()} />);
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Use my current location' }));
+    expect(await screen.findByText(/Allow Location for Bloomwell Home Care Uganda Admin in Android Settings/)).toBeInTheDocument();
   });
 
   it('does not treat blank or out-of-range coordinates as a point', async () => {

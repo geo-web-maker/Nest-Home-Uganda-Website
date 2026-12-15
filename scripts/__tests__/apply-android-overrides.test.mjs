@@ -174,3 +174,17 @@ test('admin Android overrides declare both foreground location permissions idemp
   assert.match(script, /manifest\.includes\(`android\.permission\.\$\{name\}`\)/);
   assert.doesNotMatch(script, /ACCESS_BACKGROUND_LOCATION/);
 });
+
+test('admin native location uses the Capacitor plugin declared in its package and config', () => {
+  const packageJson = JSON.parse(fs.readFileSync(path.join(repoRoot, 'admin', 'package.json'), 'utf8'));
+  const lock = JSON.parse(fs.readFileSync(path.join(repoRoot, 'admin', 'package-lock.json'), 'utf8'));
+  const config = fs.readFileSync(path.join(repoRoot, 'admin', 'capacitor.config.ts'), 'utf8');
+  const picker = fs.readFileSync(path.join(repoRoot, 'admin', 'src', 'features', 'admin', 'care', 'components', 'MapPicker.tsx'), 'utf8');
+  assert.equal(packageJson.dependencies['@capacitor/geolocation'], '7.1.5');
+  assert.equal(lock.packages[''].dependencies['@capacitor/geolocation'], '7.1.5');
+  assert.equal(lock.packages['node_modules/@capacitor/geolocation'].version, '7.1.5');
+  assert.match(config, /Geolocation:\s*\{/);
+  assert.match(picker, /Geolocation\.getCurrentPosition/);
+  assert.match(picker, /Capacitor\.isNativePlatform\(\)/);
+  assert.match(picker, /Allow Location for Bloomwell Home Care Uganda Admin in Android Settings/);
+});

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { Geolocation } from '@capacitor/geolocation';
 import { LoadingNote } from '../../../../components/admin/LoadingNote';
 import type * as Leaflet from 'leaflet';
 import { Button } from '@shared/components/ui/Button';
@@ -250,22 +252,32 @@ export function MapPicker({ tileUrl, lat, lng, radius, onChange, markers = NO_MA
   }
 
   function useMyLocation() {
-    if (!('geolocation' in navigator)) {
+    if (!Capacitor.isNativePlatform() && !('geolocation' in navigator)) {
       setMessage('This device cannot share its location. Tap the map instead.');
       return;
     }
     setLocating(true);
+    const applyPosition = (latitude: number, longitude: number, accuracy: number) => {
+      setLocating(false);
+      place(latitude, longitude, 'gps');
+      flyTo(latitude, longitude);
+      setMessage(`Set from this device (accurate to about ${Math.round(accuracy)} m). Use this only when you are at the client's home.`);
+    };
+    const denied = () => {
+      setLocating(false);
+      setMessage(Capacitor.isNativePlatform()
+        ? 'Location permission is off. Allow Location for Bloomwell Home Care Uganda Admin in Android Settings, then try again. You can still search or tap the map.'
+        : 'Location permission was not given. Allow location access in your browser, or search or tap the map instead.');
+    };
+    if (Capacitor.isNativePlatform()) {
+      void Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 })
+        .then((position) => applyPosition(position.coords.latitude, position.coords.longitude, position.coords.accuracy))
+        .catch(denied);
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLocating(false);
-        place(position.coords.latitude, position.coords.longitude, 'gps');
-        flyTo(position.coords.latitude, position.coords.longitude);
-        setMessage(`Set from this device (accurate to about ${Math.round(position.coords.accuracy)} m). Use this only when you are at the client's home.`);
-      },
-      () => {
-        setLocating(false);
-        setMessage('Location permission was not given. Tap the map instead.');
-      },
+      (position) => applyPosition(position.coords.latitude, position.coords.longitude, position.coords.accuracy),
+      denied,
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
     );
   }

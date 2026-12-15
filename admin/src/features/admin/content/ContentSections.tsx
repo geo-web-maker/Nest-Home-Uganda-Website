@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Button } from '@shared/components/ui/Button';
-import { Field } from '@shared/components/ui/Field';
 import { Checkbox } from '@shared/components/ui/Checkbox';
 import { apiClient } from '@shared/lib/api/client';
 import styles from './ContentPage.module.css';
@@ -47,20 +46,21 @@ export function ExportSectionPicker({ disabled, onExport }: { disabled: boolean;
   return (
     <details className={styles.preview} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>Export only some sections</summary>
-      <Field className={styles.sectionSearch} label="Search sections" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+      <label className={styles.help}>
+        Search sections
+        <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+      </label>
       {sections.isError ? <p role="alert">The section list could not be loaded.</p> : null}
       {sections.data && groups.length === 0 ? <p>No sections match your search.</p> : null}
       {groups.map(([group, items]) => (
         <fieldset key={group}>
           <legend>{group}</legend>
-          <div className={styles.groupActions}>
-            <Button variant="outline" onClick={() => toggle(items.map((i) => i.id), true)}>
-              Select all in {group}
-            </Button>
-            <Button variant="outline" onClick={() => toggle(items.map((i) => i.id), false)}>
-              Clear {group}
-            </Button>
-          </div>
+          <Button variant="outline" onClick={() => toggle(items.map((i) => i.id), true)}>
+            Select all in {group}
+          </Button>{' '}
+          <Button variant="outline" onClick={() => toggle(items.map((i) => i.id), false)}>
+            Clear {group}
+          </Button>
           {items.map((item) => (
             <Checkbox
               key={item.id}
@@ -88,7 +88,10 @@ export function ArchivePreview({ data }: { data: ArchivePreviewData }) {
   ].filter((row) => !search.trim() || `${row.name} ${row.detail}`.toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <div>
-      <Field label="Search archive" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+      <label>
+        Search archive
+        <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+      </label>
       <ul>
         {rows.map((row) => (
           <li key={row.name}>

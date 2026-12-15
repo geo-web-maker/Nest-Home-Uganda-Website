@@ -1,5 +1,4 @@
 import { useId, useState } from 'react';
-import { Button } from '@shared/components/ui/Button';
 import { ApiError } from '@shared/lib/api/client';
 import { friendlyError } from '../../../admin-native/connection';
 import styles from './MoreDetails.module.css';
@@ -32,9 +31,9 @@ export function MoreDetails({ detail }: { detail?: string }) {
   if (!detail) return null;
   return (
     <div className={styles.wrap}>
-      <Button type="button" variant="outline" size="compact" aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
+      <button type="button" className={styles.toggle} aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
         {open ? 'Hide details' : 'More details'}
-      </Button>
+      </button>
       {open ? <pre id={id} className={styles.detail}>{detail}</pre> : null}
     </div>
   );

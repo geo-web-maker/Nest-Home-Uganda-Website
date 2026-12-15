@@ -55,7 +55,8 @@
     "react-hook-form": "7.90.0",
     "react-i18next": "17.1.0",
     "react-router-dom": "6.30.6",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "@capacitor/geolocation": "7.1.5"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.10.2",
