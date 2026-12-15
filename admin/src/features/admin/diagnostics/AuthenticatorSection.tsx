@@ -8,6 +8,7 @@ import { apiClient } from '@shared/lib/api/client';
 import { requestTotp } from '@shared/lib/totpPrompt';
 import { cx } from '@shared/lib/cx';
 import styles from './Diagnostics.module.css';
+import { friendlyError } from '../../../admin-native/connection';
 
 type Status = { enabled: boolean; verified: boolean };
 
@@ -39,7 +40,7 @@ export function AuthenticatorSection() {
     <section className={styles.panel} aria-labelledby="authenticator-heading">
       <SectionHeader title="Authenticator" note="The code that protects mail, SMS and test-account actions." />
       {message ? <Notice tone="info"><p>{message}</p></Notice> : null}
-      {reset.isError ? <Notice tone="error"><p>{reset.error instanceof Error ? reset.error.message : 'The authenticator could not be reset.'}</p></Notice> : null}
+      {reset.isError ? <Notice tone="error"><p>{friendlyError(reset.error, 'The authenticator could not be reset.')}</p></Notice> : null}
       <p className={styles.status}>
         <span className={styles.statusLabel}>Status</span>
         <span className={cx(styles.pill, state?.enabled && state.verified && styles.pillOn)}>{label}</span>

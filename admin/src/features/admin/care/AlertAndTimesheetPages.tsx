@@ -15,6 +15,7 @@ import { StatusBadge } from '@shared/components/ui/Badge';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { FilterBar } from '../../../components/admin/FilterBar';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
+import { friendlyError } from '../../../admin-native/connection';
 
 type Row = Record<string, any> & { id: string };
 const dateTime = (value: unknown) => {
@@ -40,7 +41,7 @@ export function AlertsPage() {
     try {
       const result: any = await apiClient.get('/admin/care/alerts', { params: { status } });
       setRows(Array.isArray(result) ? result : result.items ?? []);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Alerts could not be loaded.'); }
+    } catch (reason) { setError(friendlyError(reason, 'Alerts could not be loaded.')); }
     finally { setLoading(false); }
   }, [status]);
   useEffect(() => { void load(); }, [load]);
@@ -48,19 +49,19 @@ export function AlertsPage() {
     if (!canWrite) return;
     setSaving(true); setError('');
     try { await apiClient.post(`/admin/care/alerts/${encodeURIComponent(row.id)}/acknowledge`, {}); setNotice('Alert acknowledged.'); await load(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'Alert could not be acknowledged.'); }
+    catch (reason) { setError(friendlyError(reason, 'Alert could not be acknowledged.')); }
     finally { setSaving(false); }
   }
   async function resolve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!resolveTarget || !canWrite || note.trim().length < 3 || saving) return;
     setSaving(true); setError('');
     try { await apiClient.post(`/admin/care/alerts/${encodeURIComponent(resolveTarget.id)}/resolve`, { note: note.trim() }); setNotice('Alert resolved with an audit note.'); setResolveTarget(null); setNote(''); setDetail(null); await load(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'Alert could not be resolved.'); }
+    catch (reason) { setError(friendlyError(reason, 'Alert could not be resolved.')); }
     finally { setSaving(false); }
   }
   const counts = useMemo(() => ({ critical: rows.filter((row) => row.severity === 'critical').length, missed: rows.filter((row) => /missed|check.?in/i.test(String(row.type))).length }), [rows]);
   return <div className="stage-page">
-    <PageHeader title="Alerts" actions={<Button variant="outline" loading={loading} onClick={() => void load()}>Refresh</Button>} />
+    <PageHeader title="Alerts" onRefresh={() => void load()} refreshing={loading} />
     <div className="stage-summary-strip"><div><strong>{rows.length}</strong><span>{human(status)} alerts</span></div><div><strong>{counts.critical}</strong><span>Critical in this view</span></div><div><strong>{counts.missed}</strong><span>Missed check-ins</span></div><div><strong>{rows.filter((row) => row.acknowledged_at).length}</strong><span>With acknowledgement time</span></div></div>
     <FilterTabs label="Alert status" value={status} onChange={setStatus} tabs={['open', 'acknowledged', 'resolved'].map((value) => ({ value, label: human(value) }))} />
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}{notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}
@@ -102,7 +103,7 @@ export function TimesheetsPage() {
     try {
       const result: any = await apiClient.get('/admin/care/timesheets', { params: { status: status || undefined, nurse_id: nurseId || undefined } });
       setRows(Array.isArray(result) ? result : result.items ?? []);
-    } catch (reasonValue) { setError(reasonValue instanceof Error ? reasonValue.message : 'Timesheets could not be loaded.'); }
+    } catch (reasonValue) { setError(friendlyError(reasonValue, 'Timesheets could not be loaded.')); }
     finally { setLoading(false); }
   }, [status, nurseId]);
   useEffect(() => { void load(); }, [load]);
@@ -122,7 +123,7 @@ export function TimesheetsPage() {
       const refreshed: any = await apiClient.get(`/admin/care/timesheets`, { params: { nurse_id: selected.nurse_id || undefined } });
       const items = Array.isArray(refreshed) ? refreshed : refreshed.items ?? [];
       setSelected(items.find((row: Row) => row.id === selected.id) ?? null);
-    } catch (reasonValue) { setError(reasonValue instanceof Error ? reasonValue.message : 'Timesheet action failed.'); }
+    } catch (reasonValue) { setError(friendlyError(reasonValue, 'Timesheet action failed.')); }
     finally { setSaving(false); }
   }
   async function exportApproved(row: Row) {
@@ -132,10 +133,10 @@ export function TimesheetsPage() {
       const blob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = `timesheet-${row.id}.json`; anchor.click(); URL.revokeObjectURL(url);
       setNotice('Approved timesheet detail exported as JSON.');
-    } catch (reasonValue) { setError(reasonValue instanceof Error ? reasonValue.message : 'Export failed.'); }
+    } catch (reasonValue) { setError(friendlyError(reasonValue, 'Export failed.')); }
   }
   return <div className="stage-page">
-    <PageHeader title="Timesheets" actions={<Button variant="outline" loading={loading} onClick={() => void load()}>Refresh</Button>} />
+    <PageHeader title="Timesheets" onRefresh={() => void load()} refreshing={loading} />
     <FilterBar label="Filter timesheets"><Field label="Status" kind="select" value={status} onChange={(event) => setStatus(event.target.value)}><option value="">All periods</option><option value="draft">Draft</option><option value="submitted">Submitted</option><option value="approved">Approved</option><option value="sent_back">Sent back</option></Field><Field label="Nurse ID" value={nurseId} onChange={(event) => setNurseId(event.target.value)} placeholder="Filter by nurse" /></FilterBar>
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}{notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}
     {rows.length === 0 ? <section className="stage-panel"><p>No timesheets match this filter.</p></section> : <section className="stage-panel"><DataTable

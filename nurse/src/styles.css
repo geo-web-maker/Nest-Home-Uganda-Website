@@ -65,6 +65,10 @@ input, select, textarea {
   transition: border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard);
 }
 textarea { resize: vertical; }
+/* Ticks and radios are not text fields: keep them small and beside their label. */
+input[type='checkbox'], input[type='radio'] { flex: 0 0 auto; width: 1.35rem; height: 1.35rem; min-height: 0; margin: 0; padding: 0; border-width: 1px; accent-color: var(--leaf); }
+.mk-profile-auto-sso-toggle { display: flex; align-items: center; gap: 0.7rem; min-height: 48px; margin: 0; font-size: 0.92rem; font-weight: 600; line-height: 1.4; }
+.mk-profile-auto-sso-toggle:has(input:disabled) { opacity: 0.65; }
 label { display: block; margin: 0.5rem 0 0.25rem; font-weight: 600; font-size: 0.92rem; }
 p { line-height: 1.55; }
 h1, h2, h3 { font-family: var(--serif); font-weight: 700; line-height: var(--lh-snug); letter-spacing: var(--ls-heading); text-wrap: balance; }
@@ -1261,3 +1265,8 @@ button .mk-spinner, .mk-banner .mk-spinner { vertical-align: -0.12em; margin-inl
 .update-gate__supervisor-note { margin-top: 8px; color: var(--mut); font-size: 0.82rem; }
 .nurse-error-boundary { max-width: 560px; margin: 2rem auto; padding: 1rem; }
 .theme-switch__icon { margin-inline-end: 8px; vertical-align: middle; }
+
+/* "More details" under a failure: the sentence comes first, the technical text only on request. */
+.mail-more { margin-top: 0.35rem; }
+.mail-more__toggle { min-height: 44px; padding: 0 0.25rem; border: 0; background: transparent; color: inherit; font: inherit; font-size: 0.85rem; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.mail-more__detail { max-height: 12rem; margin: 0.25rem 0 0; padding: 0.6rem 0.75rem; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, 0.18); font: 0.78rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }

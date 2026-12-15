@@ -43,6 +43,6 @@
 }
 
 
-.page { display: grid; gap: 16px; min-width: 0; }
+.page { --page-header-gap: 0px; display: grid; gap: 16px; min-width: 0; }
 .overview { display: grid; gap: 16px; min-width: 0; }
 .page.detailMode .overview { display: none; }

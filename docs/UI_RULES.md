@@ -14,6 +14,14 @@ Short rules for anyone, human or AI, who adds or changes buttons. They sit besid
 8. **Choices are not actions.** Four options for one setting (draw, fingerprint, password, thumbprint) are a segmented control or radio group. They are not counted by the three-button rule.
 9. **Show only what applies.** Hide or disable actions that are not possible in the current state, and say why when it is not obvious.
 
+## Refresh
+
+Refresh is an icon-only button, the last item at the top right of the page header. Pages pass `onRefresh` (and `refreshing`) to `PageHeader`; inside a card or section use `RefreshButton`. Never draw a text "Refresh" button. `page-contract.test.ts` fails if one appears.
+
+## Space under the page title
+
+`PageHeader` adds 16px below itself. A page that lays its children out with a grid `gap` sets `--page-header-gap: 0px` on its `.page` rule, so the two never add up.
+
 ## Using MoreActions
 
 ```tsx

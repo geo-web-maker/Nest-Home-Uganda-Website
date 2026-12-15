@@ -26,6 +26,7 @@ import '../../../shared/mail-rich/react/mail-rich.css';
 import styles from './MailPage.module.css';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
 import { useUndoSend } from './useUndoSend';
+import { MoreDetails } from './MoreDetails';
 const EMPTY_SEED: ComposeSeed = { to: [], cc: [], bcc: [], subject: '', body: '' };
 
 function isTyping(target: EventTarget | null): boolean {
@@ -52,7 +53,7 @@ export function MailPage() {
   const [moreSlot, setMoreSlot] = useState<HTMLElement | null>(null);
   const [selectedId, setSelectedId] = useState('');
   const [seed, setSeed] = useState<ComposeSeed | null>(null);
-  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string; detail?: string } | null>(null);
   const [externalLink, setExternalLink] = useState<string | null>(null);
   const markedRead = useRef(new Set<string>());
   const location = useLocation();
@@ -322,7 +323,7 @@ export function MailPage() {
       <BrowserNotifications push={push} />
       {loadFailed ? <Notice tone="error">{t('mail.error')}</Notice> : null}
       {noMailbox ? <Notice tone="info">{t('mail.noMailbox')}</Notice> : null}
-      {notice ? <Notice tone={notice.tone} floating onDismiss={() => setNotice(null)}>{notice.text}</Notice> : null}
+      {notice ? <Notice tone={notice.tone} floating onDismiss={() => setNotice(null)}>{notice.text}<MoreDetails detail={notice.detail} /></Notice> : null}
 
       <div className={styles.toolbar}>
         {mailboxes.length > 1 ? (

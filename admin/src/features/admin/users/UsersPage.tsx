@@ -31,12 +31,14 @@ import { IssuedCredentialsPanel } from './IssuedCredentialsPanel';
 import { PasswordResetPanel } from './PasswordResetPanel';
 import { UserAccessEditorPanel } from './UserAccessEditorPanel';
 import { UserInvitePanel } from './UserInvitePanel';
+import { friendlyError } from '../../../admin-native/connection';
 /** The server's message plus the fields it rejected, e.g. "Please check the highlighted fields. (scopes: List should have at most 64 items)". */
 function describeError(error: unknown, fallback: string): string {
   if (!(error instanceof Error) || !error.message) return fallback;
+  const base = friendlyError(error, fallback);
   const fields = (error as { fields?: Record<string, string> }).fields ?? {};
   const detail = Object.entries(fields).map(([name, why]) => `${name}: ${why}`).join('; ');
-  return detail ? `${error.message} (${detail})` : error.message;
+  return detail && base !== fallback ? `${base} (${detail})` : base;
 }
 function listItems<T>(data: T[] | { items: T[] } | undefined): T[] {
   return Array.isArray(data) ? data : (data?.items ?? []);
@@ -147,7 +149,7 @@ export function UsersPage() {
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: ['admin', 'users'] });
     },
-    onError: (e) => void dialogs.alert(e instanceof Error ? e.message : 'Delete failed'),
+    onError: (e) => void dialogs.alert(friendlyError(e, 'Delete failed')),
   });
   const signOut = useMutation({
     mutationFn: (id: string) =>

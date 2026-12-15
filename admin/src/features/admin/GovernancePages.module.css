@@ -1,6 +1,7 @@
 .page {
+  --page-header-gap: 0px; /* the grid gap below already spaces the title row */
   display: grid;
-  gap: 24px;
+  gap: 20px;
   min-width: 0;
 }
 .card {

@@ -5,6 +5,7 @@ import { Badge } from '@shared/components/ui/Badge';
 import { Button } from '@shared/components/ui/Button';
 import { apiClient } from '@shared/lib/api/client';
 import styles from './AgreementDiagnostics.module.css';
+import { friendlyError } from '../../../admin-native/connection';
 
 type CheckStatus = 'pass' | 'warn' | 'fail' | 'skip';
 type SetupCheck = { id: string; status: CheckStatus; detail: string };
@@ -61,7 +62,7 @@ export function AgreementDiagnostics({ canRunWorkflow, canSeedTemplate = false }
       const result = await apiClient.post<Run>(`/admin/agreements/diagnostics/${kind}`, {});
       if (kind === 'run') setReadiness(result); else setWorkflow(result);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The agreement diagnostic could not be completed.');
+      setError(friendlyError(cause, 'The agreement diagnostic could not be completed.'));
     } finally { setBusy(''); }
   };
 
@@ -72,7 +73,7 @@ export function AgreementDiagnostics({ canRunWorkflow, canSeedTemplate = false }
       setSeedMessage(result.message);
       await run('run');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The source template could not be installed.');
+      setError(friendlyError(cause, 'The source template could not be installed.'));
     } finally { setBusy(''); }
   };
 
@@ -82,7 +83,7 @@ export function AgreementDiagnostics({ canRunWorkflow, canSeedTemplate = false }
       const result = await apiClient.post<Delivery>(`/admin/agreements/diagnostics/delivery-test/${channel}`, {});
       setDelivery((current) => ({ ...current, [channel]: result.check }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : `The staff ${channel} test failed.`);
+      setError(friendlyError(cause, `The staff ${channel} test failed.`));
     } finally { setBusy(''); }
   };
 

@@ -7,6 +7,7 @@ import { Sheet, SheetActions } from '../../ui/Sheet';
 import { AttachmentList } from '../../shared/mail-rich/react/AttachmentList';
 import { NurseMailUiProvider } from './mailUiKit';
 import { RecipientInput } from './RecipientInput';
+import { MoreDetails } from './MoreDetails';
 import { invalidAddresses, parseAddresses } from './mailAddresses';
 import type { MailAttachment, MailFormat } from '../../shared/mail-rich/core/types';
 
@@ -34,6 +35,7 @@ export type ComposeState = {
 type Props = {
   value: ComposeState;
   problem: string;
+  problemDetail?: string;
   onDismissProblem?: () => void;
   online: boolean;
   attaching: boolean;
@@ -55,7 +57,7 @@ function plainToHtml(value: string): string {
 }
 
 /** Offline-capable composer with confirmation guards, a quoted-message boundary and a shared TipTap editor. */
-export function MailComposeSheet({ value, problem, onDismissProblem, online, attaching, onAttach, onPasteImage, onRemoveAttachment, onChange, onSend, onSaveDraft, onCancel, onDiscard }: Props) {
+export function MailComposeSheet({ value, problem, problemDetail, onDismissProblem, online, attaching, onAttach, onPasteImage, onRemoveAttachment, onChange, onSend, onSaveDraft, onCancel, onDiscard }: Props) {
   const picker = useRef<HTMLInputElement>(null);
   const cancelRef = useRef(onCancel);
   const initialSnapshot = useRef(JSON.stringify(value));
@@ -169,7 +171,7 @@ export function MailComposeSheet({ value, problem, onDismissProblem, online, att
       <PillButton type="button" tone="ghost" size="full" showArrow={false} disabled={!online || attaching} onClick={() => picker.current?.click()}>{attaching ? 'Uploading…' : copy.mail.attach}</PillButton>
       {!online && <p className="mail-hint">{copy.mail.attachOffline}</p>}
       <p className="mail-hint">{copy.mail.externalWarning}</p>
-      {problem && <Banner id="mail-problem" tone="bad" role="alert" floating onDismiss={onDismissProblem ?? (() => undefined)}>{problem}</Banner>}
+      {problem && <Banner id="mail-problem" tone="bad" role="alert" floating onDismiss={onDismissProblem ?? (() => undefined)}>{problem}<MoreDetails detail={problemDetail} /></Banner>}
       {!online && <p role="status" className="mail-hint">{copy.mail.queued}</p>}
       <SheetActions>
         <PillButton type="submit" tone="gold" size="full" disabled={!canSend}>{copy.mail.send}</PillButton>

@@ -13,6 +13,7 @@ import { CHECK_TONE } from '../mail/settings';
 import { BrowserNotifications } from '../mail/BrowserNotifications';
 import { useMailPush } from '../mail/useMailPush';
 import styles from './Diagnostics.module.css';
+import { friendlyError } from '../../../admin-native/connection';
 
 type Status = 'pass' | 'warn' | 'fail' | 'skip';
 type Check = { id: string; status: Status; detail: string };
@@ -88,7 +89,7 @@ export function PushDiagnosticsSection() {
 
   async function act(name: string, fn: () => Promise<void>) {
     setBusy(name); setError('');
-    try { await fn(); } catch (reason) { setError(reason instanceof Error ? reason.message : 'That check could not be completed.'); } finally { setBusy(''); }
+    try { await fn(); } catch (reason) { setError(friendlyError(reason, 'That check could not be completed.')); } finally { setBusy(''); }
   }
 
   const runChecks = () => act('checks', async () => setChecks((await apiClient.post<{ checks: Check[] }>(`${BASE}/run`, {})).checks));

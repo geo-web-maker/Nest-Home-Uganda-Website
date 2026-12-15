@@ -31,11 +31,11 @@
     padding: 1.25rem;
   }
 }
-.care-form label {
+.care-form label:not(:has(> input[type='checkbox'], > input[type='radio'])) {
   display: grid;
   gap: 0.35rem;
 }
-.care-form input,
+.care-form input:not([type='checkbox']):not([type='radio']),
 .care-form textarea {
   width: 100%;
   min-height: 2.75rem;

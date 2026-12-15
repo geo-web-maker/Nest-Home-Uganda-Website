@@ -27,6 +27,7 @@ import { AgreementLinkPanel } from './AgreementLinkPanel';
 import { AgreementPreviewPanel } from './AgreementPreviewPanel';
 import { AgreementTimeline } from './AgreementTimeline';
 import type { AgreementField, FieldConflict } from './agreementFieldTypes';
+import { friendlyError } from '../../../admin-native/connection';
 
 type AgreementRow = {
   id: string; reference: string; status: string; client_name?: string | null; patient_name?: string | null;
@@ -141,7 +142,7 @@ export function AgreementsPage() {
     try {
       const result = await apiClient.get<AgreementList>('/admin/agreements', { params: { q: search, status, practice: showPractice ? 'true' : 'false' } });
       setRows(result.items);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not load agreements.'); }
+    } catch (cause) { setError(friendlyError(cause, 'Could not load agreements.')); }
   }, [search, status, showPractice]);
 
   const loadDetail = useCallback(async (id: string) => {
@@ -151,7 +152,7 @@ export function AgreementsPage() {
       setDetail(result);
       setDrafts({});
       setConflicts({});
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not load this agreement.'); }
+    } catch (cause) { setError(friendlyError(cause, 'Could not load this agreement.')); }
   }, []);
 
   useEffect(() => { void loadList(); }, [loadList]);
@@ -172,7 +173,7 @@ export function AgreementsPage() {
       await loadList(); setSelected(created.id); setTab('parties');
       setSourceEnquiryId(''); setAssignedNurseId('');
       setNotice(`Created ${created.reference}.`);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not create an agreement.'); }
+    } catch (cause) { setError(friendlyError(cause, 'Could not create an agreement.')); }
     finally { setBusy(false); }
   };
 
@@ -190,7 +191,7 @@ export function AgreementsPage() {
       await loadDetail(detail.id); await loadList(); setNotice(`${label(path)} saved.`);
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 409) await loadDetail(detail.id).catch(() => undefined);
-      setError(cause instanceof Error ? cause.message : 'The field could not be saved.');
+      setError(friendlyError(cause, 'The field could not be saved.'));
     } finally { setBusy(false); }
   };
 
@@ -231,7 +232,7 @@ export function AgreementsPage() {
       } else {
         setNotice(`The agreement link was sent again. Delivery: ${summary || 'none requested'}.`);
       }
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not resend the agreement.'); }
+    } catch (cause) { setError(friendlyError(cause, 'Could not resend the agreement.')); }
     finally { setBusy(false); }
   };
   const markAssistanceReady = async () => {
@@ -247,7 +248,7 @@ export function AgreementsPage() {
       await loadList(); await loadDetail(detail.id);
       const summary = Object.entries(result.delivery ?? {}).map(([k, v]) => `${k} ${v ? 'sent' : 'failed'}`).join(', ');
       setNotice(`The client was sent their link to review and sign. Delivery: ${summary || 'none'}.`);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'The client could not be notified.'); }
+    } catch (cause) { setError(friendlyError(cause, 'The client could not be notified.')); }
     finally { setBusy(false); }
   };
   const performDeletePractice = async () => {
@@ -264,7 +265,7 @@ export function AgreementsPage() {
       await loadList();
       setNotice(`${result?.deleted ?? 0} practice agreement(s) deleted.`);
     }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not delete the practice agreements.'); }
+    catch (cause) { setError(friendlyError(cause, 'Could not delete the practice agreements.')); }
     finally { setBusy(false); }
   };
 
@@ -284,7 +285,7 @@ export function AgreementsPage() {
       await loadList();
       setNotice(`${reference} deleted.`);
     }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not delete the agreement.'); }
+    catch (cause) { setError(friendlyError(cause, 'Could not delete the agreement.')); }
     finally { setBusy(false); }
   };
   const performVoid = async (id: string) => {
@@ -301,7 +302,7 @@ export function AgreementsPage() {
       if (selected === id) await loadDetail(id);
       setNotice('Agreement cancelled.');
     }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not cancel the agreement.'); }
+    catch (cause) { setError(friendlyError(cause, 'Could not cancel the agreement.')); }
     finally { setBusy(false); }
   };
 
@@ -353,7 +354,7 @@ export function AgreementsPage() {
       const evidence = await collectCountersignEvidence(detail.id);
       await apiClient.post(`/admin/agreements/${detail.id}/countersign`, { name: bloomwellName.trim(), ...evidence });
       await loadDetail(detail.id); await loadList(); setNotice('Agreement countersigned and sealed.'); clearSignature();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not countersign this agreement.'); }
+    } catch (cause) { setError(friendlyError(cause, 'Could not countersign this agreement.')); }
     finally { setBusy(false); setSignPassword(''); }
   };
   const openSealedPdf = async () => {
@@ -364,7 +365,7 @@ export function AgreementsPage() {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${detail.reference}.pdf`;
       document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not open the sealed agreement PDF.'); }
+    } catch (cause) { setError(friendlyError(cause, 'Could not open the sealed agreement PDF.')); }
     finally { setBusy(false); }
   };
   const createAmendment = async () => {
@@ -380,7 +381,7 @@ export function AgreementsPage() {
       const result = await apiClient.post<AgreementDetail>(`/admin/agreements/${detail.id}/amend`, { variation_clause: variation_clause.trim() });
       await loadList(); setSelected(result.id); setTab('preview');
       setNotice(`Created amendment ${result.reference} for clause ${variation_clause.trim()}.`);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not create the amendment.'); }
+    } catch (cause) { setError(friendlyError(cause, 'Could not create the amendment.')); }
     finally { setBusy(false); }
   };
 

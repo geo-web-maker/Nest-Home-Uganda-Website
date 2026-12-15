@@ -17,6 +17,7 @@ import { useAuth } from './useAuth';
 import { startPull } from '../../../admin-native/appSwitch';
 import { isNativeAppSwitchAvailable, requestOtherAppHandoff } from '../../../admin-native/nativeAppSwitch';
 import { NURSE_NATIVE_APP_ID } from '../../../admin-native/identity';
+import { friendlyError } from '../../../admin-native/connection';
 
 const DEFAULT_LANDING = '/';
 
@@ -102,7 +103,7 @@ export function LoginPage() {
       } else if (error instanceof ApiError && error.status === 429) {
         setFormError(t('login.errors.rateLimited'));
       } else if (error instanceof ApiError && error.status === 403) {
-        setFormError(error.message); // the server names the reason, e.g. two-step sign-in not available
+        setFormError(friendlyError(error, 'Sign-in failed. Check your details and try again.')); // the server names the reason, e.g. two-step sign-in not available
       } else {
         setFormError(t('login.errors.failed'));
       }

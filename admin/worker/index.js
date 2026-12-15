@@ -8,6 +8,9 @@
 
 const RETRY_STATUS = new Set([502, 503, 504, 520, 521, 522, 523, 524]);
 const SAFE_METHODS = new Set(['GET', 'HEAD']);
+// A sleeping free-tier backend needs 30 to 60 seconds to wake. Each safe attempt waits up to 30 seconds,
+// so a cold start is absorbed here instead of reaching the phone as an error. Writes are never retried.
+const ATTEMPT_TIMEOUT_MS = 30_000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function problem(status, code, message) {
@@ -54,7 +57,8 @@ async function proxy(request, env, url) {
   let upstream = null;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
-      upstream = await fetch(target, { method: request.method, headers, body, redirect: 'manual' });
+      const signal = SAFE_METHODS.has(request.method) ? AbortSignal.timeout(ATTEMPT_TIMEOUT_MS) : undefined;
+      upstream = await fetch(target, { method: request.method, headers, body, redirect: 'manual', signal });
       if (!RETRY_STATUS.has(upstream.status) || attempt === attempts - 1) break;
     } catch {
       upstream = null;
@@ -69,9 +73,28 @@ async function proxy(request, env, url) {
   return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: out });
 }
 
+/** Answers from the edge without calling the backend. The app uses it to tell "this network cannot reach
+ *  Bloomwell" apart from "Bloomwell is reachable but the backend is asleep or slow". */
+function edgePing(request) {
+  return new Response(JSON.stringify({ ok: true, edge: true, colo: request.cf?.colo ?? null, at: Date.now() }), {
+    status: 200,
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' },
+  });
+}
+
 export default {
+  /** Cron trigger (see wrangler.jsonc): a light call to the backend health route keeps a free-tier host awake. */
+  async scheduled(_event, env) {
+    if (!env.BACKEND_URL) return;
+    try {
+      const base = new URL(env.BACKEND_URL);
+      await fetch(`${base.origin}${base.pathname.replace(/\/$/, '')}/api/v1/health`, { signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS) });
+    } catch { /* the next tick tries again */ }
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/edge-ping') return edgePing(request);
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return proxy(request, env, url);
     return env.ASSETS.fetch(request);
   },

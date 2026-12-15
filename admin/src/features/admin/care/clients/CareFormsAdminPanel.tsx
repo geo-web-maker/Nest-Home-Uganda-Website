@@ -1,9 +1,11 @@
+import { RefreshButton } from '../../../../components/admin/RefreshButton';
 import { useEffect, useState } from 'react';
 import { Button } from '@shared/components/ui/Button';
 import { Modal } from '@shared/components/dialogs/Modal';
 import { apiClient } from '@shared/lib/api/client';
 import './care-forms-admin.css';
 import { LoadingNote } from '../../../../components/admin/LoadingNote';
+import { friendlyError } from '../../../../admin-native/connection';
 
 type SignatureEvidence = {
   role: string;
@@ -44,7 +46,7 @@ export function CareFormsAdminPanel({ clientId }: { clientId: string }) {
     setLoading(true);
     void apiClient.get<{ items: CareDocument[] }>(`/admin/care/care-forms`, { params: { client_id: clientId } })
       .then((result) => { if (live) setItems(result.items ?? []); })
-      .catch((reason) => { if (live) setError(reason instanceof Error ? reason.message : 'Care documents could not be loaded.'); })
+      .catch((reason) => { if (live) setError(friendlyError(reason, 'Care documents could not be loaded.')); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
   }, [clientId]);
@@ -59,7 +61,7 @@ export function CareFormsAdminPanel({ clientId }: { clientId: string }) {
       const blob = await apiClient.getBlob(`/admin/care/care-forms/${encodeURIComponent(doc.id)}/pdf`);
       setPdfUrl(URL.createObjectURL(new Blob([blob], { type: 'application/pdf' })));
     } catch (reason) {
-      setPdfError(reason instanceof Error ? reason.message : 'The signed PDF could not be opened.');
+      setPdfError(friendlyError(reason, 'The signed PDF could not be opened.'));
     } finally { setOpening(false); }
   }
 
@@ -71,7 +73,7 @@ export function CareFormsAdminPanel({ clientId }: { clientId: string }) {
   }
 
   return <section className="care-form cf-admin-documents" aria-labelledby="care-documents-title">
-    <div className="cf-admin-head"><div><h2 id="care-documents-title">Care forms and signature evidence</h2><p>Read-only clinical records. Corrections are added as a new version by the nurse; this view never edits a signed form.</p></div><Button type="button" variant="outline" loading={loading} onClick={() => { setLoading(true); setError(''); void apiClient.get<{ items: CareDocument[] }>('/admin/care/care-forms', { params: { client_id: clientId } }).then((r) => setItems(r.items ?? [])).catch((e) => setError(e instanceof Error ? e.message : 'Care documents could not be loaded.')).finally(() => setLoading(false)); }}>Refresh</Button></div>
+    <div className="cf-admin-head"><div><h2 id="care-documents-title">Care forms and signature evidence</h2><p>Read-only clinical records. Corrections are added as a new version by the nurse; this view never edits a signed form.</p></div><RefreshButton loading={loading} onClick={() => { setLoading(true); setError(''); void apiClient.get<{ items: CareDocument[] }>('/admin/care/care-forms', { params: { client_id: clientId } }).then((r) => setItems(r.items ?? [])).catch((e) => setError(friendlyError(e, 'Care documents could not be loaded.'))).finally(() => setLoading(false)); }} /></div>
     {loading ? <LoadingNote>Loading care documents…</LoadingNote> : error ? <p role="alert">{error}</p> : items.length === 0 ? <p>No care forms have been saved for this patient.</p> : <div className="cf-admin-doc-list">
       {items.map((doc) => <article className="cf-admin-doc" key={doc.id}>
         <div><strong>{doc.form_id === 'tracker' ? 'Weekly tracker' : `Form ${doc.form_id}`}</strong><p>Version {doc.version} · {doc.status} · {when(doc.signed_at)}</p>

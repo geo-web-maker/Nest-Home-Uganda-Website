@@ -12,6 +12,7 @@ import './ProfilePage.css';
 import { LoadingNote } from '../../components/admin/LoadingNote';
 import { fetchAppAccess, pushToApp, type AppAccess } from '../../admin-native/appSwitch';
 import { isNativeAppSwitchAvailable, isOtherAppInstalled, launchOtherApp } from '../../admin-native/nativeAppSwitch';
+import { friendlyError } from '../../admin-native/connection';
 
 /** Shared account identity and app switching for staff with both app scopes. */
 export function ProfilePage() {
@@ -32,7 +33,7 @@ export function ProfilePage() {
     let live = true;
     apiClient.get<typeof autoSso>('/auth/auto-sso')
       .then((result) => { if (live && result) setAutoSso(result); })
-      .catch((reason) => { if (live) setAutoSsoError(reason instanceof Error ? reason.message : 'Automatic sign-in settings could not be loaded.'); })
+      .catch((reason) => { if (live) setAutoSsoError(friendlyError(reason, 'Automatic sign-in settings could not be loaded.')); })
       .finally(() => { if (live) setAutoSsoLoading(false); });
     return () => { live = false; };
   }, [user?.id]);
@@ -43,7 +44,7 @@ export function ProfilePage() {
       const result = await apiClient.patch<typeof autoSso>('/auth/auto-sso', { enabled });
       setAutoSso(result);
     } catch (reason) {
-      setAutoSsoError(reason instanceof Error ? reason.message : 'Automatic sign-in preference could not be saved.');
+      setAutoSsoError(friendlyError(reason, 'Automatic sign-in preference could not be saved.'));
     } finally { setAutoSsoSaving(false); }
   }
 
@@ -55,7 +56,7 @@ export function ProfilePage() {
       apiClient.get<{ url: string }>('/admin/care/switch-app').catch(() => null),
     ])
       .then(([access, legacy]) => { if (live) { setAppAccess(access); setNurseUrl(access.nurse.url ?? legacy?.url ?? ''); } })
-      .catch((reason) => { if (live) setError(reason instanceof Error ? reason.message : 'The nurse app link could not be loaded.'); })
+      .catch((reason) => { if (live) setError(friendlyError(reason, 'The nurse app link could not be loaded.')); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
   }, [canSwitchToNurse]);
@@ -75,7 +76,7 @@ export function ProfilePage() {
         void fetchAppAccess(<T,>(path: string) => apiClient.get<T>(path)).then((access) => { setAppAccess(access); setNurseUrl(access.nurse.url ?? ''); }).catch(() => setAppAccess(null));
       }
       else if (result === 'unavailable') setError('The nurse app link is not available right now.');
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'The nurse app could not be opened.'); }
+    } catch (reason) { setError(friendlyError(reason, 'The nurse app could not be opened.')); }
     finally { setSwitchBusy(false); }
   }
 

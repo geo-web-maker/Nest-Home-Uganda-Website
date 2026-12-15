@@ -26,6 +26,8 @@ const LABEL_BY_ADMIN_PATH: Record<string, string> = {
   '/care/settings': 'Care settings',
   '/care/readiness': 'Go-live checklist',
   '/care/data-requests': 'Data requests',
+  '/care/data-retention': 'Data and retention',
+  '/backups': 'Backups and hosting',
 };
 
 function adminSettings() {

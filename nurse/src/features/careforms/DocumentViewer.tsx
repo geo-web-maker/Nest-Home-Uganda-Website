@@ -8,6 +8,7 @@ import { Sheet, SheetActions } from '../../ui/Sheet';
 import { formTitle } from './rules';
 import type { DocRow } from './store';
 import { useCareFormsContext } from './useCareForms';
+import { friendlyError } from '../../lib/friendlyError';
 
 /** Signed-document viewer: the sealed PDF (signature evidence is printed on it), Download, and Resend copy only when the admin switch is on. */
 export function DocumentViewer({ doc, clientName, onClose, onCorrect }: { doc: DocRow; clientName: string; onClose: () => void; onCorrect: () => void }) {
@@ -31,7 +32,7 @@ export function DocumentViewer({ doc, clientName, onClose, onCorrect }: { doc: D
           throw new Error(failure || navigator.onLine ? 'The document could not be loaded.' : 'This document has not been opened on this device yet. Connect to the internet once to view it.');
         }
         const blob = URL.createObjectURL(pdf); revoked = blob; if (!cancelled) setUrl(blob);
-      } catch (e) { if (!cancelled) setError(e instanceof Error ? e.message : 'The document could not be loaded.'); }
+      } catch (e) { if (!cancelled) setError(friendlyError(e, 'The document could not be loaded.')); }
     })();
     return () => { cancelled = true; if (revoked) URL.revokeObjectURL(revoked); };
   }, [doc.id, local]);

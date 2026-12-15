@@ -1,3 +1,4 @@
+import { RefreshButton } from '../../components/admin/RefreshButton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -6,6 +7,7 @@ import { apiClient } from '@shared/lib/api/client';
 import { DataTable } from '../../components/admin/DataTable';
 import styles from './GovernancePages.module.css';
 import { LoadingNote } from '../../components/admin/LoadingNote';
+import { friendlyError } from '../../admin-native/connection';
 
 export type BuildTarget = 'nurse-apk' | 'admin-apk' | 'nurse-web' | 'admin-web';
 export type BuildState = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
@@ -104,7 +106,7 @@ export function AppBuildsPanel() {
       // GitHub needs a moment to register the runs after the tags are created.
       window.setTimeout(refresh, 2500);
     },
-    onError: (error) => setFormError(error instanceof Error ? error.message : 'The builds could not be started.'),
+    onError: (error) => setFormError(friendlyError(error, 'The builds could not be started.')),
   });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -125,7 +127,7 @@ export function AppBuildsPanel() {
           whole number, a web update the next small number. Web updates are also published by themselves every time
           the site code is pushed. A build that fails does not use its number up.
         </p>
-        {versions.isError ? <p role="alert">Current versions could not be loaded ({versions.error instanceof Error ? versions.error.message : 'unknown error'}). You can still choose a build; the server works out the number.</p> : null}
+        {versions.isError ? <p role="alert">Current versions could not be loaded: {friendlyError(versions.error, 'the server did not answer')}. You can still choose a build; the server works out the number.</p> : null}
         <div className={styles.formGrid}>
           <Button type="button" variant="outline" onClick={() => both('web')}>Web update for both</Button>
           <Button type="button" variant="outline" onClick={() => both('apk')}>Android app for both</Button>
@@ -169,7 +171,7 @@ export function AppBuildsPanel() {
         {builds.isPending ? <LoadingNote>Loading builds…</LoadingNote> : null}
         {builds.isError ? (
           <div role="alert">
-            <p>{builds.error instanceof Error ? builds.error.message : 'Builds could not be loaded.'}</p>
+            <p>{friendlyError(builds.error, 'Builds could not be loaded.')}</p>
             <Button variant="outline" onClick={() => void builds.refetch()}>Retry</Button>
           </div>
         ) : null}
@@ -190,7 +192,7 @@ export function AppBuildsPanel() {
               labels={{ caption: 'Recent app builds', loading: 'Loading…', empty: 'Nothing to show.' }}
             />
             </div>
-            <Button variant="outline" loading={builds.isFetching} onClick={() => void builds.refetch()}>Refresh</Button>
+            <RefreshButton loading={builds.isFetching} onClick={() => void builds.refetch()} />
           </>
         ) : null}
       </div>

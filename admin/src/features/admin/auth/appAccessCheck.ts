@@ -1,5 +1,6 @@
 import { ApiError } from '@shared/lib/api/client';
 import type { AppAccess } from '../../../admin-native/appSwitch';
+import { friendlyError } from '../../../admin-native/connection';
 
 /** Delays between attempts when the server is slow, waking up or briefly failing. Tests set this to []. */
 export const retryPolicy = { delays: [600, 1_500] as number[] };
@@ -63,5 +64,5 @@ export async function loadAdminAccess(get: Get, userId: string, isCancelled: () 
     const saved = readSaved(userId);
     return saved ? { kind: 'access', access: saved, source: 'saved' } : { kind: 'scopes' };
   }
-  return { kind: 'error', message: last instanceof Error ? last.message : 'Admin app access could not be verified.' };
+  return { kind: 'error', message: friendlyError(last, 'Admin app access could not be verified.') };
 }

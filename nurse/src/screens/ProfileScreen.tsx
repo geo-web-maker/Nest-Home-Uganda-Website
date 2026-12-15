@@ -15,6 +15,7 @@ import { Icon } from '../ui/Icon';
 import { PillButton } from '../ui/PillButton';
 import { Chip } from '../ui/Chip';
 import { initials } from '../ui/greeting';
+import { friendlyError } from '../lib/friendlyError';
 
 type MailLogEntry = {
   id: string;
@@ -103,14 +104,14 @@ export function ProfileScreen(props: Props) {
     let live = true;
     apiRequest<typeof autoSso>('/auth/auto-sso')
       .then((result) => { if (live) setAutoSso(result); })
-      .catch((error) => { if (live) setAutoSsoError(error instanceof Error ? error.message : 'Automatic sign-in settings could not be loaded.'); })
+      .catch((error) => { if (live) setAutoSsoError(friendlyError(error, 'Automatic sign-in settings could not be loaded.')); })
       .finally(() => { if (live) setAutoSsoLoading(false); });
     return () => { live = false; };
   }, [props.profile?.user_id]);
   async function saveAutoSso(enabled: boolean) {
     setAutoSsoSaving(true); setAutoSsoError('');
     try { setAutoSso(await apiRequest<typeof autoSso>('/auth/auto-sso', { method: 'PATCH', body: JSON.stringify({ enabled }) })); }
-    catch (error) { setAutoSsoError(error instanceof Error ? error.message : 'Automatic sign-in preference could not be saved.'); }
+    catch (error) { setAutoSsoError(friendlyError(error, 'Automatic sign-in preference could not be saved.')); }
     finally { setAutoSsoSaving(false); }
   }
   return <section className="screen mk-profile-screen" aria-labelledby="profile-heading">

@@ -3,6 +3,7 @@ import { apiRequest } from '../../lib/api/client';
 import { compressPhotoBundle, PHOTO_MAX_BYTES } from './compress';
 import { enqueuePhoto, type CachedVisit } from '../../offline/db';
 import type { PhotoType, ServerVisitPhoto } from '../../screens/PhotoSheet';
+import { friendlyError } from '../../lib/friendlyError';
 
 type PhotoMessages = {
   notEnabled: string;
@@ -74,7 +75,7 @@ export function useNursePhotoWorkflow(options: NursePhotoWorkflowOptions) {
       setMessage(messages.saved);
       if (navigator.onLine) void sync();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : messages.failed);
+      setMessage(friendlyError(error, messages.failed));
     }
   }, [visitId, file, visits, photosEnabled, pendingPhotoCount, messages, createId, currentUserId, refreshLocal, setMessage, sync]);
 

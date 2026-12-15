@@ -7,6 +7,7 @@ import { SignatureMethodPicker, type SignatureChoice } from './SignatureMethodPi
 import { biometricAvailable, biometricEvidence, passphraseEvidence } from './signing';
 import { clientSigningProblem, copyHint, nurseSigningProblem } from './rules';
 import type { ClientSigPayload, NurseSigPayload } from './store';
+import { friendlyError } from '../../lib/friendlyError';
 
 type ClientProps = { mode: 'client'; formId: string; defaultName: string; autoEmail: boolean; clientAgreed: boolean; onClientAgreed: (v: boolean) => void; busy?: boolean; onSubmit: (s: ClientSigPayload) => void | Promise<void> };
 type NurseProps = { mode: 'nurse'; formId: string; online: boolean; problem: { message: string } | null; busy?: boolean; onSubmit: (s: NurseSigPayload) => void | Promise<void> };
@@ -45,7 +46,7 @@ function ClientBlock({ formId, defaultName, autoEmail, clientAgreed, onClientAgr
       if (role === 'representative') detail.authority = authority.trim();
       if (method === 'thumbprint') Object.assign(detail, { interpreter_name: interp.name.trim(), interpreter_address: interp.address.trim(), interpreter_language: interp.language.trim(), interpreter_signed: true });
       await onSubmit({ role, method, name: name.trim(), detail, evidence, image: method === 'drawn' || method === 'thumbprint' ? image : null, esign_consent: true, signer_email: role === 'representative' ? email.trim() || null : null });
-    } catch (e) { setError(e instanceof Error ? e.message : 'Signing failed. Try another method.'); }
+    } catch (e) { setError(friendlyError(e, 'Signing failed. Try another method.')); }
   }
 
   return <div className="cf-sign">
@@ -89,7 +90,7 @@ function NurseBlock({ online, problem, busy, onSubmit, formId }: NurseProps) {
     try {
       const evidence = method === 'password' ? { password: pass } : method === 'biometric' ? await biometricEvidence('Clinician', `form-${formId}`) : {};
       await onSubmit({ method, evidence, image: method === 'drawn' ? image : null });
-    } catch (e) { setError(e instanceof Error ? e.message : 'Signing failed.'); }
+    } catch (e) { setError(friendlyError(e, 'Signing failed.')); }
   }
   if (problem) return <div className="cf-sign"><Banner tone="warn">{problem.message}</Banner><Link className="cf-link" to="/profile">Open Profile</Link></div>;
   return <div className="cf-sign">

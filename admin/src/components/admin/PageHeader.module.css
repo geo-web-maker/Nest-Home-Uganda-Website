@@ -4,7 +4,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  /* A page that lays its children out with its own gap sets --page-header-gap: 0 so the two never add up. */
+  margin-bottom: var(--page-header-gap, 16px);
 }
 
 .text {

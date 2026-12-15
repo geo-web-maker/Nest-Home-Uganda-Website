@@ -6,6 +6,7 @@ import { Icon } from '../ui/Icon';
 import { PillButton } from '../ui/PillButton';
 import { NativeUpdater } from '../plugins/NativeUpdater';
 import { WebBundle } from '../platform/webBundle';
+import { friendlyError } from '../lib/friendlyError';
 
 declare const __BUNDLE_VERSION__: string;
 
@@ -98,7 +99,7 @@ function NativeUpdatePrompt() {
       setPhase({ kind: 'working', text: 'Restarting the app…' });
       await WebBundle.applyStaged();
     } catch (error) {
-      setPhase({ kind: 'error', message: error instanceof Error ? error.message : String(error) });
+      setPhase({ kind: 'error', message: friendlyError(error, 'The update could not be completed.') });
     }
   }, [offer]);
 

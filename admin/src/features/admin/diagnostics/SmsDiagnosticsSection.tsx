@@ -6,6 +6,7 @@ import { Button } from '@shared/components/ui/Button';
 import { apiClient } from '@shared/lib/api/client';
 import { dialogs } from '@shared/lib/dialogs';
 import styles from './Diagnostics.module.css';
+import { friendlyError } from '../../../admin-native/connection';
 
 type Sms = { provider: string; test_number: string };
 
@@ -34,7 +35,7 @@ export function SmsDiagnosticsSection() {
         setBalance(Number(result.balance));
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The SMS check could not be completed.');
+      setError(friendlyError(reason, 'The SMS check could not be completed.'));
     } finally { setBusy(''); }
   }
 

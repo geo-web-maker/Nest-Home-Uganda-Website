@@ -1,0 +1,45 @@
+/*
+ * Go-live checklist. One column on a phone; from 900px the to-do cards sit two across and the
+ * progress summary stays at the top. Cards never set a fixed width, so nothing scrolls sideways.
+ */
+.root { display: grid; gap: 16px; min-width: 0; }
+
+.summary { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surf); }
+.summaryText { margin: 0; font-weight: 600; }
+.bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.barFill { display: block; height: 100%; background: var(--leaf, currentColor); border-radius: inherit; transition: width 0.3s ease; }
+
+.note { margin: 0; color: var(--mut); }
+.heading { margin: 0 0 10px; font-size: 1.05rem; }
+.groupTitle { margin: 14px 0 8px; font-size: 0.85rem; color: var(--mut); text-transform: uppercase; letter-spacing: 0.06em; }
+.group:first-child .groupTitle { margin-top: 0; }
+
+.list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; grid-template-columns: minmax(0, 1fr); }
+
+.card { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surf); }
+.card[data-status='done'] { background: transparent; }
+.cardHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.cardTitle { margin: 0; font-size: 1rem; }
+.why { margin: 0; color: var(--mut); font-size: 0.92rem; line-height: 1.5; }
+.how { margin: 0; padding-inline-start: 1.2rem; font-size: 0.92rem; line-height: 1.5; }
+.detail { margin: 0; font-size: 0.88rem; color: var(--mut); }
+
+.fixer { display: grid; gap: 10px; margin-top: 4px; }
+.lineRow { display: grid; gap: 8px; align-items: end; grid-template-columns: minmax(0, 1fr); }
+.fixerActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ok { margin: 0; color: var(--leaf, inherit); font-size: 0.9rem; }
+.error { margin: 0; color: var(--danger); font-size: 0.9rem; }
+
+.doneBlock { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 16px; }
+.doneSummary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.failed { display: grid; gap: 10px; justify-items: start; }
+
+/* Phone: buttons fill the row so they are easy to hit. */
+@media (max-width: 599px) {
+  .fixerActions > button { flex: 1 1 100%; }
+}
+/* Tablet and up: two cards across. */
+@media (min-width: 700px) {
+  .list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lineRow { grid-template-columns: minmax(0, 1fr) auto; }
+}

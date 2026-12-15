@@ -6,6 +6,7 @@ import { SigningBlock } from './SigningBlock';
 import { MAMA_CARE, TRACKER_FIELDS, addDays, tempNeedsAction, trackerKind, unmcProblem } from './rules';
 import { clearDraft, newOpId, readDraft, writeDraft, type DocRow } from './store';
 import { useCareFormsContext } from './useCareForms';
+import { friendlyError } from '../../lib/friendlyError';
 
 type Entry = { date: string; slot: 'AM' | 'PM'; values: Record<string, string>; initials?: string; action?: string; visit_id?: string | null };
 type TData = { week_start: string; entries: Entry[]; care: Record<string, Record<string, string>>; notes: { date: string; text: string }[] };
@@ -40,7 +41,7 @@ export function TrackerSheet({ clientId, clientName, visitId, weekStart, doc, on
       const r = await care!.submit({ op_id: newOpId(), form_id: 'tracker', client_id: clientId, visit_id: null, data: clean() as unknown as Record<string, unknown>, ...(nurse ? { nurse_signature: nurse } : {}) });
       if (nurse) { await clearDraft(userId, clientId, 'tracker', null, weekStart); setStage('done'); return r; }
       onClose();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Could not save. Entries are kept on this device.'); } finally { setBusy(false); }
+    } catch (e) { setError(friendlyError(e, 'Could not save. Entries are kept on this device.')); } finally { setBusy(false); }
   }
   return <Sheet labelledBy="tr-title" className="cf-sheet">
     <h2 id="tr-title">{kind === 'baby' ? 'Baby' : 'Mama'} weekly tracker</h2>

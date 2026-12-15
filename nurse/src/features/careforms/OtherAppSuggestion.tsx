@@ -10,6 +10,7 @@ import { fetchAppAccess, pushToApp, type AppAccess } from '../../platform/appSwi
 import { detectChannel, formatSize, type ApkOffer } from '../../platform/appCenter';
 import { NativeUpdater } from '../../plugins/NativeUpdater';
 import { isNativeAppSwitchAvailable, isOtherAppInstalled, launchOtherApp } from '../../platform/nativeAppSwitch';
+import { friendlyError } from '../../lib/friendlyError';
 
 type Props = { userId?: string; access: AppAccess | null; permanent?: boolean };
 
@@ -91,7 +92,7 @@ export function OtherAppSuggestion({ userId, access, permanent = false }: Props)
         if (!result.url || result.update === false) throw new Error(copy.appSwitch.noApk);
         setOffer(result);
       })
-      .catch((error) => { if (live) setInstallError(error instanceof Error ? error.message : copy.appSwitch.installError); })
+      .catch((error) => { if (live) setInstallError(friendlyError(error, copy.appSwitch.installError)); })
       .finally(() => { if (live) setOfferLoading(false); });
     return () => { live = false; };
   }, [installOpen, offer]);
@@ -124,7 +125,7 @@ export function OtherAppSuggestion({ userId, access, permanent = false }: Props)
       );
       setInstallError(copy.appSwitch.installLaunched);
     } catch (error) {
-      setInstallError(error instanceof Error ? error.message : copy.appSwitch.installError);
+      setInstallError(friendlyError(error, copy.appSwitch.installError));
     } finally { setInstalling(false); }
   }
 

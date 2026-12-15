@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { Modal } from '@shared/components/dialogs/Modal';
 import { Notice } from '@shared/components/dialogs/Notice';
+import { describeMailError, MoreDetails } from './MoreDetails';
 import { Button } from '@shared/components/ui/Button';
 import { Checkbox } from '@shared/components/ui/Checkbox';
 import { Field } from '@shared/components/ui/Field';
@@ -74,6 +75,7 @@ export function MailCompose({ mailboxId, seed, onClose, onDone, onSendLater }: P
   const [uploads, setUploads] = useState<Upload[]>((seed.attachments ?? []).map((file) => asMailAttachment(file)));
   const [busy, setBusy] = useState<'' | 'send' | 'save' | 'delete' | 'attach'>('');
   const [error, setError] = useState('');
+  const [errorDetail, setErrorDetail] = useState('');
   const [editorNotice, setEditorNotice] = useState('');
   const picker = useRef<HTMLInputElement>(null);
   const errorBox = useRef<HTMLDivElement>(null);
@@ -163,10 +165,11 @@ export function MailCompose({ mailboxId, seed, onClose, onDone, onSendLater }: P
 
   async function run(kind: 'send' | 'save' | 'delete' | 'attach', work: () => Promise<void>) {
     setBusy(kind);
-    setError('');
+    setError(''); setErrorDetail('');
     try { await work(); }
     catch (cause) {
-      setError(cause instanceof Error && cause.message ? cause.message : kind === 'send' ? t('mail.sendError') : t('mail.actionError'));
+      const described = describeMailError(cause, kind === 'send' ? t('mail.sendError') : t('mail.actionError'));
+      setError(described.summary); setErrorDetail(described.detail);
       setCloseConfirm(false);
     }
     finally { setBusy(''); }
@@ -273,7 +276,7 @@ export function MailCompose({ mailboxId, seed, onClose, onDone, onSendLater }: P
       {uploads.length ? <AttachmentList attachments={uploads} onRemove={(attachment) => void removeUpload(attachment)} actionLabel={t('mail.remove')} /> : null}
       <p className={styles.hint}>{t('mail.externalWarning')}</p>
       <p className="mr-autosave-status" role="status">{autosaveStatus === 'saving' ? 'Saving draft…' : autosaveStatus === 'error' ? 'Draft autosave failed; save manually.' : draftId ? 'Draft saved' : 'Draft changes will be saved automatically'}</p>
-      {error ? <div ref={errorBox}><Notice tone="error" role="alert">{error}</Notice></div> : null}
+      {error ? <div ref={errorBox}><Notice tone="error" role="alert">{error}<MoreDetails detail={errorDetail} /></Notice></div> : null}
       <ButtonGroup spaced>
         <Button disabled={!canSend} onClick={requestSend}>{busy === 'send' ? t('mail.sending') : t('mail.send')}</Button>
         <Button variant="outline" disabled={busy !== '' || bad.length > 0} onClick={() => void save()}>{t('mail.saveDraft')}</Button>

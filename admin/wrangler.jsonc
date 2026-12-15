@@ -11,6 +11,7 @@
   "routes": [
     { "pattern": "admin.bhcug.com/*", "zone_name": "bhcug.com" }
   ],
+  "triggers": { "crons": ["*/10 * * * *"] },
   "vars": {
     "BACKEND_URL": "https://multi-site-hosting.onrender.com/nest"
   }

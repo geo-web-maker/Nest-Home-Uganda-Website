@@ -14,6 +14,7 @@ import { Notice } from '@shared/components/dialogs/Notice';
 import { StatusBadge } from '@shared/components/ui/Badge';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { SectionHeader } from '@shared/components/dialogs/SectionHeader';
+import { friendlyError } from '../../../admin-native/connection';
 
 type LogRow = { id: string; at: string; provider: string; audience: string; template: string; to_hint: string; status: string; error?: string | null; cost?: number | null; related_type?: string | null; related_id?: string | null };
 type SmsSnapshot = { provider: string; sender_id: string; message_category: string; staff_enabled: boolean; visitor_enabled: boolean; visitor_text: string; daily_limit: number; monthly_cap: number; test_number: string; test_message_only: boolean; delivery_receipts_supported: boolean };
@@ -28,12 +29,12 @@ export function NotificationLogPage() {
   const load = useCallback(async () => {
     setLoading(true); setError('');
     try { const data: any = await apiClient.get('/admin/care/notifications'); setRows(Array.isArray(data) ? data : data.items ?? []); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'Notification history could not be loaded.'); }
+    catch (reason) { setError(friendlyError(reason, 'Notification history could not be loaded.')); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
   return <div className="stage-page">
-    <PageHeader title="Notification delivery log" actions={<Button variant="outline" loading={loading} onClick={() => void load()}>Refresh</Button>} />
+    <PageHeader title="Notification delivery log" onRefresh={() => void load()} refreshing={loading} />
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}
     <section className="stage-panel"><SectionHeader title="Recent attempts" note={<>{loading ? <LoadingNote inline>Loading…</LoadingNote> : `${rows.length} attempt records (maximum 100)`}</>} />
       {rows.length === 0 && !loading ? <p className="stage-empty">No notification attempts have been recorded for the current log window.</p> : <DataTable
@@ -77,7 +78,7 @@ export function SmsSettingsPage() {
     try {
       const result = await apiClient.get<SmsSnapshot>('/admin/care/sms/settings');
       setSnapshot(result); setSenderId(result.sender_id ?? ''); setCategory(result.message_category ?? 'info'); setStaffEnabled(Boolean(result.staff_enabled)); setVisitorEnabled(Boolean(result.visitor_enabled)); setVisitorText(result.visitor_text ?? ''); setDailyLimit(String(result.daily_limit ?? 200)); setMonthlyCap(String(result.monthly_cap ?? 1000)); setTestNumber(result.test_number ?? '');
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'SMS settings could not be loaded.'); }
+    } catch (reason) { setError(friendlyError(reason, 'SMS settings could not be loaded.')); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -102,12 +103,12 @@ export function SmsSettingsPage() {
         await apiClient.patch('/admin/settings/sms', { sender_id: senderId.trim(), message_category: category, staff_enabled: staffEnabled, visitor_enabled: visitorEnabled, visitor_text: visitorText, daily_limit: parsedLimit });
       }
       setNotice('SMS settings saved. Provider credentials remain deployment-managed and are not exposed here.'); await load();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'SMS settings could not be saved. If one section saved before another failed, refresh and verify both sections.'); }
+    } catch (reason) { setError(friendlyError(reason, 'SMS settings could not be saved. If one section saved before another failed, refresh and verify both sections.')); }
     finally { setSaving(false); }
   }
 
   return <div className="stage-page">
-    <PageHeader title="SMS provider & limits" actions={<Button variant="outline" loading={loading} onClick={() => void load()} disabled={saving}>Refresh</Button>} />
+    <PageHeader title="SMS provider & limits" onRefresh={() => void load()} refreshing={loading} refreshDisabled={saving} />
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}{notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}
     {loading ? <section className="stage-panel"><LoadingNote>Loading SMS configuration…</LoadingNote></section> : <>
       <div className="stage-summary-strip"><div><strong>{snapshot?.provider === 'mambosms' ? 'MamboSMS' : 'Console'}</strong><span>Provider from deployment config</span></div><div><strong>{snapshot?.provider === 'mambosms' ? 'Provider-backed' : 'Dry-run'}</strong><span>Send behavior</span></div><div><strong>{snapshot?.delivery_receipts_supported ? 'Supported' : 'Not supported'}</strong><span>Delivery receipts</span></div><div><strong>{snapshot?.monthly_cap ?? '—'}</strong><span>Configured monthly cap</span></div></div>

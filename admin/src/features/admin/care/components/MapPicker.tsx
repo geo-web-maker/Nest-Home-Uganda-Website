@@ -4,6 +4,7 @@ import type * as Leaflet from 'leaflet';
 import { Button } from '@shared/components/ui/Button';
 import { Field } from '@shared/components/ui/Field';
 import styles from './MapPicker.module.css';
+import { friendlyError } from '../../../../admin-native/connection';
 
 /** How the saved location was chosen. Lets staff judge how much to trust it. */
 export type LocationSource = 'pin' | 'gps' | 'search' | 'coordinates' | 'unknown';
@@ -242,7 +243,7 @@ export function MapPicker({ tileUrl, lat, lng, radius, onChange, markers = NO_MA
         setResults(found);
       }
     } catch (reason) {
-      setSearchError(reason instanceof Error ? reason.message : 'Place search failed. Tap the map instead.');
+      setSearchError(friendlyError(reason, 'Place search failed. Tap the map instead.'));
     } finally {
       setSearching(false);
     }

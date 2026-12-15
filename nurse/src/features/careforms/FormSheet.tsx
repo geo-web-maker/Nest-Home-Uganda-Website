@@ -7,6 +7,7 @@ import { administrationProblem, clientOptional, clientTakesPart, defOf, formTitl
 import { clearDraft, newOpId, readDraft, writeDraft, type ClientSigPayload, type DocRow, type NurseSigPayload } from './store';
 import { useCareFormsContext } from './useCareForms';
 import type { FormItem } from './formDefs';
+import { friendlyError } from '../../lib/friendlyError';
 
 type Props = { formId: string; clientId: string; clientName: string; visitId: string | null; doc?: DocRow; onClose: () => void };
 type Data = Record<string, unknown>;
@@ -49,7 +50,7 @@ export function FormSheet({ formId, clientId, clientName, visitId, doc, onClose 
       const r = await care!.submit({ op_id: newOpId(), form_id: formId, client_id: clientId, visit_id: visitId, data: payloadData(), ...extra });
       if (extra.nurse_signature) { await clearDraft(userId, clientId, formId, visitId); setDoneText(r.sent ? 'Signed and saved.' : 'Signed. It is saved on this device and will send when you are online.'); setStage('done'); }
       return true;
-    } catch (e) { setError(e instanceof Error ? e.message : 'Could not save. Your entries are kept on this device.'); return false; } finally { setBusy(false); }
+    } catch (e) { setError(friendlyError(e, 'Could not save. Your entries are kept on this device.')); return false; } finally { setBusy(false); }
   }
   async function saveDraft() { if (await send({})) onClose(); }
   async function toSigning() {

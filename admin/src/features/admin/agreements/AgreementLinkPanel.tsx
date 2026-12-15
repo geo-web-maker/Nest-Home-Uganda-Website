@@ -3,6 +3,7 @@ import { Button } from '@shared/components/ui/Button';
 import { apiClient } from '@shared/lib/api/client';
 import { dialogs } from '@shared/lib/dialogs';
 import styles from './AgreementsPage.module.css';
+import { friendlyError } from '../../../admin-native/connection';
 
 type LinkInfo = {
   state: 'live' | 'legacy' | 'none';
@@ -35,7 +36,7 @@ export function AgreementLinkPanel({ id, link, onChanged, resend }: Props) {
       setMessage(`Link copied (ID ${fresh.link_id}). Paste it into WhatsApp or anywhere else.`);
       onChanged();
     } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : 'Could not copy the link.');
+      setMessage(friendlyError(cause, 'Could not copy the link.'));
     } finally {
       setBusy(false);
     }
@@ -54,7 +55,7 @@ export function AgreementLinkPanel({ id, link, onChanged, resend }: Props) {
       setMessage(`New link created (ID ${fresh.link_id}). Use Copy link or Resend link to give it to the client.`);
       onChanged();
     } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : 'Could not replace the link.');
+      setMessage(friendlyError(cause, 'Could not replace the link.'));
     } finally {
       setBusy(false);
     }

@@ -81,3 +81,7 @@
 }
 
 .care-private-photo { max-width: 100%; border-radius: 8px; }
+
+/* Data requests: the chosen client's full ID, under the picker. */
+.care-data-client { margin: 0 0 16px; color: var(--mut); overflow-wrap: anywhere; }
+.care-data-client code { font-family: monospace; color: var(--ink); }

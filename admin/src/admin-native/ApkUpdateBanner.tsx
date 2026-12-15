@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import styles from '../pwa/InstallHint.module.css';
 import { NativeUpdater } from './nativeUpdater';
+import { friendlyError } from './connection';
 
 type Latest = { update: false } | { update: true; version: string; url: string; sha256?: string | null; release_notes?: string };
 type Phase = { kind: 'idle' } | { kind: 'downloading'; pct: number } | { kind: 'installing' } | { kind: 'error'; message: string };
@@ -41,7 +42,7 @@ export function ApkUpdateBanner() {
         },
       );
     } catch (error) {
-      setPhase({ kind: 'error', message: error instanceof Error ? error.message : String(error) });
+      setPhase({ kind: 'error', message: friendlyError(error, 'The update could not be completed.') });
     }
   }, [latest]);
 

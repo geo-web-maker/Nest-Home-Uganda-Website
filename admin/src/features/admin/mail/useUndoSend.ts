@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { apiClient } from '@shared/lib/api/client';
 import type { ComposeSeed } from './types';
+import { describeMailError } from './MoreDetails';
 
 const UNDO_SEND_MS = 8000;
 
 export type PendingSend = { draftId: string; mailboxId: string; seed: ComposeSeed };
-type MailNotice = { tone: 'success' | 'error'; text: string };
+type MailNotice = { tone: 'success' | 'error'; text: string; detail?: string };
 
 type UseUndoSendOptions = {
   setSeed: Dispatch<SetStateAction<ComposeSeed | null>>;
@@ -48,12 +49,9 @@ export function useUndoSend({
     } catch (cause) {
       // The message stays in Drafts; the reason is shown on the page (the composer is closed).
       const dropped = cause instanceof Error && (cause as { status?: number }).status === 0;
-      const reason = dropped
-        ? 'The server did not answer the send request, so the message may not have been sent.'
-        : cause instanceof Error && cause.message
-          ? cause.message
-          : sendErrorMessage;
-      setNotice({ tone: 'error', text: `${reason} Your message is saved in Drafts.` });
+      const described = describeMailError(cause, sendErrorMessage);
+      const reason = dropped ? 'The server did not answer the send request, so the message may not have been sent.' : described.summary;
+      setNotice({ tone: 'error', text: `${reason} Your message is saved in Drafts.`, detail: described.detail });
       void refreshAll();
     }
   }, [refreshAll, sendErrorMessage, sentMessage, setNotice]);

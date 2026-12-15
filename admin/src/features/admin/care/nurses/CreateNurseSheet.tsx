@@ -5,6 +5,7 @@ import { Field } from '@shared/components/ui/Field';
 import { Notice } from '@shared/components/dialogs/Notice';
 import { apiClient } from '@shared/lib/api/client';
 import { CareSheet } from '../components/CareSheet';
+import { friendlyError } from '../../../../admin-native/connection';
 
 type SupervisorOption = { id: string; name: string; email: string; is_superadmin: boolean };
 
@@ -40,7 +41,7 @@ export function CreateNurseSheet({ onClose, onCreated }: { onClose: () => void; 
       });
       onCreated();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The nurse account could not be created.');
+      setError(friendlyError(reason, 'The nurse account could not be created.'));
     } finally { setBusy(false); }
   }
 

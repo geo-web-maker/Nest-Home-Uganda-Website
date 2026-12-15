@@ -1,5 +1,5 @@
 /* GENERATED from frontend/src. Edit there, then run: node scripts/sync-admin-shared.mjs */
-import { ApiError, apiClient, createApiClient, setAuthHooks } from './client';
+import { ApiError, REQUEST_TIMEOUT_MS, apiClient, createApiClient, setAuthHooks } from './client';
 import { CLIENT_BUILD, isUpgradeRequired, resetUpgradeRequired } from './clientBuild';
 
 const json = (status: number, body: unknown) =>
@@ -183,3 +183,40 @@ describe('client build header and upgrade signal', () => {
   });
 });
 
+
+describe('request timeout', () => {
+  it('turns a stalled request into a network ApiError instead of hanging', async () => {
+    vi.useFakeTimers();
+    const fetchImpl = vi.fn<typeof fetch>((_url, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+    }));
+    const client = createApiClient({ baseUrl: BASE, fetchImpl });
+    const pending = client.get('/slow').catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 1);
+    const error = await pending;
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).status).toBe(0);
+    expect((error as ApiError).message).toMatch(/timed out/i);
+    vi.useRealTimers();
+  });
+
+  it('still honours the caller abort and does not call it a timeout', async () => {
+    const controller = new AbortController();
+    const fetchImpl = vi.fn<typeof fetch>((_url, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+    }));
+    const client = createApiClient({ baseUrl: BASE, fetchImpl });
+    const pending = client.get('/slow', { signal: controller.signal }).catch((error: unknown) => error);
+    controller.abort();
+    expect(((await pending) as ApiError).message).not.toMatch(/timed out/i);
+  });
+
+  it('does not cut off a response once its headers have arrived', async () => {
+    vi.useFakeTimers();
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(json(200, { ok: true }));
+    const client = createApiClient({ baseUrl: BASE, fetchImpl });
+    await expect(client.get('/ok')).resolves.toEqual({ ok: true });
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS * 2);
+    vi.useRealTimers();
+  });
+});

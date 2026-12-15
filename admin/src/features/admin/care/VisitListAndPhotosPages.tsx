@@ -65,7 +65,7 @@ export function VisitListPage() {
   useEffect(() => { void load(); }, [load]);
   const visible = useMemo(() => rows.filter((row) => !status || row.status === status), [rows, status]);
   return <div className="stage-page">
-    <PageHeader title="Visits" actions={<><Button variant="outline" loading={loading} onClick={() => void load()}>Refresh</Button>{canSchedule && <Button onClick={() => navigate('/care/schedule')}>Open schedule</Button>}</>} />
+    <PageHeader title="Visits" onRefresh={() => void load()} refreshing={loading} actions={<>{canSchedule && <Button onClick={() => navigate('/care/schedule')}>Open schedule</Button>}</>} />
     <FilterBar label="Filter visits" meta={`${visible.length} visit${visible.length === 1 ? '' : 's'} shown`}><Field label="Status" kind="select" value={status} onChange={(event) => setStatus(event.target.value)}><option value="">All statuses</option><option value="scheduled">Scheduled</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="missed">Missed</option><option value="cancelled">Cancelled</option></Field></FilterBar>
     {staleAt && <Notice role={null}>{savedLabel(staleAt)}</Notice>}
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}
@@ -107,7 +107,7 @@ export function VisitPhotosPage() {
       const result: any = await apiClient.get('/admin/care/photos');
       const items: Photo[] = Array.isArray(result) ? result : result.items ?? [];
       setPhotos(items.filter((photo) => !['hidden', 'expired'].includes(String(photo.status))));
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Photo gallery could not be loaded.'); }
+    } catch (reason) { setError(friendlyError(reason, 'Photo gallery could not be loaded.')); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -120,7 +120,7 @@ export function VisitPhotosPage() {
       const fresh = (result.items ?? []).find((item: Photo) => item.id === photo.id) as Photo | undefined;
       if (!fresh?.original_path?.path) throw new Error('This photo is no longer available. The link may have expired or the photo may have been hidden.');
       setSelected(fresh); setStreamPath(fresh.original_path.path);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Photo could not be opened.'); }
+    } catch (reason) { setError(friendlyError(reason, 'Photo could not be opened.')); }
   }
   async function hidePhoto(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -131,11 +131,11 @@ export function VisitPhotosPage() {
       setPhotos((current) => current.filter((photo) => photo.id !== hideTarget.id));
       if (selected?.id === hideTarget.id) { setSelected(null); setStreamPath(''); }
       setHideTarget(null); setHideReason(''); setNotice('Photo hidden. The record is retained; deletion is not available.');
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Photo could not be hidden.'); }
+    } catch (reason) { setError(friendlyError(reason, 'Photo could not be hidden.')); }
     finally { setSaving(false); }
   }
   return <div className="stage-page">
-    <PageHeader title="Visit photos" actions={<Button variant="outline" loading={loading} onClick={() => void load()}>Refresh gallery</Button>} />
+    <PageHeader title="Visit photos" onRefresh={() => void load()} refreshing={loading} />
     <Notice role={null}>Every image open is audited. Hidden and expired items are excluded. The gallery does not expose permanent storage URLs.</Notice>
     <FilterBar label="Search photos"><Field label="Search by visit or photo type" type="search" value={filter} onChange={(event) => setFilter(event.target.value)} /></FilterBar>
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}{notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}

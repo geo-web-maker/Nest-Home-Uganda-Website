@@ -10,13 +10,39 @@ export const getConnection = (): Connection => state;
 export const subscribeConnection = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export const useConnection = (): Connection => useSyncExternalStore(subscribeConnection, getConnection, getConnection);
 
-/** Quick check that the server answers. Updates the shared state and returns it. */
+/**
+ * Why the last probe failed. `network` = this network never reached Bloomwell's edge (a carrier or
+ * DNS problem). `server` = the edge answered but the backend did not (asleep, slow or down).
+ */
+export type ProbeFailure = 'network' | 'server' | null;
+export type Probe = { failure: ProbeFailure; edgeMs: number | null; apiMs: number | null; at: number };
+let lastProbe: Probe = { failure: null, edgeMs: null, apiMs: null, at: 0 };
+export const getProbe = (): Probe => lastProbe;
+
+// Mobile networks are slow and a sleeping backend takes up to a minute to wake, so these are generous.
+export const EDGE_TIMEOUT_MS = 10_000;
+export const API_TIMEOUT_MS = 25_000;
+
+async function timed(url: string, ms: number): Promise<number | null> {
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), ms); const started = Date.now();
+  try { await fetch(url, { signal: ctl.signal, cache: 'no-store' }); return Date.now() - started; }
+  catch { return null; }
+  finally { clearTimeout(timer); }
+}
+
+/** Checks the edge first, then the backend. Updates the shared state and returns it. */
 export async function pingServer(): Promise<Connection> {
   if (!navigator.onLine) { set('offline'); return state; }
-  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 4_000);
-  try { await fetch(`${import.meta.env.VITE_API_URL ?? ''}${API_PREFIX}/health`, { signal: ctl.signal, cache: 'no-store' }); set('online'); }
-  catch { set(navigator.onLine ? 'unreachable' : 'offline'); }
-  finally { clearTimeout(timer); }
+  const base = import.meta.env.VITE_API_URL ?? '';
+  const edgeMs = await timed(`${base}/api/edge-ping`, EDGE_TIMEOUT_MS);
+  if (edgeMs === null) {
+    lastProbe = { failure: 'network', edgeMs: null, apiMs: null, at: Date.now() };
+    set(navigator.onLine ? 'unreachable' : 'offline');
+    return state;
+  }
+  const apiMs = await timed(`${base}${API_PREFIX}/health`, API_TIMEOUT_MS);
+  lastProbe = { failure: apiMs === null ? 'server' : null, edgeMs, apiMs, at: Date.now() };
+  set(apiMs === null ? 'unreachable' : 'online');
   return state;
 }
 
@@ -28,10 +54,38 @@ export function installConnectionMonitor(): void {
   void pingServer();
 }
 
-/** Plain-language text for a failed request. Real permission errors (403) keep the server's own message. */
-export function friendlyError(error: unknown, fallback = 'Request failed'): string {
-  if (error instanceof ApiError && error.status === 0) {
-    return state === 'offline' || !navigator.onLine ? "You're offline." : "Connected, but the server isn't responding.";
+/** The sentence for "the device has a network but the app is not getting answers". */
+export function unreachableMessage(): string {
+  return lastProbe.failure === 'network'
+    ? 'Connected, but this network is not reaching Bloomwell. Try Wi-Fi or another mobile network.'
+    : "Connected, but the server isn't responding.";
+}
+
+const TECHNICAL = /failed to fetch|networkerror|load failed|network request failed|unexpected token|unexpected end of json|is not valid json|<!doctype|<html|aborterror|the operation was aborted|signal is aborted|timed? ?out|traceback|internal server error|bad gateway|service unavailable|gateway time-?out|cannot read propert|undefined is not|is not a function|\bat \w+\s*\(/i;
+export const GENERIC_ERROR = 'Something went wrong. Please try again.';
+
+/** True when text reads like a code or transport message a person should never see. */
+export function looksTechnical(message: string): boolean {
+  const text = message.trim();
+  return !text || text.length > 220 || /^[{[]/.test(text) || TECHNICAL.test(text);
+}
+
+/**
+ * Plain-language text for a failed request. Real 4xx answers (a permission error, a validation
+ * message) keep the server's own sentence. Server faults, dropped connections, timeouts and
+ * parse errors never show raw text: they show the offline/unreachable wording or `fallback`.
+ */
+export function friendlyError(error: unknown, fallback: string = GENERIC_ERROR): string {
+  const unreachable = (): string => (state === 'offline' || (typeof navigator !== 'undefined' && !navigator.onLine) ? "You're offline." : unreachableMessage());
+  if (error instanceof ApiError) {
+    if (error.status === 0 || error.status === 408 || error.status === 502 || error.status === 503 || error.status === 504) return unreachable();
+    if (error.status >= 500) return fallback;
+    if (error.status === 429) return 'Too many requests right now. Wait a moment and try again.';
+    return looksTechnical(error.message) ? fallback : error.message;
   }
-  return error instanceof Error ? error.message : fallback;
+  if (error instanceof Error) {
+    if (error instanceof TypeError || error.name === 'AbortError' || error.name === 'TimeoutError') return unreachable();
+    return looksTechnical(error.message) ? fallback : error.message;
+  }
+  return fallback;
 }

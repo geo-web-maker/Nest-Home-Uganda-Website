@@ -23,6 +23,22 @@ export class ApiError extends Error {
   }
 }
 
+/** A stalled mobile connection must fail in a known time instead of hanging. Uploads get longer. */
+export const REQUEST_TIMEOUT_MS = 45_000;
+export const UPLOAD_TIMEOUT_MS = 180_000;
+
+/** One signal that fires when the caller aborts or when `ms` passes, plus a cleanup for the timer. */
+function withTimeout(caller: AbortSignal | undefined, ms: number): { signal: AbortSignal; done: () => void } {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  const onAbort = () => controller.abort();
+  if (caller) {
+    if (caller.aborted) controller.abort();
+    else caller.addEventListener('abort', onAbort, { once: true });
+  }
+  return { signal: controller.signal, done: () => { clearTimeout(timer); caller?.removeEventListener('abort', onAbort); } };
+}
+
 export type RequestOptions = {
   params?: Record<string, string | number | boolean | null | undefined>;
   signal?: AbortSignal;
@@ -136,16 +152,19 @@ export function createApiClient({
     }
 
     let response: Response;
+    const guard = withTimeout(options.signal, isFormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
     try {
       response = await fetchImpl(buildUrl(baseUrl, path, options.params), {
         method,
         headers,
         credentials: 'include',
-        signal: options.signal,
+        signal: guard.signal,
         body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
       });
     } catch (cause) {
-      const reason = cause instanceof Error ? cause.message : String(cause);
+      guard.done();
+      const timedOut = guard.signal.aborted && !options.signal?.aborted;
+      const reason = timedOut ? 'the request timed out' : cause instanceof Error ? cause.message : String(cause);
       const endpoint = `${method} ${API_PREFIX}${path}`;
       networkObserver?.(false);
       throw new ApiError(0, 'network_error',
@@ -153,6 +172,7 @@ export function createApiClient({
         {}, undefined, endpoint);
     }
 
+    guard.done();
     networkObserver?.(true);
     if (response.status === 426) {
       // This copy of the app is older than the server allows. The admin shell reacts to this signal.

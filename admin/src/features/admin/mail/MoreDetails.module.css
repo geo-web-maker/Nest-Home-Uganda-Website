@@ -1,0 +1,4 @@
+.wrap { margin-top: 0.4rem; }
+.toggle { min-height: 44px; padding: 0 0.25rem; border: 0; background: transparent; color: inherit; font: inherit; font-size: 0.85rem; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.detail { max-height: 12rem; margin: 0.25rem 0 0; padding: 0.6rem 0.75rem; overflow: auto; border: 1px solid var(--line); border-radius: 0.5rem; background: rgba(0, 0, 0, 0.18); font: 0.78rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }

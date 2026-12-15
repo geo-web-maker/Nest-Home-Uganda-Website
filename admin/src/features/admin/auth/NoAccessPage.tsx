@@ -8,6 +8,7 @@ import { useAuth } from './useAuth';
 import { fetchAppAccess, pushToApp, type AppAccess } from '../../../admin-native/appSwitch';
 import { isNativeAppSwitchAvailable, isOtherAppInstalled, launchOtherApp } from '../../../admin-native/nativeAppSwitch';
 import styles from './LoginPage.module.css';
+import { friendlyError } from '../../../admin-native/connection';
 
 type Props = { access?: AppAccess | null; accessError?: string };
 
@@ -28,7 +29,7 @@ export function NoAccessPage({ access: suppliedAccess, accessError = '' }: Props
     let live = true;
     fetchAppAccess(<T,>(path: string) => apiClient.get<T>(path))
       .then((result) => { if (live) setAccess(result); })
-      .catch((reason) => { if (live) setMessage(reason instanceof Error ? reason.message : 'Application access could not be verified.'); })
+      .catch((reason) => { if (live) setMessage(friendlyError(reason, 'Application access could not be verified.')); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
   }, [suppliedAccess, accessError]);
@@ -46,7 +47,7 @@ export function NoAccessPage({ access: suppliedAccess, accessError = '' }: Props
         native: isNativeAppSwitchAvailable() ? { isInstalled: isOtherAppInstalled, launch: launchOtherApp } : undefined,
       });
       if (result !== 'navigated') setMessage(result === 'denied' ? 'This account cannot use the nurse app.' : 'The nurse app address is unavailable.');
-    } catch (reason) { setMessage(reason instanceof Error ? reason.message : 'The nurse app could not be opened.'); }
+    } catch (reason) { setMessage(friendlyError(reason, 'The nurse app could not be opened.')); }
     finally { setBusy(false); }
   }
 

@@ -14,6 +14,7 @@ import './client-detail.css';
 import { Notice } from '@shared/components/dialogs/Notice';
 import { CareFormsAdminPanel } from './CareFormsAdminPanel';
 import { LoadingNote } from '../../../../components/admin/LoadingNote';
+import { friendlyError } from '../../../../admin-native/connection';
 
 type Client = {
   id: string;
@@ -154,7 +155,7 @@ export function ClientDetailPage() {
         } catch (reason) {
           setPlaces([]);
           setStays([]);
-          setPlacesError(reason instanceof Error ? reason.message : 'Place history could not be loaded.');
+          setPlacesError(friendlyError(reason, 'Place history could not be loaded.'));
         }
       } else {
         setPlaces([]);
@@ -170,7 +171,7 @@ export function ClientDetailPage() {
         }
       }
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : reason instanceof Error ? reason.message : 'Client details could not be loaded.');
+      setError(reason instanceof ApiError ? reason.message : friendlyError(reason, 'Client details could not be loaded.'));
       setClient(null);
     } finally {
       setLoading(false);
@@ -206,7 +207,7 @@ export function ClientDetailPage() {
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Patient overrides must be a JSON object.');
         parsedOverrides = parsed as Record<string, unknown>;
       } catch (reason) {
-        setError(reason instanceof Error ? reason.message : 'Patient overrides must be valid JSON.');
+        setError(friendlyError(reason, 'Patient overrides must be valid JSON.'));
         setBusy(false);
         return;
       }
@@ -223,7 +224,7 @@ export function ClientDetailPage() {
       setNotice('Client details saved and audited.');
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Client details could not be saved.');
+      setError(friendlyError(reason, 'Client details could not be saved.'));
     } finally { setBusy(false); }
   }
 
@@ -258,7 +259,7 @@ export function ClientDetailPage() {
       setNotice(editingPlaceId ? 'Location updated.' : 'Location created.');
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Location could not be saved.');
+      setError(friendlyError(reason, 'Location could not be saved.'));
     } finally { setBusy(false); }
   }
 
@@ -274,7 +275,7 @@ export function ClientDetailPage() {
       setNotice('Move recorded. The server closes the previous stay and preserves history.');
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The client move could not be saved.');
+      setError(friendlyError(reason, 'The client move could not be saved.'));
     } finally { setBusy(false); }
   }
 

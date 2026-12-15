@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from 'react';
 import { apiClient } from '@shared/lib/api/client';
 import { Button } from '@shared/components/ui/Button';
 import styles from './ImageUploadField.module.css';
+import { friendlyError } from '../../admin-native/connection';
 
 type UploadedMedia = { id: string; public_url: string; mime: string; size_bytes: number };
 
@@ -49,7 +50,7 @@ export function ImageUploadField({ label, value, valueKind, disabled = false, ca
       const media = await apiClient.post<UploadedMedia>('/admin/media', body);
       onChange(valueKind === 'url' ? media.public_url : media.id);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The image could not be uploaded.');
+      setError(friendlyError(reason, 'The image could not be uploaded.'));
     } finally {
       setBusy(false);
     }

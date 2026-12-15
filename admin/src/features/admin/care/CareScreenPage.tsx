@@ -59,6 +59,7 @@ function CareScreenContent({ screen }: { screen: ScreenKey }) {
   const [end, setEnd] = useState('');
   const [settings, setSettings] = useState<Row[]>([]);
   const [readiness, setReadiness] = useState<Row | null>(null);
+  const [clientsFailed, setClientsFailed] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [auditFilters, setAuditFilters] = useState({
@@ -123,7 +124,20 @@ function CareScreenContent({ screen }: { screen: ScreenKey }) {
           setAgreementOptions(agreements.items ?? []);
         } catch { setAgreementOptions([]); }
       }
-      if (screen === 'readiness') setReadiness(result);
+      if (screen === 'readiness') {
+        setReadiness(result);
+        try {
+          const cfg: any = await get('/admin/care/settings');
+          setSettings(cfg.items ?? []);
+        } catch { setSettings([]); }
+      }
+      if (screen === 'data') {
+        try {
+          const c: any = await get('/admin/care/clients');
+          setClientOptions(Array.isArray(c) ? c : (c.items ?? []));
+          setClientsFailed(false);
+        } catch { setClientOptions([]); setClientsFailed(true); }
+      }
       if (screen === 'visits') {
         const c: any = await get('/admin/care/clients');
         const n: any = await get('/admin/care/nurses');
@@ -189,14 +203,7 @@ function CareScreenContent({ screen }: { screen: ScreenKey }) {
 
   return (
     <>
-      <PageHeader
-        title={titles[screen]}
-        actions={
-          <Button variant="outline" onClick={() => void load()}>
-            {t('care.refresh')}
-          </Button>
-        }
-      />
+      <PageHeader title={titles[screen]} onRefresh={() => void load()} refreshing={loading} />
       {staleAt && <Notice role={null}>{savedLabel(staleAt)}</Notice>}
       {error && (
         <Notice tone="error">
@@ -255,6 +262,11 @@ function CareScreenContent({ screen }: { screen: ScreenKey }) {
         onApplyAuditFilters={() => void load()}
         settings={settings}
         onSaveSetting={(id, value) => act(`/admin/care/settings/${encodeURIComponent(id)}`, { value }, 'put')}
+        onSaveSettingStrict={async (id, value) => {
+          await apiClient.put(`/admin/care/settings/${encodeURIComponent(id)}`, { value });
+          await load();
+        }}
+        clientsFailed={clientsFailed}
         readiness={readiness}
         selected={selected}
         onSelectedChange={setSelected}

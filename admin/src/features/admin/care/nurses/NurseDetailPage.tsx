@@ -12,6 +12,7 @@ import './nurse-detail.css';
 import { Notice } from '@shared/components/dialogs/Notice';
 import { MIN_PASSWORD_LENGTH, isWeakPassword } from '@shared/lib/passwordStrength';
 import { LoadingNote } from '../../../../components/admin/LoadingNote';
+import { friendlyError } from '../../../../admin-native/connection';
 
 type NurseDetails = {
   person: { name?: string | null; email?: string | null; phone_e164?: string | null; is_active?: boolean; dual_account?: boolean };
@@ -56,7 +57,7 @@ export function NurseDetailPage() {
       setStaffNumber(result.profile.staff_number ?? '');
     } catch (reason) {
       setDetails(null);
-      setError(reason instanceof ApiError ? reason.message : reason instanceof Error ? reason.message : 'Nurse details could not be loaded.');
+      setError(reason instanceof ApiError ? reason.message : friendlyError(reason, 'Nurse details could not be loaded.'));
     } finally { setLoading(false); }
   }, [userId]);
   useEffect(() => { void load(); }, [load]);
@@ -64,7 +65,7 @@ export function NurseDetailPage() {
   async function runAction(action: () => Promise<unknown>, success: string) {
     setBusy(true); setError(''); setNotice('');
     try { await action(); setNotice(success); await load(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'The action could not be completed.'); }
+    catch (reason) { setError(friendlyError(reason, 'The action could not be completed.')); }
     finally { setBusy(false); }
   }
 

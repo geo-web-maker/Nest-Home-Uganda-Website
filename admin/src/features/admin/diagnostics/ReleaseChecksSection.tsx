@@ -5,6 +5,7 @@ import { Badge } from '@shared/components/ui/Badge';
 import { Button } from '@shared/components/ui/Button';
 import { apiClient } from '@shared/lib/api/client';
 import styles from '../agreements/AgreementDiagnostics.module.css';
+import { friendlyError } from '../../../admin-native/connection';
 
 type CheckStatus = 'pass' | 'warn' | 'fail' | 'skip';
 export type ReleaseCheck = { id: string; status: CheckStatus; detail: string };
@@ -28,7 +29,7 @@ export function ReleaseChecksSection() {
     try {
       setRun(await apiClient.post<Run>('/admin/app-releases/preflight', {}));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The release checks could not be run.');
+      setError(friendlyError(reason, 'The release checks could not be run.'));
     } finally {
       setBusy(false);
     }

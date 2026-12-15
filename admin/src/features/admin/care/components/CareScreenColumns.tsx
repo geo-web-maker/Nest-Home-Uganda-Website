@@ -12,6 +12,7 @@ import type { DataColumn } from '../../../../components/admin/DataTable';
 import { hasScopes } from '../../auth/hasScopes';
 import { pickDevice, pickNurse, pickSupervisor } from '../pickers';
 import type { ScreenKey } from '../careScreenConfig';
+import { friendlyError } from '../../../../admin-native/connection';
 
 type Row = Record<string, any>;
 type Action = (path: string, body?: Row, method?: 'post' | 'patch' | 'put') => Promise<void>;
@@ -86,7 +87,7 @@ export function buildCareScreenColumns({
               setNotice(r.dual_account ? 'Nurse access removed. The staff account remains.' : 'Nurse deleted.');
               await load();
             } catch (e) {
-              setError(e instanceof Error ? e.message : 'Delete failed');
+              setError(friendlyError(e, 'Delete failed'));
             }
           },
         },
@@ -189,7 +190,7 @@ export function buildCareScreenColumns({
                       const photo = (result.items ?? []).find((x: any) => x.id === r.id);
                       setSelected(photo ?? r);
                     } catch (e) {
-                      setError(e instanceof Error ? e.message : 'Photo could not be opened.');
+                      setError(friendlyError(e, 'Photo could not be opened.'));
                     }
                   }}
                 >

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { friendlyError } from '../lib/friendlyError';
 
 /**
  * Headless logic for the in-app "App Center" (the small store inside the app).
@@ -151,7 +152,7 @@ export function useAppCenter(app: AppKind, plugins: AppCenterPlugins) {
       setCheckedAt(new Date());
       setPhase({ kind: 'idle' });
     } catch (error) {
-      setPhase({ kind: 'error', message: error instanceof Error && error.message ? error.message : 'Could not reach the update service. Check your connection and try again.' });
+      setPhase({ kind: 'error', message: friendlyError(error, 'Could not reach the update service. Check your connection and try again.') });
     } finally {
       running.current = false;
     }
@@ -171,7 +172,7 @@ export function useAppCenter(app: AppKind, plugins: AppCenterPlugins) {
         },
       );
     } catch (error) {
-      setPhase({ kind: 'error', message: error instanceof Error ? error.message : String(error) });
+      setPhase({ kind: 'error', message: friendlyError(error, 'The update could not be completed.') });
     }
   }, [apk, app, plugins]);
 
@@ -184,7 +185,7 @@ export function useAppCenter(app: AppKind, plugins: AppCenterPlugins) {
       setPhase({ kind: 'installing' });
       await plugins.webBundle.applyStaged(); // reloads into the new bundle
     } catch (error) {
-      setPhase({ kind: 'error', message: error instanceof Error ? error.message : String(error) });
+      setPhase({ kind: 'error', message: friendlyError(error, 'The update could not be completed.') });
     }
   }, [bundle, plugins]);
 

@@ -17,6 +17,7 @@ import { StatusBadge } from '@shared/components/ui/Badge';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
 import { buildVisitOccurrences, type VisitOccurrence, type VisitRepeat } from './visitSeries';
+import { friendlyError } from '../../../admin-native/connection';
 
 type Visit = Record<string, any> & {
   id: string;
@@ -107,7 +108,7 @@ export function VisitSchedulePage() {
       setClients(clientResult ? (Array.isArray(clientResult) ? clientResult : clientResult.items ?? []) : []);
       setNurses(nurseResult ? (Array.isArray(nurseResult) ? nurseResult : nurseResult.items ?? []) : []);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Schedule could not be loaded.');
+      setError(friendlyError(reason, 'Schedule could not be loaded.'));
     } finally {
       setLoading(false);
     }
@@ -141,7 +142,7 @@ export function VisitSchedulePage() {
       setNurses(Array.isArray(nurseResult) ? nurseResult : nurseResult.items ?? []);
       setCreateOpen(true);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The client and nurse lists could not be loaded.');
+      setError(friendlyError(reason, 'The client and nurse lists could not be loaded.'));
     }
   }
 
@@ -167,7 +168,7 @@ export function VisitSchedulePage() {
         if (placeRows.some((place) => String(place.id) === String(current.place_id))) setPlaceId(String(current.place_id));
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The client’s current stay could not be checked.');
+      setError(friendlyError(reason, 'The client’s current stay could not be checked.'));
     }
   }
 
@@ -192,7 +193,7 @@ export function VisitSchedulePage() {
     try {
       occurrences = buildVisitOccurrences(start, end, repeat, repeatUntil, repeatWeekdays);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The repeat schedule is invalid.');
+      setError(friendlyError(reason, 'The repeat schedule is invalid.'));
       return;
     }
 
@@ -222,7 +223,7 @@ export function VisitSchedulePage() {
         if (reason instanceof ApiError && reason.status === 409 && reason.fields.code === 'nurse_busy') {
           overlapRequests.push(request);
         } else {
-          failures.push(reason instanceof Error ? reason.message : 'A visit could not be created.');
+          failures.push(friendlyError(reason, 'A visit could not be created.'));
         }
       }
     }
@@ -238,7 +239,7 @@ export function VisitSchedulePage() {
             await apiClient.post('/admin/care/visits', { ...request, confirm_overlap: true });
             created += 1;
           } catch (reason) {
-            failures.push(reason instanceof Error ? reason.message : 'An overlapping visit could not be created.');
+            failures.push(friendlyError(reason, 'An overlapping visit could not be created.'));
           }
         }
       }
@@ -275,7 +276,7 @@ export function VisitSchedulePage() {
       setClients(Array.isArray(clientResult) ? clientResult : clientResult.items ?? []);
       setNurses(Array.isArray(nurseResult) ? nurseResult : nurseResult.items ?? []);
     } catch (reason) {
-      setError(reason instanceof Error ? `Reassignment options could not be loaded. Cancellation is still available. ${reason.message}` : 'Reassignment options could not be loaded. Cancellation is still available.');
+      setError('Reassignment options could not be loaded. Cancellation is still available.');
     }
   }
 
@@ -295,7 +296,7 @@ export function VisitSchedulePage() {
       }
       setActionVisit(null); setReplacementNurseId(''); setCancelReason(''); await loadVisits();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The visit could not be changed.');
+      setError(friendlyError(reason, 'The visit could not be changed.'));
     } finally { setSaving(false); }
   }
 

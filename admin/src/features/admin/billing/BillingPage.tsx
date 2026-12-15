@@ -28,6 +28,7 @@ import { newInvoiceItem, type AgreementOption, type EditorItem, type Invoice, ty
 import { BillingInvoiceDetail } from './BillingInvoiceDetail';
 import { useBillingAgreementOptions } from './useBillingAgreementOptions';
 import styles from './BillingPage.module.css';
+import { friendlyError } from '../../../admin-native/connection';
 
 type PageResult<T> = { items: T[]; total: number };
 const today = new Date().toISOString().slice(0, 10);
@@ -133,7 +134,7 @@ export function BillingPage() {
         setReceiptRows([]);
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('billing.loadError'));
+      setError(friendlyError(reason, t('billing.loadError')));
     } finally {
       setLoading(false);
     }
@@ -197,7 +198,7 @@ export function BillingPage() {
         setSelected(result);
         setShowEditor(false);
       } catch (reason) {
-        setError(reason instanceof Error ? reason.message : t('billing.loadError'));
+        setError(friendlyError(reason, t('billing.loadError')));
       }
     },
     [t],
@@ -281,7 +282,7 @@ export function BillingPage() {
       setShowEditor(false);
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('billing.saveError'));
+      setError(friendlyError(reason, t('billing.saveError')));
     } finally {
       setBusy(false);
     }
@@ -299,7 +300,7 @@ export function BillingPage() {
       setSelected(result);
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('billing.issueError'));
+      setError(friendlyError(reason, t('billing.issueError')));
     } finally {
       setBusy(false);
     }
@@ -314,7 +315,7 @@ export function BillingPage() {
       setSelected(null);
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('billing.saveError'));
+      setError(friendlyError(reason, t('billing.saveError')));
     } finally {
       setBusy(false);
     }
@@ -330,7 +331,7 @@ export function BillingPage() {
       anchor.click();
       URL.revokeObjectURL(url);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('billing.downloadError'));
+      setError(friendlyError(reason, t('billing.downloadError')));
     }
   }
 
@@ -362,7 +363,7 @@ export function BillingPage() {
       await openInvoice(selected.id);
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('billing.paymentError'));
+      setError(friendlyError(reason, t('billing.paymentError')));
     } finally {
       setBusy(false);
     }
@@ -376,7 +377,7 @@ export function BillingPage() {
       await apiClient.post(path, {});
       setMessage(t('billing.emailSent'));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('billing.emailError'));
+      setError(friendlyError(reason, t('billing.emailError')));
     } finally {
       setBusy(false);
     }
@@ -389,7 +390,7 @@ export function BillingPage() {
       setMessage(t('billing.whatsappCopied'));
       setError('');
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('billing.whatsappError'));
+      setError(friendlyError(reason, t('billing.whatsappError')));
     }
   }
 
@@ -421,7 +422,7 @@ export function BillingPage() {
       }
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('billing.deleteRecordError'));
+      setError(friendlyError(reason, t('billing.deleteRecordError')));
     } finally {
       setBusy(false);
     }
@@ -438,7 +439,7 @@ export function BillingPage() {
       await openInvoice(selected.id);
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('billing.voidError'));
+      setError(friendlyError(reason, t('billing.voidError')));
     } finally {
       setBusy(false);
     }
@@ -457,7 +458,7 @@ export function BillingPage() {
       if (selected) await openInvoice(selected.id);
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('billing.voidError'));
+      setError(friendlyError(reason, t('billing.voidError')));
     } finally {
       setBusy(false);
     }
@@ -476,7 +477,7 @@ export function BillingPage() {
       setShowEditor(false);
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('billing.reissueError'));
+      setError(friendlyError(reason, t('billing.reissueError')));
     } finally {
       setBusy(false);
     }

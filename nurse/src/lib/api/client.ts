@@ -116,6 +116,9 @@ export function refreshAccessToken(): Promise<string | null> {
 
 const RETRY_STATUS = new Set([502, 503, 504]);
 const RETRY_DELAYS_MS = [700, 1_800, 3_500];
+/** A stalled mobile connection must fail in a known time instead of hanging. */
+const REQUEST_TIMEOUT_MS = 45_000;
+const UPLOAD_TIMEOUT_MS = 180_000;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** A sleeping or restarting backend answers 502/503/504 or drops the connection. Only safe (GET) calls are repeated. */
@@ -123,7 +126,13 @@ async function fetchWithRetry(url: string, init: RequestInit, safe: boolean): Pr
   for (let attempt = 0; ; attempt += 1) {
     const last = !safe || attempt >= RETRY_DELAYS_MS.length;
     try {
-      const response = await fetch(url, init);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), typeof FormData !== 'undefined' && init.body instanceof FormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
+      const callerAbort = () => controller.abort();
+      init.signal?.addEventListener('abort', callerAbort, { once: true });
+      let response: Response;
+      try { response = await fetch(url, { ...init, signal: controller.signal }); }
+      finally { clearTimeout(timer); init.signal?.removeEventListener('abort', callerAbort); }
       if (last || !RETRY_STATUS.has(response.status)) return response;
     } catch (error) {
       if (last || (typeof navigator !== 'undefined' && navigator.onLine === false)) throw error;

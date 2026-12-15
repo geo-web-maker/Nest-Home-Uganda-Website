@@ -9,6 +9,7 @@ import { fetchAppAccess, pushToApp, type AppAccess } from '../../admin-native/ap
 import { detectChannel, formatSize, type ApkOffer } from '../../admin-native/appCenter';
 import { NativeUpdater } from '../../admin-native/nativeUpdater';
 import { isNativeAppSwitchAvailable, isOtherAppInstalled, launchOtherApp } from '../../admin-native/nativeAppSwitch';
+import { friendlyError } from '../../admin-native/connection';
 
 type Props = { userId?: string; access: AppAccess | null; visibleOnThisPage?: boolean; permanent?: boolean };
 
@@ -87,7 +88,7 @@ export function OtherAppSuggestion({ userId, access, visibleOnThisPage = false, 
         if (!result.url || result.update === false) throw new Error(t('appSwitch.noApk'));
         setOffer(result);
       })
-      .catch((error) => { if (live) setInstallError(error instanceof Error ? error.message : t('appSwitch.installError')); })
+      .catch((error) => { if (live) setInstallError(friendlyError(error, t('appSwitch.installError'))); })
       .finally(() => { if (live) setOfferLoading(false); });
     return () => { live = false; };
   }, [installOpen, offer, t]);
@@ -120,7 +121,7 @@ export function OtherAppSuggestion({ userId, access, visibleOnThisPage = false, 
       );
       setInstallError(t('appSwitch.installLaunched'));
     } catch (error) {
-      setInstallError(error instanceof Error ? error.message : t('appSwitch.installError'));
+      setInstallError(friendlyError(error, t('appSwitch.installError')));
     } finally { setInstalling(false); }
   }
 

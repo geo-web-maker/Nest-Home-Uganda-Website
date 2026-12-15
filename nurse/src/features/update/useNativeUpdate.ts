@@ -5,6 +5,7 @@
 import { useState, useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { NativeUpdater } from '../../plugins/NativeUpdater';
+import { friendlyError } from '../../lib/friendlyError';
 
 export type NativeUpdateState =
   | { status: 'idle' }
@@ -37,7 +38,7 @@ export function useNativeUpdate() {
           },
         );
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = friendlyError(err, 'The update could not be completed.');
         setState({ status: 'error', message });
       }
     },

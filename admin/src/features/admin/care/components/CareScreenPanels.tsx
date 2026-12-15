@@ -4,6 +4,7 @@ import { Checkbox } from '@shared/components/ui/Checkbox';
 import { Field } from '@shared/components/ui/Field';
 import { FilterBar } from '../../../../components/admin/FilterBar';
 import { CareFormsCopyLog } from '../settings/CareFormsCopyLog';
+import { ReadinessChecklist, type ReadinessItem, type SettingRow } from '../ReadinessChecklist';
 
 type Setting = Record<string, any>;
 type Readiness = Record<string, any> | null;
@@ -61,43 +62,76 @@ export function CareSettingsPanel({
   );
 }
 
-/** Compact readiness checklist, kept independent from the multi-screen care coordinator. */
-export function CareReadinessPanel({ readiness }: { readiness: Readiness }) {
+/** Go-live checklist: every missing item carries the control to finish it. */
+export function CareReadinessPanel({
+  readiness,
+  settings = [],
+  canWrite = false,
+  onSave,
+}: {
+  readiness: Readiness;
+  settings?: Setting[];
+  canWrite?: boolean;
+  onSave?: (id: string, value: unknown) => Promise<void>;
+}) {
+  const items = (readiness?.items ?? []) as ReadinessItem[];
+  if (!readiness) return <p role="status">Loading checks…</p>;
   return (
-    <div className="care-readiness">
-      <strong>{readiness?.ready ? 'Ready' : 'Not ready'}</strong>
-      {(readiness?.items ?? []).map((item: any) => (
-        <div key={item.id} className="care-check">
-          <b>{item.status}</b>
-          <span>{item.label}</span>
-          {item.detail && <small>{item.detail}</small>}
-        </div>
-      ))}
-    </div>
+    <ReadinessChecklist
+      items={items}
+      settings={settings as SettingRow[]}
+      canWrite={canWrite && Boolean(onSave)}
+      onSave={onSave ?? (async () => {})}
+      noun="go-live checks"
+      grouped
+    />
   );
 }
 
-/** Client data export form; the parent owns the audited request and result state. */
+type ClientChoice = { id?: string; display_name?: string; name?: string };
+
+/** Client data export: pick the client by name. The ID is shown, never typed. */
 export function CareDataRequestPanel({
   clientId,
+  clients,
+  clientsFailed = false,
   selected,
   onClientIdChange,
   onPreview,
 }: {
   clientId: string;
+  clients: ClientChoice[];
+  /** The list could not be loaded: fall back to typing an ID so the screen still works. */
+  clientsFailed?: boolean;
   selected: Record<string, any> | null;
   onClientIdChange: (value: string) => void;
   onPreview: () => void;
 }) {
+  const named = clients
+    .filter((client): client is ClientChoice & { id: string } => Boolean(client.id))
+    .map((client) => ({ id: client.id, name: String(client.display_name ?? client.name ?? 'Unnamed client') }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const current = named.find((client) => client.id === clientId);
   return (
     <>
       <FilterBar
         label="Client data export"
         onSubmit={onPreview}
-        actions={<Button type="submit">Preview export</Button>}
+        actions={<Button type="submit" disabled={!clientId.trim()}>Preview export</Button>}
       >
-        <Field label="Client ID" value={clientId} onChange={(event) => onClientIdChange(event.target.value)} />
+        {clientsFailed ? (
+          <Field label="Client ID" value={clientId} onChange={(event) => onClientIdChange(event.target.value)} />
+        ) : (
+          <Field kind="select" label="Client" value={clientId} onChange={(event) => onClientIdChange(event.target.value)}>
+            <option value="">{named.length ? 'Choose a client' : 'No clients yet'}</option>
+            {named.map((client) => (
+              <option key={client.id} value={client.id}>{`${client.name} (${client.id})`}</option>
+            ))}
+          </Field>
+        )}
       </FilterBar>
+      {current && <p className="care-data-client">Client ID: <code>{current.id}</code></p>}
+      {clientsFailed && <p role="status">The client list could not be loaded, so type the client ID instead.</p>}
       {selected && <pre className="care-data-export">{JSON.stringify(selected, null, 2)}</pre>}
     </>
   );

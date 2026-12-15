@@ -8,6 +8,7 @@ import { Button } from '@shared/components/ui/Button';
 import { Field } from '@shared/components/ui/Field';
 import { MapPicker } from './components/MapPicker';
 import './care-screen.css';
+import { friendlyError } from '../../../admin-native/connection';
 
 type Review = {
   visit?: any;
@@ -28,7 +29,7 @@ export function VisitReviewPage() {
     try {
       setData(await apiClient.get<Review>(`/admin/care/visits/${encodeURIComponent(id)}`));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Visit could not be loaded.');
+      setError(friendlyError(e, 'Visit could not be loaded.'));
     }
   }
   useEffect(() => {

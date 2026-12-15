@@ -60,6 +60,9 @@ type CareScreenFormProps = {
   onApplyAuditFilters: () => void;
   settings: CareRow[];
   onSaveSetting: (id: string, value: unknown) => Promise<void>;
+  /** Like onSaveSetting, but throws on failure so the checklist can show the error beside the field. */
+  onSaveSettingStrict: (id: string, value: unknown) => Promise<void>;
+  clientsFailed?: boolean;
   readiness: CareRow | null;
   selected: CareRow | null;
   onSelectedChange: (value: CareRow | null) => void;
@@ -114,6 +117,8 @@ export function CareScreenForm({
   onApplyAuditFilters,
   settings,
   onSaveSetting,
+  onSaveSettingStrict,
+  clientsFailed,
   readiness,
   selected,
   onPreviewData,
@@ -214,11 +219,13 @@ export function CareScreenForm({
         />
       );
     case 'readiness':
-      return <CareReadinessPanel readiness={readiness} />;
+      return <CareReadinessPanel readiness={readiness} settings={settings} canWrite={canWriteCareConfig} onSave={onSaveSettingStrict} />;
     case 'data':
       return (
         <CareDataRequestPanel
           clientId={clientId}
+          clients={clientOptions}
+          clientsFailed={clientsFailed}
           selected={selected}
           onClientIdChange={onClientIdChange}
           onPreview={onPreviewData}

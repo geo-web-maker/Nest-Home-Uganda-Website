@@ -15,6 +15,7 @@ import { StatusBadge } from '@shared/components/ui/Badge';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { FilterBar, filterBarGrow } from '../../../components/admin/FilterBar';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
+import { friendlyError } from '../../../admin-native/connection';
 
 type Row = Record<string, any> & { id: string };
 const dateTime = (value: unknown) => {
@@ -43,7 +44,7 @@ export function FlagsQueuePage() {
     try {
       const result: any = await apiClient.get('/admin/care/flags');
       setRows(Array.isArray(result) ? result : result.items ?? []);
-    } catch (reasonValue) { setError(reasonValue instanceof Error ? reasonValue.message : 'Flags could not be loaded.'); }
+    } catch (reasonValue) { setError(friendlyError(reasonValue, 'Flags could not be loaded.')); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -56,11 +57,11 @@ export function FlagsQueuePage() {
     try {
       await apiClient.post(`/admin/care/flags/${encodeURIComponent(target.id)}/resolve`, { reason: reason.trim() });
       setNotice('Flag resolved. The note has been added to the audit log.'); setTarget(null); setReason(''); await load();
-    } catch (reasonValue) { setError(reasonValue instanceof Error ? reasonValue.message : 'Flag could not be resolved.'); }
+    } catch (reasonValue) { setError(friendlyError(reasonValue, 'Flag could not be resolved.')); }
     finally { setSaving(false); }
   }
   return <div className="stage-page">
-    <PageHeader title="Flags" actions={<Button variant="outline" loading={loading} onClick={() => void load()}>Refresh</Button>} />
+    <PageHeader title="Flags" onRefresh={() => void load()} refreshing={loading} />
     <div className="stage-summary-strip"><div><strong>{rows.length}</strong><span>Open flags</span></div><div><strong>{rows.filter((row) => /unscheduled|no_visit/i.test(String(row.type))).length}</strong><span>Scheduling review</span></div><div><strong>{rows.filter((row) => /location|distance|accuracy/i.test(String(row.type))).length}</strong><span>Verification</span></div><div><strong>{rows.filter((row) => /photo/i.test(String(row.type))).length}</strong><span>Photo review</span></div></div>
     <FilterBar label="Filter flags"><Field label="Find a flag" type="search" className={filterBarGrow} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Flag, visit or nurse" /><Field label="Type" kind="select" value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">All open flags</option>{kinds.map((kind) => <option key={kind} value={kind}>{label(kind)}</option>)}</Field></FilterBar>
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}{notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}
@@ -97,7 +98,7 @@ export function MyTeamPage() {
       ]);
       setRows(Array.isArray(teamResult) ? teamResult : teamResult.items ?? []);
       setVisits(Array.isArray(visitResult) ? visitResult : visitResult.items ?? []);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Team status could not be loaded.'); }
+    } catch (reason) { setError(friendlyError(reason, 'Team status could not be loaded.')); }
     finally { setLoading(false); }
   }, [canReadVisits]);
   useEffect(() => { void load(); }, [load]);
@@ -108,7 +109,7 @@ export function MyTeamPage() {
   const scheduledToday = visits.filter((visit) => localDateKey(visit.scheduled_start) === todayKey && !['cancelled', 'completed'].includes(String(visit.status))).length;
   const latestVisit = (nurseId: unknown) => visits.filter((visit) => String(visit.nurse_id) === String(nurseId)).sort((a, b) => new Date(String(b.scheduled_start ?? '')).getTime() - new Date(String(a.scheduled_start ?? '')).getTime())[0];
   return <div className="stage-page">
-    <PageHeader title="My team" actions={<Button variant="outline" loading={loading} onClick={() => void load()}>Refresh</Button>} />
+    <PageHeader title="My team" onRefresh={() => void load()} refreshing={loading} />
     <div className="stage-summary-strip"><div><strong>{rows.length}</strong><span>Team members</span></div><div><strong>{active}</strong><span>Active staff</span></div><div><strong>{scheduledToday}</strong><span>Visits in progress or scheduled today</span></div><div><strong>{recentlySeen}</strong><span>Seen in the past 24 hours</span></div></div>
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}
     {loading ? <LoadingNote>Loading team…</LoadingNote> : rows.length === 0 ? <section className="stage-panel"><p>No team members are in your current scope.</p></section> : <section className="stage-panel"><DataTable

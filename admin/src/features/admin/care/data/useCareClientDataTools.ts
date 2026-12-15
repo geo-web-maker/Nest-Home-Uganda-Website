@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { dialogs } from '@shared/lib/dialogs';
 import { apiClient } from '@shared/lib/api/client';
+import { friendlyError } from '../../../../admin-native/connection';
 
 type ClientDataExport = Record<string, unknown>;
 type CareClientDataToolsOptions = {
@@ -27,7 +28,7 @@ export function useCareClientDataTools({ load, setBusy, setError }: CareClientDa
       setExportedData(result);
       setMessage('Client data export loaded. Access has been recorded in the audit log.');
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The client data export could not be loaded.');
+      setError(friendlyError(reason, 'The client data export could not be loaded.'));
     } finally {
       setBusy(false);
     }
@@ -56,7 +57,7 @@ export function useCareClientDataTools({ load, setBusy, setError }: CareClientDa
       setMessage(`Client anonymised. Photos deleted: ${result.photos_deleted}.`);
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The client could not be anonymised.');
+      setError(friendlyError(reason, 'The client could not be anonymised.'));
     } finally {
       setBusy(false);
     }

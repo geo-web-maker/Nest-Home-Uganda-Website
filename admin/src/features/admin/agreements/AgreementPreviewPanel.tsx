@@ -5,6 +5,7 @@ import { Checkbox } from '@shared/components/ui/Checkbox';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
 import { apiClient } from '@shared/lib/api/client';
 import styles from './AgreementsPage.module.css';
+import { friendlyError } from '../../../admin-native/connection';
 
 type PreviewResponse = { html: string };
 
@@ -28,7 +29,7 @@ export function AgreementPreviewPanel({ id, reference }: { id: string; reference
         }
       })
       .catch((cause: unknown) => {
-        if (live) setError(cause instanceof Error ? cause.message : 'Preview unavailable.');
+        if (live) setError(friendlyError(cause, 'Preview unavailable.'));
       });
     return () => { live = false; };
   }, [id, highlight]);
@@ -47,7 +48,7 @@ export function AgreementPreviewPanel({ id, reference }: { id: string; reference
       anchor.remove();
       URL.revokeObjectURL(url);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not download the review copy.');
+      setError(friendlyError(cause, 'Could not download the review copy.'));
     } finally {
       setDownloading(false);
     }

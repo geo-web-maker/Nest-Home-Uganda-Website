@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LoadingNote } from '../ui/Loading';
 import { apiRequest } from '../lib/api/client';
+import { friendlyError } from '../lib/friendlyError';
 import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
 import { PillButton } from '../ui/PillButton';
@@ -12,8 +13,7 @@ type Confirmed = { recovery_codes: string[] };
 function chipKind(severity?: string): 'ok' | 'rv' | 'pd' | 'bad' { return severity === 'critical' || severity === 'error' ? 'bad' : severity === 'warning' ? 'rv' : 'ok'; }
 function when(value: string) { return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)); }
 function errorMessage(error: unknown, fallback: string) {
-  if (error && typeof error === 'object' && 'detail' in error) return String((error as { detail: unknown }).detail);
-  return error instanceof Error ? error.message : fallback;
+  return friendlyError(error, fallback);
 }
 
 export function AuditScreen() {

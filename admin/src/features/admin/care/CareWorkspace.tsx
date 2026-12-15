@@ -3,6 +3,7 @@ import { LoadingNote } from '../../../components/admin/LoadingNote';
 import { pickNurse } from './pickers';
 import { dialogs } from '@shared/lib/dialogs';
 import { useTranslation } from 'react-i18next';
+import { RefreshButton } from '../../../components/admin/RefreshButton';
 import { Button } from '@shared/components/ui/Button';
 import { FilterTabs } from '../../../components/admin/FilterTabs';
 import { ApiError, apiClient } from '@shared/lib/api/client';
@@ -17,6 +18,7 @@ import { DataToolsPanel } from './data/DataToolsPanel';
 import { useCareClientDataTools } from './data/useCareClientDataTools';
 import { requestTotp } from '@shared/lib/totpPrompt';
 import { CareRecordsTable, type CareRecordRow } from './CareRecordsTable';
+import { friendlyError } from '../../../admin-native/connection';
 
 type RecordRow = CareRecordRow;
 type ListResponse = { items?: RecordRow[]; total?: number; ready?: boolean };
@@ -137,7 +139,7 @@ export function CareWorkspace() {
       setPlaceItems(Array.isArray(places.items) ? places.items : []);
       setStayItems(Array.isArray(stays.items) ? stays.items : []);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Client places could not be loaded.');
+      setError(friendlyError(reason, 'Client places could not be loaded.'));
     }
   }, [placeClientId]);
 
@@ -159,7 +161,7 @@ export function CareWorkspace() {
       await load();
     } catch (reason) {
       setError(
-        reason instanceof Error ? reason.message : String(copy.failed ?? 'The action failed.'),
+        friendlyError(reason, String(copy.failed ?? 'The action failed.')),
       );
     }
   }
@@ -185,7 +187,7 @@ export function CareWorkspace() {
       await loadClientPlaces();
       setActionMessage('Place created.');
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Place could not be created.');
+      setError(friendlyError(reason, 'Place could not be created.'));
     } finally {
       setBusy(false);
     }
@@ -205,7 +207,7 @@ export function CareWorkspace() {
       await loadClientPlaces();
       setActionMessage('Client stay updated. The previous open stay is closed by the server.');
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Client move could not be saved.');
+      setError(friendlyError(reason, 'Client move could not be saved.'));
     } finally {
       setBusy(false);
     }
@@ -253,7 +255,7 @@ export function CareWorkspace() {
       );
       setVisitReview(result);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Visit review could not be loaded.');
+      setError(friendlyError(reason, 'Visit review could not be loaded.'));
     } finally {
       setReviewLoading(false);
     }
@@ -272,7 +274,7 @@ export function CareWorkspace() {
       await openVisitReview(reviewVisitId);
       setActionMessage('Visit annotation saved.');
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Annotation could not be saved.');
+      setError(friendlyError(reason, 'Annotation could not be saved.'));
     } finally {
       setBusy(false);
     }
@@ -290,7 +292,7 @@ export function CareWorkspace() {
       await openVisitReview(reviewVisitId);
       setActionMessage('Flag resolved.');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Flag could not be resolved.');
+      setError(friendlyError(failure, 'Flag could not be resolved.'));
     } finally {
       setBusy(false);
     }
@@ -308,7 +310,7 @@ export function CareWorkspace() {
       await load();
     } catch (reason) {
       setError(
-        reason instanceof Error ? reason.message : String(copy.failed ?? 'The action failed.'),
+        friendlyError(reason, String(copy.failed ?? 'The action failed.')),
       );
     }
   }
@@ -322,7 +324,7 @@ export function CareWorkspace() {
       setActionMessage('Action completed. The list has been refreshed.');
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The action could not be completed.');
+      setError(friendlyError(reason, 'The action could not be completed.'));
     } finally {
       setBusy(false);
     }
@@ -340,7 +342,7 @@ export function CareWorkspace() {
         setActionMessage('Visit reassigned.');
         await load();
       })
-      .catch((failure) => setError(failure instanceof Error ? failure.message : 'Visit could not be reassigned.'))
+      .catch((failure) => setError(friendlyError(failure, 'Visit could not be reassigned.')))
       .finally(() => setBusy(false));
   };
 
@@ -388,9 +390,7 @@ export function CareWorkspace() {
           <h1 id="care-title">{String(copy.title ?? 'Care operations')}</h1>
           <p>{String(copy.subtitle ?? '')}</p>
         </div>
-        <Button variant="outline" type="button" onClick={() => void load()} disabled={loading || busy}>
-          {String(copy.refresh ?? 'Refresh')}
-        </Button>
+        <RefreshButton onClick={() => void load()} loading={loading} disabled={busy} label={String(copy.refresh ?? 'Refresh')} />
       </header>
       <FilterTabs
         label="Care sections"

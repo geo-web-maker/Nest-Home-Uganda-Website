@@ -6,6 +6,7 @@ import { Notice } from '@shared/components/dialogs/Notice';
 import { apiClient } from '@shared/lib/api/client';
 import { cx } from '@shared/lib/cx';
 import styles from './Diagnostics.module.css';
+import { friendlyError } from '../../../admin-native/connection';
 
 export type TestClientVisit = {
   id: string; start: string | null; end: string | null; status: string;
@@ -65,7 +66,7 @@ export function TestClientPanel({ status, onChanged }: { status: TestClientStatu
         A test client for the test nurse. Skip days to walk through visits, late alerts and timesheets without waiting.
         This moves the test nurse's data, not the clock, so check-in and sync still run on real time.
       </p>
-      {run.isError ? <Notice tone="error"><p>{run.error instanceof Error ? run.error.message : 'That did not work.'}</p></Notice> : null}
+      {run.isError ? <Notice tone="error"><p>{friendlyError(run.error, 'That did not work.')}</p></Notice> : null}
       {message ? <Notice tone="info"><p>{message}</p></Notice> : null}
       <div className={styles.status}>
         <span className={styles.statusLabel}>Test client</span>

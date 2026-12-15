@@ -8,6 +8,7 @@ import './stage30-38.css';
 import { Notice } from '@shared/components/dialogs/Notice';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { SectionHeader } from '@shared/components/dialogs/SectionHeader';
+import { friendlyError } from '../../../admin-native/connection';
 
 type LastSeen = { nurse_id: string; visit_id: string; captured_at: string; lat: number; lng: number; accuracy_m?: number; verification?: string; event_type?: string };
 const dateTime = (value: unknown) => { const d = new Date(String(value ?? '')); return Number.isNaN(d.getTime()) ? 'Time not recorded' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(d); };
@@ -21,7 +22,7 @@ export function LastSeenMapPage() {
   const load = useCallback(async () => {
     setLoading(true); setError('');
     try { const result: any = await apiClient.get('/admin/care/last-seen'); setRows(Array.isArray(result) ? result : result.items ?? []); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'Last-seen positions could not be loaded.'); }
+    catch (reason) { setError(friendlyError(reason, 'Last-seen positions could not be loaded.')); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -38,7 +39,7 @@ export function LastSeenMapPage() {
   const mapMarker = focused ?? points[0];
   const mapUrl = bounds ? `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(`${bounds.west},${bounds.south},${bounds.east},${bounds.north}`)}&layer=mapnik${mapMarker ? `&marker=${encodeURIComponent(`${Number(mapMarker.lat)},${Number(mapMarker.lng)}`)}` : ''}` : '';
   return <div className="stage-page">
-    <PageHeader title="Last-seen staff positions" actions={<Button variant="outline" loading={loading} disabled={loading} onClick={() => void load()}>Refresh</Button>} />
+    <PageHeader title="Last-seen staff positions" onRefresh={() => void load()} refreshing={loading} />
     <div className="stage-callout"><strong>Privacy notice</strong><p>Positions come from a recorded visit event, not continuous background tracking. Map tiles are not loaded until you select “Load map”; loading them sends the displayed coordinate area to OpenStreetMap. Coordinates are never sent to a third-party map automatically.</p></div>
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}
     <section className="stage-panel"><SectionHeader title="Recorded positions" note={<>{loading ? <LoadingNote inline>Loading…</LoadingNote> : `${points.length} position${points.length === 1 ? '' : 's'} returned by the server`}</>} actions={<ButtonGroup><Button variant="outline" disabled={!points.length} onClick={() => { setMapRequested(false); setFocusNurse(''); }}>Clear map selection</Button><Button disabled={!points.length} onClick={() => setMapRequested(true)}>Load map</Button></ButtonGroup>} />

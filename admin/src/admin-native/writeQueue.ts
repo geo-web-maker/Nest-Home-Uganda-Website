@@ -2,6 +2,7 @@ import Dexie from 'dexie';
 import type { QueryClient } from '@tanstack/react-query';
 import { apiClient, ApiError, setOfflineWriteHook } from '@shared/lib/api/client';
 import { authStore } from '../features/admin/auth/authStore';
+import { friendlyError } from './connection';
 
 /**
  * Offline write queue. Only low-risk updates are saved while the device is offline: enquiry and application
@@ -70,7 +71,7 @@ export async function flushWrites(qc: QueryClient): Promise<void> {
         await call(r.path, r.body); await store.ops.delete(r.id!); sent = true;
       } catch (error) {
         const code = error instanceof ApiError ? error.status : 0;
-        if (code >= 400 && code < 500 && code !== 401 && code !== 429) await store.ops.update(r.id!, { state: 'failed', error: error instanceof Error ? error.message : 'Rejected' });
+        if (code >= 400 && code < 500 && code !== 401 && code !== 429) await store.ops.update(r.id!, { state: 'failed', error: friendlyError(error, 'Rejected') });
         else break; // offline, signed out or server trouble: keep the rest, in order, for the next attempt
       }
     }

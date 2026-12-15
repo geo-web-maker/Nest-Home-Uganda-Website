@@ -17,6 +17,7 @@ import { StatusBadge } from '@shared/components/ui/Badge';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { SectionHeader } from '@shared/components/dialogs/SectionHeader';
 import { TotpGate } from '@shared/components/security/TotpGate';
+import { friendlyError } from '../../../admin-native/connection';
 
 type Row = Record<string, any> & { id?: string };
 type RosterEntry = { name: string; role: string; phone: string; days: string[]; start: string; end: string; override_phone: string; override_until: string };
@@ -52,7 +53,7 @@ export function SOSConsolePage() {
           catch { setFollow(null); }
         }
       } else setFollow(null);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'SOS cases could not be loaded.'); }
+    } catch (reason) { setError(friendlyError(reason, 'SOS cases could not be loaded.')); }
     finally { setLoading(false); }
   }, [id]);
   useEffect(() => { void load(); }, [load]);
@@ -62,19 +63,19 @@ export function SOSConsolePage() {
     if (!id || !canWrite || saving) return;
     setSaving(true); setError('');
     try { await apiClient.post(`/admin/care/sos/${encodeURIComponent(id)}/acknowledge`, {}); setNotice('SOS case acknowledged and audit logged.'); await load(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'SOS case could not be acknowledged.'); }
+    catch (reason) { setError(friendlyError(reason, 'SOS case could not be acknowledged.')); }
     finally { setSaving(false); }
   }
   async function resolveCase(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!id || !canWrite || saving || notes.trim().length < 3) return;
     setSaving(true); setError('');
     try { await apiClient.post(`/admin/care/sos/${encodeURIComponent(id)}/resolve`, { outcome, notes: notes.trim() }); setNotice('SOS outcome and notes saved to the case and audit history.'); setOutcomeOpen(false); setNotes(''); await load(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'SOS case could not be resolved.'); }
+    catch (reason) { setError(friendlyError(reason, 'SOS case could not be resolved.')); }
     finally { setSaving(false); }
   }
   const isClosed = Boolean(selected && ['resolved', 'closed', 'cancelled'].includes(String(selected.status)));
   return <div className="stage-page">
-    <PageHeader title={id ? 'SOS case detail' : 'SOS response console'} onBack={id ? () => navigate('/care/sos') : undefined} backLabel="Back to console" actions={<ButtonGroup size="compact"><Button variant="outline" loading={loading} onClick={() => void load()}>Refresh</Button></ButtonGroup>} />
+    <PageHeader title={id ? 'SOS case detail' : 'SOS response console'} onBack={id ? () => navigate('/care/sos') : undefined} backLabel="Back to console" onRefresh={() => void load()} refreshing={loading} />
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}{notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}
     {!id ? <section className="stage-panel"><SectionHeader title="Current and recent SOS cases" />{rows.length === 0 && !loading ? <p className="stage-empty">No SOS cases are available within your permitted reach.</p> : <DataTable
     columns={[
@@ -128,7 +129,7 @@ function SOSHistoryPageContent() {
     try {
       const caseResult: any = await apiClient.get('/admin/care/sos'); setCases(listItems(caseResult));
       if (canCareRead) { const drillResult: any = await apiClient.get('/admin/care/sos/drills'); setDrills(listItems(drillResult)); }
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'SOS history could not be loaded.'); }
+    } catch (reason) { setError(friendlyError(reason, 'SOS history could not be loaded.')); }
     finally { setLoading(false); }
   }, [canCareRead]);
   useEffect(() => { void load(); }, [load]);
@@ -136,11 +137,11 @@ function SOSHistoryPageContent() {
     event.preventDefault(); if (!canCareWrite || busy || drillNotes.trim().length < 3) return;
     setBusy(true); setError('');
     try { await apiClient.post('/admin/care/sos/drills', { outcome: drillOutcome, notes: drillNotes.trim() }); setNotice('Drill result recorded in the audit history. No live SOS case was created.'); setDrillOpen(false); setDrillNotes(''); await load(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'Drill result could not be recorded.'); }
+    catch (reason) { setError(friendlyError(reason, 'Drill result could not be recorded.')); }
     finally { setBusy(false); }
   }
   return <div className="stage-page">
-    <PageHeader title="SOS history & drills" actions={<ButtonGroup size="compact"><Button variant="outline" loading={loading} disabled={loading} onClick={() => void load()}>Refresh</Button>{canCareWrite && <Button onClick={() => setDrillOpen(true)}>Record drill</Button>}</ButtonGroup>} />
+    <PageHeader title="SOS history & drills" onRefresh={() => void load()} refreshing={loading} actions={<ButtonGroup size="compact">{canCareWrite && <Button onClick={() => setDrillOpen(true)}>Record drill</Button>}</ButtonGroup>} />
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}{notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}
     <section className="stage-panel"><SectionHeader title="SOS case history" note={<>{loading ? <LoadingNote inline>Loading…</LoadingNote> : `${cases.length} cases within your permitted reach`}</>} />
       {cases.length === 0 && !loading ? <p className="stage-empty">No SOS cases have been recorded in your permitted reach.</p> : <DataTable
@@ -201,7 +202,7 @@ export function OnCallRosterPage() {
         setEntries(Object.entries(safeContacts).map(([name, phone]) => ({ name, role: 'Responder', phone: String(phone ?? ''), days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], start: '00:00', end: '23:59', override_phone: '', override_until: '' })));
       }
       setEnabled(Boolean((safeRoster as any).enabled)); setApproved(Boolean((safeRoster as any).approved));
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'On-call roster could not be loaded.'); }
+    } catch (reason) { setError(friendlyError(reason, 'On-call roster could not be loaded.')); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -221,11 +222,11 @@ export function OnCallRosterPage() {
       await apiClient.put('/admin/care/settings/sos.on_call_roster', { value: roster });
       setNotice('Roster and fallback contacts saved and audited. Until scheduled routing is both enabled and approved, all legacy configured contacts remain recipients.');
       await load();
-    } catch (reason) { setError((reason instanceof Error ? reason.message : 'Roster could not be saved.') + ' Because the two settings are stored separately, refresh and verify both the contact list and schedule before relying on this change.'); }
+    } catch (reason) { setError((friendlyError(reason, 'Roster could not be saved.')) + ' Because the two settings are stored separately, refresh and verify both the contact list and schedule before relying on this change.'); }
     finally { setSaving(false); }
   }
   return <div className="stage-page">
-    <PageHeader title="On-call roster" actions={<Button variant="outline" loading={loading} onClick={() => void load()} disabled={loading || saving}>Refresh</Button>} />
+    <PageHeader title="On-call roster" onRefresh={() => void load()} refreshing={loading} refreshDisabled={saving} />
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}{notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}
     <div className="stage-callout"><strong>Routing safety</strong><p>{enabled && approved ? 'Scheduled routing is enabled. If no scheduled entry matches the current time, the dispatcher fails safe to all configured legacy contacts.' : 'Scheduled routing is not both enabled and approved. All configured contact numbers remain the fallback recipients for SOS and critical-care SMS.'} Verify phone numbers and shift coverage before enabling this schedule. These settings do not replace calling local emergency services.</p></div>
     <div className="stage-summary-strip"><div><strong>{configuredContacts}</strong><span>Legacy fallback contacts saved</span></div><div><strong>{entries.length}</strong><span>Roster entries</span></div><div><strong>{enabled ? 'Enabled' : 'Disabled'}</strong><span>Scheduled routing</span></div><div><strong>{approved ? 'Approved' : 'Not approved'}</strong><span>Activation approval</span></div></div>
@@ -280,7 +281,7 @@ export function SOSProcedurePage() {
       const data: any = await apiClient.get('/admin/care/settings'); const current = listItems(data).find((row) => row.id === 'sos.procedure')?.value;
       const text = String(current ?? ''); const parsed = text ? { ...procedureDefaults, ...parseProcedure(text) } : { ...procedureDefaults };
       setForm(parsed); setCurrentlyApproved(text.includes('Status: APPROVED BY DESIGNATED OWNER'));
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'SOS procedure could not be loaded.'); }
+    } catch (reason) { setError(friendlyError(reason, 'SOS procedure could not be loaded.')); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -293,12 +294,12 @@ export function SOSProcedurePage() {
       const text = buildProcedure(form, approve);
       await apiClient.put('/admin/care/settings/sos.procedure', { value: text });
       setCurrentlyApproved(approve); setNotice(approve ? 'Procedure approval text saved and audited. Complete the organisation’s separate readiness/go-live checklist before relying on SOS.' : 'Draft procedure saved and audited; it remains marked not approved.'); await load();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'SOS procedure could not be saved.'); }
+    } catch (reason) { setError(friendlyError(reason, 'SOS procedure could not be saved.')); }
     finally { setSaving(false); }
   }
   function update<K extends keyof typeof procedureDefaults>(key: K, value: string) { setForm((old) => ({ ...old, [key]: value })); }
   return <div className="stage-page">
-    <PageHeader title="SOS procedure" actions={<Button variant="outline" loading={loading} onClick={() => void load()} disabled={loading || saving}>Refresh</Button>} />
+    <PageHeader title="SOS procedure" onRefresh={() => void load()} refreshing={loading} refreshDisabled={saving} />
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}{notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}
     <div className="stage-callout"><strong>{currentlyApproved ? 'Approval text recorded' : 'Not approved for live use'}</strong><p>Approval text alone does not mean the entire system is ready. Verify emergency numbers, responsibilities, response times, contact availability, test delivery, retention, and organisational sign-off outside this screen.</p></div>
     <form className="stage-panel stage-form" onSubmit={(event) => void save(false, event)}>

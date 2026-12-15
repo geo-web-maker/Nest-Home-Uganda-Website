@@ -1,4 +1,4 @@
-.page { display: grid; gap: 18px; }
+.page { --page-header-gap: 0px; display: grid; gap: 18px; }
 .layout { display: grid; grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.6fr); gap: 18px; align-items: start; }
 .listPanel, .editorPanel { min-width: 0; background: var(--surf); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
 .field textarea { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; color: inherit; background: var(--surf); font: inherit; }

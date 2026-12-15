@@ -9,6 +9,7 @@ import {
   type TemplateInfo,
   type TemplateMessage,
 } from './MessageTemplatePanel';
+import { friendlyError } from '../../../admin-native/connection';
 
 type Channel = 'email' | 'sms';
 type WorkflowCallbacks = {
@@ -65,7 +66,7 @@ export function useAgreementMessageTemplates({ setBusy, setError, setNotice }: W
       setMessage(result);
     } catch (cause) {
       if (seq !== loadSeq.current) return;
-      setError(cause instanceof Error ? cause.message : 'Could not load this message template.');
+      setError(friendlyError(cause, 'Could not load this message template.'));
     }
   };
 
@@ -112,7 +113,7 @@ export function useAgreementMessageTemplates({ setBusy, setError, setNotice }: W
       );
       setNotice(result.message);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The test message could not be sent.');
+      setError(friendlyError(cause, 'The test message could not be sent.'));
     } finally {
       setBusy(false);
     }
@@ -134,7 +135,7 @@ export function useAgreementMessageTemplates({ setBusy, setError, setNotice }: W
       setTemplateInfo(result);
       setTemplateJson(JSON.stringify(result.clauses ?? {}, null, 2));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load template versions.');
+      setError(friendlyError(cause, 'Could not load template versions.'));
     } finally {
       setBusy(false);
     }
@@ -179,7 +180,7 @@ export function useAgreementMessageTemplates({ setBusy, setError, setNotice }: W
       setTemplateInfo((current) => ({ ...current, ...result }));
       setTemplateJson(JSON.stringify(result.clauses, null, 2));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load this template version.');
+      setError(friendlyError(cause, 'Could not load this template version.'));
     } finally {
       setBusy(false);
     }
@@ -194,7 +195,7 @@ export function useAgreementMessageTemplates({ setBusy, setError, setNotice }: W
       await openTemplate();
       setNotice(`Draft template v${result.version} saved. Check the clause text against the signed source before publishing.`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Template JSON is invalid or could not be saved.');
+      setError(friendlyError(cause, 'Template JSON is invalid or could not be saved.'));
     } finally {
       setBusy(false);
     }
@@ -212,7 +213,7 @@ export function useAgreementMessageTemplates({ setBusy, setError, setNotice }: W
       await openTemplate();
       setNotice(`Template v${templateInfo.version} published.`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not publish the template.');
+      setError(friendlyError(cause, 'Could not publish the template.'));
     } finally {
       setBusy(false);
     }
@@ -232,7 +233,7 @@ export function useAgreementMessageTemplates({ setBusy, setError, setNotice }: W
       setMessagePreview(null);
       setNotice('Message reset to the default wording.');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not reset this message template.');
+      setError(friendlyError(cause, 'Could not reset this message template.'));
     } finally {
       setBusy(false);
     }

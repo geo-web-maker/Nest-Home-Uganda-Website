@@ -13,6 +13,9 @@ import { useAuth } from './auth/useAuth';
 import styles from './GovernancePages.module.css';
 import { FilterBar, filterBarGrow } from '../../components/admin/FilterBar';
 import { LoadingNote } from '../../components/admin/LoadingNote';
+import { ReadinessSection, useReadiness } from './care/ReadinessChecklist';
+import { hasScopes } from './auth/hasScopes';
+import { friendlyError } from '../../admin-native/connection';
 
 type Release = {
   id: string;
@@ -61,7 +64,7 @@ export function AppReleasesPage() {
       setFormError(''); setVersion(''); setMinimum(''); setDownloadPath(''); setNotes(''); setActive(true);
       await queryClient.invalidateQueries({ queryKey: ['admin', 'app-releases'] });
     },
-    onError: (error) => setFormError(error instanceof Error ? error.message : 'Release could not be published.'),
+    onError: (error) => setFormError(friendlyError(error, 'Release could not be published.')),
   });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setFormError('');
@@ -167,21 +170,18 @@ export function AppReleasesPage() {
 }
 
 export function BackupsHealthPage() {
+  const { user } = useAuth();
+  const canWrite = hasScopes(user, ['carecfg:write']);
+  const data = useReadiness();
   return (
     <section className={styles.page}>
-      <PageHeader title="Backups and hosting health" />
+      <PageHeader title="Backups and hosting health" onRefresh={data.refetch} refreshing={data.fetching} />
       <div className={styles.card}>
-        <h2>Backup provider</h2><p><strong>Not connected yet</strong></p>
-        <p>This application cannot currently verify the latest backup, backup age, retention, or provider-side success.</p>
+        <h2>What this page can and cannot do</h2>
+        <p>This app cannot see your hosting or backup provider, so it cannot check the latest backup, its age or its retention. The three checks below record what a person confirmed by looking at the provider.</p>
       </div>
-      <div className={styles.card}>
-        <h2>Restore proof</h2><p><strong>Not recorded</strong></p>
-        <p>Record a dated restore drill and evidence in the recovery runbook after verifying it in the hosting provider.</p>
-      </div>
-      <div className={styles.card}>
-        <h2>Before go-live</h2>
-        <ul><li>Confirm backup ownership and alert recipients.</li><li>Verify retention and access controls.</li><li>Perform a restore test and record evidence.</li><li>Confirm hosting health monitoring and escalation.</li></ul>
-      </div>
+      <ReadinessSection data={data} include={(id) => id.startsWith('ops.')} noun="hosting checks" canWrite={canWrite} />
+      <p className={styles.sectionMeta}>Next: set how long data is kept in <Link to="/care/data-retention">Data and retention</Link>.</p>
     </section>
   );
 }
@@ -264,25 +264,22 @@ export function CareSettingCataloguePage() {
 }
 
 export function DataRetentionPage() {
-  const settings = useQuery({ queryKey: ['admin', 'retention-settings'], queryFn: () => apiClient.get<{ items: CareSetting[] }>('/admin/care/settings'), retry: false });
-  const readiness = useQuery({ queryKey: ['admin', 'retention-readiness'], queryFn: () => apiClient.get<{ items: { id: string; label: string; status: string; detail?: string }[] }>('/admin/care/readiness'), retry: false });
-  const keys = ['retention.coordinates_months', 'retention.photos_months', 'retention.sos_months', 'retention.requests_months'];
-  const rows = (settings.data?.items ?? []).filter((item) => keys.includes(item.id));
-  return <section className={styles.page}><PageHeader title="Data and retention" />
-    {(settings.isPending || readiness.isPending) ? <LoadingNote>Loading retention and readiness evidence…</LoadingNote> : null}
-    {(settings.isError || readiness.isError) ? <div role="alert"><p>Some retention evidence could not be loaded. No retention job or deletion success is inferred from settings alone.</p><Button variant="outline" onClick={() => { void settings.refetch(); void readiness.refetch(); }}>Retry</Button></div> : null}
-    {settings.data ? <div className={styles.card}><DataTable
-    columns={[
-      { key: 'data-class', header: 'Data class', cell: (row) => row.id.replace('retention.', '').replaceAll('_', ' ') },
-      { key: 'configured-months', header: 'Configured months', cell: (row) => String(row.value) },
-      { key: 'source', header: 'Source', cell: (row) => row.source },
-      { key: 'required-before-go-live', header: 'Required before go-live', cell: (row) => row.required_before_go_live ? 'Yes' : 'No' },
-    ]}
-    rows={rows}
-    getRowKey={(row) => row.id}
-    labels={{ caption: 'Configured retention periods (months)', loading: 'Loading…', empty: 'Nothing to show.' }}
-  /><p>These values show configured policy only. They do not prove a scheduled retention job ran or deleted records.</p></div> : null}
-    {readiness.data ? <div className={styles.card}><h2>Go-live evidence</h2><ul>{readiness.data.items.filter((item) => item.id.startsWith('retention.') || item.id.includes('restore') || item.id.includes('database')).map((item) => <li key={item.id}><strong>{item.label}</strong>: {item.status}{item.detail ? ` — ${item.detail}` : ''}</li>)}</ul></div> : null}
-    <div className={styles.card}><h2>Data subject requests and consent</h2><p>Review and process requests in the existing data requests screen. Consent and privacy notices are configured in Care settings. This page does not create consent records or claim requests are fulfilled.</p><p><a href="/care/data-requests">Open data requests</a> · <a href="/care/settings">Open care settings</a></p></div>
-  </section>;
+  const { user } = useAuth();
+  const canWrite = hasScopes(user, ['carecfg:write']);
+  const data = useReadiness();
+  return (
+    <section className={styles.page}>
+      <PageHeader title="Data and retention" onRefresh={data.refetch} refreshing={data.fetching} />
+      <div className={styles.card}>
+        <h2>How long each kind of data is kept</h2>
+        <p>Set a number of months for each kind of data. Saving sets the policy only. It does not show that a deletion job has run.</p>
+      </div>
+      <ReadinessSection data={data} include={(id) => id.startsWith('retention.')} noun="retention periods" canWrite={canWrite} />
+      <div className={styles.card}>
+        <h2>Requests and consent</h2>
+        <p>Handle requests from clients in Data requests. Privacy and consent wording is set in Care readiness.</p>
+        <p><Link to="/care/data-requests">Open data requests</Link> · <Link to="/care/readiness">Open care readiness</Link> · <Link to="/backups">Open backups and hosting</Link></p>
+      </div>
+    </section>
+  );
 }

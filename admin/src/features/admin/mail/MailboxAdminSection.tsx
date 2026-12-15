@@ -1,3 +1,4 @@
+import { RefreshButton } from '../../../components/admin/RefreshButton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
@@ -12,6 +13,8 @@ import { Field } from '@shared/components/ui/Field';
 import { apiClient } from '@shared/lib/api/client';
 import pageStyles from './MailPage.module.css';
 import styles from './MailboxAdminSection.module.css';
+import { friendlyError } from '../../../admin-native/connection';
+import { describeMailError, MoreDetails } from './MoreDetails';
 
 type AdminMailbox = {
   id: string;
@@ -39,7 +42,7 @@ type Listing = { mailboxes: AdminMailbox[]; assignable_users: { id: string; name
 type Preview = { messages: { folder: string; at: string; subject: string; from: string; system: boolean }[] };
 type Action = { kind: 'rename' | 'reassign' | 'delete'; box: AdminMailbox };
 
-const errorText = (error: unknown) => (error instanceof Error && error.message ? error.message : 'The request failed.');
+const errorText = (error: unknown) => (friendlyError(error, 'The request failed.'));
 
 /** Every taken mail address, whether it holds real mail, and what can be done with it. Mounted only after TOTP. */
 /** Loads on click, so the authenticator pop-up appears first and the list only shows once the code is accepted. */
@@ -53,7 +56,7 @@ export function MailboxAdminSection() {
   const [value, setValue] = useState('');
   const [moveTo, setMoveTo] = useState('');
   const [purge, setPurge] = useState(false);
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string; detail?: string } | null>(null);
 
   const list = useQuery({
     queryKey: ['mail', 'admin-mailboxes'],
@@ -70,7 +73,7 @@ export function MailboxAdminSection() {
 
   const close = () => { setAction(null); setValue(''); setMoveTo(''); setPurge(false); };
   const done = (text: string) => { setMessage({ tone: 'success', text }); close(); void client.invalidateQueries({ queryKey: ['mail'] }); };
-  const fail = (error: unknown) => setMessage({ tone: 'error', text: errorText(error) });
+  const fail = (error: unknown) => { const described = describeMailError(error, 'The request failed.'); setMessage({ tone: 'error', text: described.summary, detail: described.detail }); };
 
   const run = useMutation({
     mutationFn: async () => {
@@ -95,14 +98,14 @@ export function MailboxAdminSection() {
     <section className={pageStyles.panel} aria-label="Mailboxes and addresses">
       <SectionHeader
         title="Mailboxes and addresses"
-        actions={unlocked ? <Button variant="outline" size="compact" loading={list.isFetching} onClick={() => void list.refetch()}>Refresh</Button> : undefined}
+        actions={unlocked ? <RefreshButton loading={list.isFetching} onClick={() => void list.refetch()} /> : undefined}
       />
       {!unlocked ? (
         <Button variant="outline" onClick={() => setUnlocked(true)}>Manage mailboxes</Button>
       ) : (
         <>
-          {message ? <Notice tone={message.tone} floating onDismiss={() => setMessage(null)}>{message.text}</Notice> : null}
-          {list.isError ? <Notice tone="error">{errorText(list.error)}</Notice> : null}
+          {message ? <Notice tone={message.tone} floating onDismiss={() => setMessage(null)}>{message.text}<MoreDetails detail={message.detail} /></Notice> : null}
+          {list.isError ? <Notice tone="error">{errorText(list.error)}<MoreDetails detail={describeMailError(list.error, '').detail} /></Notice> : null}
           <FilterBar
             label="Mailbox filters"
             actions={(
@@ -147,7 +150,7 @@ export function MailboxAdminSection() {
                 </div>
                 {!box.can_delete && box.delete_blocked_reason ? <div className={styles.meta}>{box.delete_blocked_reason}</div> : null}
                 {open === box.id ? (
-                  preview.isError ? <Notice tone="error">{errorText(preview.error)}</Notice> : (
+                  preview.isError ? <Notice tone="error">{errorText(preview.error)}<MoreDetails detail={describeMailError(preview.error, '').detail} /></Notice> : (
                     <ul className={styles.preview}>
                       {(preview.data?.messages ?? []).map((m, index) => (
                         <li key={`${m.at}-${index}`}>{new Date(m.at).toLocaleDateString()} · {m.folder} · {m.system ? 'system' : m.from} · {m.subject}</li>

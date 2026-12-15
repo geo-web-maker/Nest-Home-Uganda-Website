@@ -1,10 +1,11 @@
 import { apiClient } from '@shared/lib/api/client';
 import { dialogs } from '@shared/lib/dialogs';
+import { friendlyError } from '../../../admin-native/connection';
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const rowsOf = (data: any): Row[] => (Array.isArray(data) ? data : (data?.items ?? [])); // eslint-disable-line @typescript-eslint/no-explicit-any
 const fail = async (e: unknown) => {
-  await dialogs.alert(e instanceof Error ? e.message : 'Could not load the list.');
+  await dialogs.alert(friendlyError(e, 'Could not load the list.'));
   return null;
 };
 

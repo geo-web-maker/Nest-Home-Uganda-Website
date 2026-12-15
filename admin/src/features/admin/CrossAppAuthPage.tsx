@@ -8,6 +8,7 @@ import { SectionHeader } from '@shared/components/dialogs/SectionHeader';
 import { apiClient } from '@shared/lib/api/client';
 import { useAuth } from './auth/useAuth';
 import styles from './GovernancePages.module.css';
+import { friendlyError } from '../../admin-native/connection';
 
 type AutoSsoUser = { id: string; name: string; email: string; active: boolean; is_superadmin: boolean; auto_sso_enabled: boolean; auto_sso_allowed: boolean; effective_enabled: boolean };
 type Listing = { master_enabled: boolean; items: AutoSsoUser[]; total: number; page: number; page_size: number };
@@ -42,7 +43,7 @@ export function CrossAppAuthPage() {
   return <section className={styles.page}>
     <SectionHeader title="Cross-app authentication" note="Control automatic sign-in between the Nest admin and nurse applications." />
     <Notice tone="warning"><strong>Automatic SSO is disabled by default.</strong><p>Keep the master switch off to prevent automatic cross-app sign-in for everyone. Manual, user-initiated app switching remains available. Enabling the master switch alone does not opt every user in.</p></Notice>
-    {failure ? <Notice tone="error"><p>{failure instanceof Error ? failure.message : 'The cross-app authentication settings could not be loaded or saved.'}</p><Button variant="outline" size="compact" onClick={() => void settings.refetch()}>Retry</Button></Notice> : null}
+    {failure ? <Notice tone="error"><p>{friendlyError(failure, 'The cross-app authentication settings could not be loaded or saved.')}</p><Button variant="outline" size="compact" onClick={() => void settings.refetch()}>Retry</Button></Notice> : null}
     {data ? <>
       <article className={styles.card}>
         <h2>Master automatic SSO switch</h2>
