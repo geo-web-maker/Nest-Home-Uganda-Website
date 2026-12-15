@@ -89,3 +89,22 @@
 .userRow small { color: var(--mut); overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 @media (max-width: 640px) { .userRow { align-items: flex-start; flex-direction: column; } }
+
+.statusList { display: grid; gap: 0.35rem; margin: 0.5rem 0; padding-left: 1.1rem; }
+
+/* Live backup diagnostics and deliberately confirmed test actions. */
+.healthGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; }
+.healthCheck, .markerCard { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surf); }
+.healthCheck h3, .markerCard strong { margin: 0; font-size: .95rem; }
+.healthCheck p, .markerCard span { margin: 0; color: var(--mut); font-size: .86rem; line-height: 1.5; overflow-wrap: anywhere; }
+.healthCheckHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.missingVars { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.markerGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; margin-top: 12px; }
+.markerCard { gap: 7px; }
+.secretList, .runList { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.secretList li, .runList li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.secretList li:last-child, .runList li:last-child { border-bottom: 0; }
+.secretList code, .healthCheck code, .card code { overflow-wrap: anywhere; }
+.runList li > div { display: grid; gap: 3px; min-width: 0; }
+.runList li span { color: var(--mut); font-size: .82rem; }
+@media (max-width: 640px) { .healthCheck, .markerCard { padding: 12px; } .secretList li, .runList li { align-items: flex-start; } }

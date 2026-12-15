@@ -24,7 +24,7 @@
 | Frontends | React + Vite. Public site uses Vite SSG. Admin and nurse apps are client-side SPAs. |
 | Backend | **FastAPI (Python)**. Hand-rolled JWT auth already exists. Nurses use the same auth system with a new role. |
 | Database | **MongoDB (Atlas)**. No SQL migrations: use collections, validators and indexes. Table names in Section 6 are collection names. Postgres only if a hard need appears (none today). |
-| Backups | Same design as BallotBox: scheduled dump to **immutable Backblaze B2** storage, plus a second MongoDB database used as rolling copy and restore-test target. Production DB must move off the free M0 tier before real data. See 16.2. |
+| Backups | Same design as BallotBox: scheduled dump to **immutable Backblaze B2** storage, plus a second MongoDB database used as rolling copy and restore-test target. These backups do not depend on the database plan, so they work on a free or a paid database. See 16.2. |
 | Roles | `super_admin`, `admin`, `supervisor`, `nurse`. See Section 5. |
 | Scheduling | Visits are scheduled by the **supervisor of that nurse** (admins and super admins can too). |
 | Ad hoc visits | **Off by default.** A **super admin** can switch them on (globally, with optional per-nurse override). See 7.3, 11.13, 12.8. |

@@ -1,16 +1,102 @@
-name: backup-operations-check
+name: backup-fallback
+# The always-on backend runs the nightly backup itself (backend/app/jobs.py -> run_db_backup) and writes
+# mongodb/<label>/latest.json to B2. This workflow is only the safety net: it runs a few hours after the
+# backend's slot, reads those markers, and stops immediately when both backups are recent, so GitHub
+# minutes are only spent on a night the backend missed.
 on:
+  schedule:
+    - cron: "30 0 * * *"   # 03:30 Africa/Kampala, two hours after the backend's 01:30 slot
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Run the backup even if a recent one exists"
+        type: boolean
+        default: false
 permissions:
   contents: read
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
 jobs:
-  remind-private-db-backup:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      primary: ${{ steps.age.outputs.primary }}
+      care: ${{ steps.age.outputs.care }}
     steps:
       - uses: actions/checkout@v4
-      - name: Confirm the approved private-database procedure is documented
+      - name: Validate required GitHub backup secrets
+        env:
+          B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
+          B2_KEY: ${{ secrets.B2_KEY }}
+          B2_SECRET: ${{ secrets.B2_SECRET }}
+          BACKUP_BUCKET: ${{ secrets.BACKUP_BUCKET }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          BACKUP_SOURCE_URI_PRIMARY: ${{ secrets.BACKUP_SOURCE_URI_PRIMARY }}
+          BACKUP_SOURCE_URI_CARE: ${{ secrets.BACKUP_SOURCE_URI_CARE }}
+        run: python3 scripts/validate-github-backup-env.py
+      - name: Look for a recent backup marker in B2
+        id: age
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.B2_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_SECRET }}
+          AWS_DEFAULT_REGION: us-east-1
+          B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
+          BACKUP_BUCKET: ${{ secrets.BACKUP_BUCKET }}
+          MAX_AGE_HOURS: ${{ vars.BACKUP_MAX_AGE_HOURS || '20' }}
+          FORCE: ${{ inputs.force }}
         run: |
-          test -s docs/BACKUP_AND_RECOVERY_B2.md
-          test -s scripts/backup-mongodb-to-b2.sh
-          test -s scripts/restore-mongodb-from-b2.sh
-          echo 'GitHub runner does not connect to MongoDB. Follow docs/BACKUP_AND_RECOVERY_B2.md on the owner-controlled host.'
+          python3 - <<'PY'
+          import json, os, subprocess, datetime as dt
+          out = open(os.environ["GITHUB_OUTPUT"], "a")
+          limit = dt.timedelta(hours=float(os.environ["MAX_AGE_HOURS"]))
+          for label in ("primary", "care"):
+              need = "true"
+              r = subprocess.run(["aws", "--endpoint-url", os.environ["B2_ENDPOINT"], "s3", "cp",
+                                  f"s3://{os.environ['BACKUP_BUCKET']}/mongodb/{label}/latest.json", "-"],
+                                 capture_output=True, text=True)
+              if r.returncode == 0 and os.environ.get("FORCE") != "true":
+                  try:
+                      done = dt.datetime.fromisoformat(json.loads(r.stdout)["finishedAt"])
+                      age = dt.datetime.now(dt.timezone.utc) - done
+                      need = "false" if dt.timedelta(0) <= age < limit else "true"
+                      print(f"{label}: last backup {age} ago -> {'skip' if need == 'false' else 'run'}")
+                  except Exception:
+                      print(f"{label}: marker unreadable -> run")
+              else:
+                  print(f"{label}: no marker (or forced) -> run")
+              out.write(f"{label}={need}\n")
+          PY
+
+  backup:
+    needs: check
+    if: needs.check.outputs.primary == 'true' || needs.check.outputs.care == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pymongo==4.19.0 boto3==1.43.114 "cryptography>=47,<48"
+      - name: Back up primary database
+        if: needs.check.outputs.primary == 'true'
+        env: &env
+          BACKUP_SOURCE_URI_PRIMARY: ${{ secrets.BACKUP_SOURCE_URI_PRIMARY }}
+          BACKUP_SOURCE_URI_CARE: ${{ secrets.BACKUP_SOURCE_URI_CARE }}
+          BACKUP_SOURCE_DB_PRIMARY: ${{ vars.BACKUP_SOURCE_DB_PRIMARY }}
+          BACKUP_SOURCE_DB_CARE: ${{ vars.BACKUP_SOURCE_DB_CARE }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
+          B2_KEY: ${{ secrets.B2_KEY }}
+          B2_SECRET: ${{ secrets.B2_SECRET }}
+          BACKUP_BUCKET: ${{ secrets.BACKUP_BUCKET }}
+        run: python backend/app/core/db_backup.py primary
+      - name: Back up care database
+        if: needs.check.outputs.care == 'true'
+        env: *env
+        run: |
+          [ -n "$BACKUP_SOURCE_URI_CARE" ] || { echo 'BACKUP_SOURCE_URI_CARE is not set; skipping care backup'; exit 0; }
+          python backend/app/core/db_backup.py care

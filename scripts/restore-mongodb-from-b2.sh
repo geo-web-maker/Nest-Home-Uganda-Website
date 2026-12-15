@@ -17,6 +17,13 @@ expected="$(awk '{print $1}' "$workdir/backup.enc.sha256")"
 actual="$(sha256sum "$workdir/backup.enc" | awk '{print $1}')"
 [[ "$expected" == "$actual" ]] || { echo "Backup checksum mismatch" >&2; exit 1; }
 openssl enc -d -aes-256-cbc -pbkdf2 -in "$workdir/backup.enc" -out "$workdir/backup.archive.gz" -pass env:BACKUP_PASSPHRASE
-mongorestore --uri "$BACKUP_RESTORE_URI" --archive="$workdir/backup.archive.gz" --gzip --drop
+if [[ "$BACKUP_OBJECT_KEY" == *.tar.gz.enc ]]; then
+  # Made by the backend / GitHub fallback (backend/app/core/db_backup.py): a tar of <db>/<collection>.bson.
+  mkdir "$workdir/dump" && tar -xzf "$workdir/backup.archive.gz" -C "$workdir/dump"
+  cat "$workdir"/dump/manifest.json; echo
+  mongorestore --uri "$BACKUP_RESTORE_URI" --drop "$workdir/dump"
+else
+  mongorestore --uri "$BACKUP_RESTORE_URI" --archive="$workdir/backup.archive.gz" --gzip --drop
+fi
 printf 'Restore command completed against the isolated target. Compare expected collection counts before accepting the drill.
 '

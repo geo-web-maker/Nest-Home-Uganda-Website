@@ -34,6 +34,13 @@ class Settings(BaseSettings):
     b2_key: str = ""
     b2_secret: str = ""
     backup_bucket: str = ""
+    # In-process nightly backup (app/jobs.py). The GitHub workflow is only a fallback.
+    backup_passphrase: str = ""
+    backup_enabled: bool = True
+    backup_hour: int = Field(default=1, ge=0, le=23)
+    backup_minute: int = Field(default=30, ge=0, le=59)
+    # A backup newer than this counts as "done"; both the backend and GitHub skip when it is.
+    backup_max_age_hours: float = Field(default=20.0, gt=0, le=168)
     secret_key: str = ""
     access_token_minutes: int = 15
     refresh_token_days: int = 7
@@ -116,8 +123,9 @@ class Settings(BaseSettings):
 
     # Long random key CI uses to publish app releases (and nothing else). Empty = key publishing disabled.
     release_publish_key: str = ""
-    # GitHub access for the Builds panel (start a release build, watch its run). Fine-grained token with
-    # Contents: read and write, Actions: read, on this one repository. Empty = panel shows "not set up".
+    # GitHub access for release builds and backup workflow monitoring/dispatch. Fine-grained token:
+    # Contents: write, Actions: write, Secrets: read, Variables: read, on this one repository.
+    # Empty = GitHub panels show "not set up". Secret values are never read or returned.
     github_repo: str = ""  # owner/name
     github_token: str = ""
     github_branch: str = "main"

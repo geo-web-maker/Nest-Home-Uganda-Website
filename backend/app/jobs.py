@@ -38,6 +38,27 @@ async def _audit_job_failure(job_name: str) -> None:
 
 
 
+async def run_db_backup(force: bool = False) -> dict:
+    """Nightly encrypted MongoDB backup to B2. Skips a database whose last backup is still fresh."""
+    settings = get_settings()
+    if not settings.backup_enabled:
+        return {"_": {"status": "skipped", "reason": "backups are switched off"}}
+    try:
+        from app.core.db_backup import run_backups
+
+        results = await run_backups(settings, force=force)
+    except Exception:
+        log.exception("database backup job failed")
+        await _audit_job_failure("run_db_backup")
+        return {"_": {"status": "failed"}}
+    for label, result in results.items():
+        if result.get("status") == "failed":
+            await _audit_job_failure(f"run_db_backup.{label}")
+        else:
+            log.info("database backup %s: %s", label, result.get("status"))
+    return results
+
+
 async def run_reminders() -> None:
     try:
         count = await notifications.send_reminders()
@@ -264,6 +285,18 @@ def build_scheduler() -> AsyncIOScheduler:
         id="push_delivery_retry",
         max_instances=1,
         coalesce=True,
+    )
+    # Primary backup runner. misfire_grace_time lets a late start (restart, deploy) still run it, and
+    # the GitHub fallback (backup.yml) only works when this has not produced a fresh marker.
+    scheduler.add_job(
+        run_db_backup,
+        "cron",
+        hour=get_settings().backup_hour,
+        minute=get_settings().backup_minute,
+        id="db_backup",
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=3 * 3600,
     )
     scheduler.add_job(
         run_retention, "cron", hour=3, minute=0, id="retention", max_instances=1, coalesce=True

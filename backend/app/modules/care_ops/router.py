@@ -1,9 +1,10 @@
+import asyncio
 import re
 from datetime import UTC, datetime
 
 import httpx
 from beanie import PydanticObjectId
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -18,6 +19,8 @@ from app.core.photo_store import (
 from app.modules.audit.models import AuditLog
 from app.modules.care_clients.models import CareClient
 from app.modules.care_ops.dispatch import notify_sos
+from app.modules.care_ops.backup_health import build_backup_health
+from app.modules.app_releases import github_builds
 from app.modules.care_ops.models import (
     CareAlert,
     CareConsent,
@@ -72,6 +75,14 @@ class SOSOutcomeBody(BaseModel):
 class SOSDrillBody(BaseModel):
     outcome: str = Field(pattern="^(passed|failed|blocked)$")
     notes: str = Field(min_length=3, max_length=1000)
+
+
+class BackupTestBody(BaseModel):
+    confirm: bool
+    force: bool = True
+
+
+_backup_run_lock = asyncio.Lock()
 
 
 async def audit(actor, action, kind, item_id, before=None, after=None):
@@ -1267,6 +1278,99 @@ async def anonymise_client_data(
     }
 
 
+@router.get("/ops/backup/health")
+async def ops_backup_health(
+    request: Request,
+    _: Principal = Depends(require_scopes("system:manage")),
+):
+    """Live, secret-safe diagnostics for internal and GitHub backup paths."""
+    settings = get_settings()
+    return await build_backup_health(
+        settings, scheduler_running=bool(getattr(request.app.state, "backup_scheduler_running", False))
+    )
+
+
+@router.post("/ops/backup/internal/run")
+async def run_internal_backup_test(
+    body: BackupTestBody,
+    principal: Principal = Depends(require_scopes("system:manage")),
+):
+    """Run a real encrypted backup now; it never restores over or changes the live database."""
+    if not body.confirm:
+        raise HTTPException(status_code=422, detail="Confirm that you want to create a real encrypted backup.")
+    settings = get_settings()
+    if not settings.backup_enabled:
+        raise HTTPException(status_code=409, detail="Internal backups are disabled (NEST_BACKUP_ENABLED=false).")
+    if _backup_run_lock.locked():
+        raise HTTPException(status_code=409, detail="An internal backup test is already running in this process.")
+
+    async with _backup_run_lock:
+        diagnostics = await build_backup_health(
+            settings, scheduler_running=False, include_github=False
+        )
+        required = {"config", "database", "storage", "encryption"}
+        blocked = [item for item in diagnostics["internal"]["checks"]
+                   if item["key"] in required and item["status"] != "ready"]
+        if blocked:
+            raise HTTPException(
+                status_code=409,
+                detail={"message": "Internal backup preflight failed. Fix the listed checks first.",
+                        "checks": blocked},
+            )
+
+        from app.jobs import run_db_backup
+
+        results = await run_db_backup(force=True)
+        failed = [label for label, result in results.items() if result.get("status") == "failed"]
+        succeeded = [label for label, result in results.items() if result.get("status") == "succeeded"]
+        if failed or not succeeded:
+            run_status = "failed" if failed else "skipped"
+        else:
+            run_status = "succeeded"
+        try:
+            await audit(
+                principal, "care.backup.internal_test", "backup", "internal",
+                after={"status": run_status, "databases": sorted(succeeded), "failed": sorted(failed)},
+            )
+        except Exception:
+            # Backup outcome must be returned even if the audit store is temporarily unavailable.
+            pass
+        return {"status": run_status, "results": results, "message": (
+            "The internal backup completed and the B2 marker was written." if run_status == "succeeded"
+            else "The internal backup did not complete. Review the per-database result and backend logs."
+        )}
+
+
+@router.post("/ops/backup/github/run")
+async def dispatch_github_backup_test(
+    body: BackupTestBody,
+    principal: Principal = Depends(require_scopes("system:manage")),
+):
+    """Dispatch the repository's real backup.yml workflow; force opts into a full fallback dump."""
+    if not body.confirm:
+        raise HTTPException(status_code=422, detail="Confirm that you want to dispatch the GitHub backup workflow.")
+    result = await github_builds.dispatch_backup_workflow(force=body.force)
+    try:
+        await audit(
+            principal, "care.backup.github_dispatch", "backup", "github",
+            after={"status": result["status"], "force": result["force"],
+                   "workflow_run_id": result.get("workflow_run_id")},
+        )
+    except Exception:
+        pass
+    return result
+
+
+async def _last_backup_status(settings) -> dict:
+    """Last backup per database from the B2 marker; never raises into the status page."""
+    try:
+        from app.core.db_backup import latest_status
+
+        return await latest_status(settings)
+    except Exception:
+        return {}
+
+
 @router.get("/ops/status")
 async def ops_status(_: Principal = Depends(require_scopes("system:manage"))):
     settings = get_settings()
@@ -1285,4 +1389,6 @@ async def ops_status(_: Principal = Depends(require_scopes("system:manage"))):
         ),
         "push_sender": settings.push_sender,
         "restore_test_status": "owner-maintained care setting",
+        "backup_enabled": settings.backup_enabled and bool(settings.backup_passphrase),
+        "last_backup": await _last_backup_status(settings),
     }

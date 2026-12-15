@@ -11,8 +11,6 @@ Generated from `backend/app/modules/settings/care_keys.py`. Empty values use the
 | `CARE_FIELD_MAX_ACCURACY_M` | `field.max_accuracy_m` | integer | `100` | Yes | field |
 | `CARE_GEO_DEFAULT_RADIUS_M` | `geo.default_radius_m` | integer | `150` | Yes | geo |
 | `CARE_GEO_MAX_ACCURACY_M` | `geo.max_accuracy_m` | integer | `100` | Yes | geo |
-| `CARE_OPS_DATABASE_OFF_M0` | `ops.database_off_m0` | boolean | `False` | Yes | ops |
-| `CARE_OPS_DATABASE_TIER_OK` | `ops.database_tier_ok` | boolean | `False` | Yes | ops |
 | `CARE_OPS_RESTORE_TEST_PASSED` | `ops.restore_test_passed` | boolean | `False` | Yes | ops |
 | `CARE_PHOTOS_GUIDANCE` | `photos.guidance` | text | `''` | Yes | photos |
 | `CARE_PRIVACY_NOTICE_TEXT` | `privacy.notice_text` | text | `''` | Yes | privacy |

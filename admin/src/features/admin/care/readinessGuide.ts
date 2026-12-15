@@ -101,22 +101,10 @@ export const READINESS_GUIDE: Record<string, ReadinessGuide> = {
     title: 'Keep data requests for', group: 'retention', kind: 'number', unit: 'months', min: 1, max: 120,
     why: 'Closed data requests are deleted after this time.',
   },
-  'ops.database_tier_ok': {
-    title: 'Database plan can carry live data', group: 'hosting', kind: 'toggle',
-    why: 'Free database plans have no backups and can be paused. Live client records need a paid plan.',
-    how: ['Open your database provider and check the plan.', 'Tick the box only when the plan includes automatic backups.'],
-    confirm: 'I checked: the database plan includes automatic backups',
-  },
-  'ops.database_off_m0': {
-    title: 'Database is not on the free M0 tier', group: 'hosting', kind: 'toggle',
-    why: 'The free MongoDB M0 cluster has no backups and limited storage.',
-    how: ['Open MongoDB Atlas and look at the cluster tier.', 'It must be M10 or higher.'],
-    confirm: 'I checked: the database is M10 or higher',
-  },
   'ops.restore_test_passed': {
     title: 'A restore test worked', group: 'hosting', kind: 'toggle',
     why: 'A backup only counts once you have restored it somewhere safe and seen the data come back.',
-    how: ['Restore the latest backup into a new, separate database.', 'Open it and check recent clients and visits are there.', 'Write the date in your recovery notes, then tick the box.'],
+    how: ['Run the monthly restore drill (or start it by hand) in GitHub Actions. It restores the newest backup into the second database.', 'Open it and check recent clients and visits are there.', 'Write the date in your recovery notes, then tick the box.'],
     confirm: 'I restored a backup and the data was complete',
   },
   'team.supervisor_and_nurse': {

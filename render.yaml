@@ -10,69 +10,94 @@ services:
     healthCheckPath: /api/v1/health
     autoDeployTrigger: checksPass   # deploy only after the GitHub checks pass
     envVars:
-      - key: APP_ENV
+      - key: NEST_APP_ENV
         value: production
-      - key: SCHEDULER_ENABLED
+      - key: NEST_SCHEDULER_ENABLED
         value: "true"
-      - key: TRUST_PROXY
+      - key: NEST_TRUST_PROXY
         value: "true"
-      - key: COOKIE_SAMESITE
+      - key: NEST_COOKIE_SAMESITE
         value: none            # the admin and nurse apps are on other origins; requires HTTPS
-      - key: MONGODB_URI
+      - key: NEST_MONGODB_URI
         sync: false
-      - key: MONGODB_DB
+      - key: NEST_MONGODB_DB
         sync: false
-      - key: CARE_MONGODB_URI
+      - key: NEST_CARE_MONGODB_URI
         sync: false
-      - key: CARE_MONGODB_DB
+      - key: NEST_CARE_MONGODB_DB
         sync: false
-      - key: SECRET_KEY
+      # Backend-first encrypted backups to Backblaze B2.
+      - key: NEST_B2_ENDPOINT
+        sync: false
+      - key: NEST_B2_KEY
+        sync: false
+      - key: NEST_B2_SECRET
+        sync: false
+      - key: NEST_BACKUP_BUCKET
+        sync: false
+      - key: NEST_BACKUP_PASSPHRASE
+        sync: false
+      - key: NEST_BACKUP_ENABLED
+        value: "true"
+      - key: NEST_BACKUP_HOUR
+        value: "1"
+      - key: NEST_BACKUP_MINUTE
+        value: "30"
+      - key: NEST_BACKUP_MAX_AGE_HOURS
+        value: "20"
+      - key: NEST_GITHUB_REPO
+        sync: false
+      - key: NEST_GITHUB_TOKEN
+        sync: false
+      - key: NEST_GITHUB_BRANCH
+        value: main
+      - key: NEST_SECRET_KEY
         generateValue: true
-      - key: IP_HASH_SALT
+      - key: NEST_IP_HASH_SALT
         generateValue: true
-      - key: CORS_ORIGINS
+      - key: NEST_CORS_ORIGINS
         sync: false
-      - key: FRONTEND_URL
+      - key: NEST_FRONTEND_URL
         sync: false
-      - key: FIRST_SUPERADMIN_EMAIL
+      - key: NEST_FIRST_SUPERADMIN_EMAIL
         sync: false
-      - key: FIRST_SUPERADMIN_PASSWORD
+      - key: NEST_FIRST_SUPERADMIN_PASSWORD
         sync: false
-      - key: S3_ENDPOINT
+      - key: NEST_S3_ENDPOINT
         sync: false
-      - key: S3_REGION
+      - key: NEST_S3_REGION
         sync: false
-      - key: S3_BUCKET_PUBLIC
+      - key: NEST_S3_BUCKET_PUBLIC
         sync: false
-      - key: S3_BUCKET_PRIVATE
+      - key: NEST_S3_BUCKET_PRIVATE
         sync: false
-      - key: S3_BUCKET_MAIL
+      - key: NEST_S3_BUCKET_MAIL
         sync: false
       - key: NEST_PG_URL
         sync: false
-      - key: MAIL_MIGRATIONS_REQUIRED
+      - key: NEST_MAIL_MIGRATIONS_REQUIRED
         value: "true"
       - key: NEST_MAIL_SECRET_KEY
         sync: false
       - key: NEST_MAIL_DOMAIN
         sync: false
-      - key: S3_KEY
+      - key: NEST_S3_KEY
         sync: false
-      - key: S3_SECRET
+      - key: NEST_S3_SECRET
         sync: false
-      - key: SMS_PROVIDER
+      - key: NEST_SMS_PROVIDER
         value: mambosms
-      - key: MAMBOSMS_API_KEY
+      - key: NEST_MAMBOSMS_API_KEY
         sync: false
-      - key: CLOUDINARY_CLOUD_NAME
+      - key: NEST_CLOUDINARY_CLOUD_NAME
         sync: false
-      - key: CLOUDINARY_API_KEY
+      - key: NEST_CLOUDINARY_API_KEY
         sync: false
-      - key: CLOUDINARY_API_SECRET
+      - key: NEST_CLOUDINARY_API_SECRET
         sync: false
-      - key: PUSH_SENDER
+      - key: NEST_PUSH_SENDER
         value: fake            # change to the real sender only after Firebase secrets are set
-      - key: FCM_PROJECT_ID
+      - key: NEST_FCM_PROJECT_ID
         sync: false
-      - key: FCM_SERVICE_ACCOUNT_JSON
+      - key: NEST_FCM_SERVICE_ACCOUNT_JSON
         sync: false

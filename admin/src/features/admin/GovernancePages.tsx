@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@shared/components/ui/Button';
 import { Field } from '@shared/components/ui/Field';
 import { Checkbox } from '@shared/components/ui/Checkbox';
+import { StatusBadge } from '@shared/components/ui/Badge';
 import { PageHeader } from '../../components/admin/PageHeader';
 import { AppBuildsPanel } from './AppBuildsPanel';
 import { DataTable } from '../../components/admin/DataTable';
@@ -169,18 +170,222 @@ export function AppReleasesPage() {
   );
 }
 
+type BackupCheck = { key: string; label: string; status: string; detail: string; missing?: string[] };
+type BackupMarker = { finished_at: string; age_seconds: number; fresh: boolean; source: string; size?: number; documents?: number } | null;
+type BackupRun = { id?: number; run_number?: number; status?: string; conclusion?: string | null; event?: string; created_at?: string; updated_at?: string; url?: string };
+type BackupHealth = {
+  generated_at: string;
+  internal: {
+    ready: boolean;
+    checks: BackupCheck[];
+    last_backups: { primary?: BackupMarker; care?: BackupMarker };
+    schedule: { enabled: boolean; hour: number; minute: number; timezone: string };
+  };
+  github: {
+    configured: boolean;
+    repository?: string | null;
+    status: string;
+    detail: string;
+    workflow: { status: string; name: string; state?: string; url?: string };
+    secrets: {
+      status: string;
+      detail?: string;
+      required: { name: string; present: boolean | null }[];
+      optional: { name: string; present: boolean | null }[];
+      missing: string[];
+      optional_missing?: string[];
+    };
+    variables: { status: string; detail?: string; optional: { name: string; present: boolean | null }[]; present: string[] };
+    runs: BackupRun[];
+    runs_status?: string;
+  };
+};
+type InternalBackupResult = { status: string; message: string; results: Record<string, { status?: string; error?: string; reason?: string; documents?: number; finishedAt?: string }> };
+type GithubBackupResult = { status: string; force: boolean; repository: string; url: string; workflow_run_id?: number };
+
+const BACKUP_HEALTH_KEY = ['admin', 'care', 'backup-health'] as const;
+const displayCheckStatus = (status: string) => status === 'ready' ? 'success' : status === 'failed' || status === 'missing' ? 'failed' : status;
+const statusText = (status: string) => status === 'ready' ? 'Passed' : status === 'failed' ? 'Failed' : status === 'missing' ? 'Missing' : status === 'warning' ? 'Needs attention' : status === 'unknown' ? 'Not verified' : status;
+const ageLabel = (seconds: number) => {
+  if (!Number.isFinite(seconds) || seconds < 0) return 'Age unavailable';
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return hours >= 24 ? `${Math.floor(hours / 24)}d ${hours % 24}h old` : `${hours}h ${minutes}m old`;
+};
+
 export function BackupsHealthPage() {
   const { user } = useAuth();
   const canWrite = hasScopes(user, ['carecfg:write']);
+  const canManage = hasScopes(user, ['system:manage']);
   const data = useReadiness();
+  const queryClient = useQueryClient();
+  const [confirmInternal, setConfirmInternal] = useState(false);
+  const [confirmGithub, setConfirmGithub] = useState(false);
+  const [forceGithub, setForceGithub] = useState(false);
+  const health = useQuery({
+    queryKey: BACKUP_HEALTH_KEY,
+    enabled: canManage,
+    retry: false,
+    queryFn: () => apiClient.get<BackupHealth>('/admin/care/ops/backup/health'),
+  });
+  const internalRun = useMutation({
+    mutationFn: () => apiClient.post<InternalBackupResult>('/admin/care/ops/backup/internal/run', { confirm: true, force: true }),
+    onSuccess: async () => {
+      setConfirmInternal(false);
+      await queryClient.invalidateQueries({ queryKey: BACKUP_HEALTH_KEY });
+    },
+  });
+  const githubRun = useMutation({
+    mutationFn: () => apiClient.post<GithubBackupResult>('/admin/care/ops/backup/github/run', { confirm: true, force: forceGithub }),
+    onSuccess: async () => {
+      setConfirmGithub(false);
+      await queryClient.invalidateQueries({ queryKey: BACKUP_HEALTH_KEY });
+    },
+  });
+  const refresh = () => { data.refetch(); if (canManage) void health.refetch(); };
+  const checks = health.data?.internal.checks ?? [];
+  const internalPreflight = ['config', 'database', 'storage', 'encryption'].every((key) => checks.find((item) => item.key === key)?.status === 'ready');
+  const github = health.data?.github;
+
   return (
     <section className={styles.page}>
-      <PageHeader title="Backups and hosting health" onRefresh={data.refetch} refreshing={data.fetching} />
+      <PageHeader title="Backups and hosting health" onRefresh={refresh} refreshing={data.fetching || health.isFetching} />
+
       <div className={styles.card}>
-        <h2>What this page can and cannot do</h2>
-        <p>This app cannot see your hosting or backup provider, so it cannot check the latest backup, its age or its retention. The three checks below record what a person confirmed by looking at the provider.</p>
+        <h2>What this page checks</h2>
+        <p>Live checks cover the Nest backend database connections, its nightly scheduler, Backblaze B2 access, recent backup markers, and the GitHub Actions fallback. A bucket connection check is read-only; running a backup is what tests the actual encrypted upload and write permissions.</p>
+        <p className={styles.sectionMeta}>This page does not read Render or Vercel billing, machine CPU/memory, or provider-level uptime metrics. Check those in the hosting provider dashboard.</p>
       </div>
-      <ReadinessSection data={data} include={(id) => id.startsWith('ops.')} noun="hosting checks" canWrite={canWrite} />
+
+      {!canManage ? (
+        <div className={styles.card}>
+          <h2>Live diagnostics are restricted</h2>
+          <p>Live backup, database and GitHub checks require the <code>system:manage</code> permission. The owner-recorded restore drill checklist remains visible below.</p>
+        </div>
+      ) : null}
+
+      {canManage && health.isPending ? <LoadingNote>Checking database, storage and GitHub backup configuration…</LoadingNote> : null}
+      {canManage && health.isError ? (
+        <div role="alert" className={styles.card}>
+          <h2>Live diagnostics could not be loaded</h2>
+          <p>{friendlyError(health.error, 'The live health endpoint did not respond. Check API connectivity and system:manage access.')}</p>
+          <Button variant="outline" onClick={() => void health.refetch()}>Try again</Button>
+        </div>
+      ) : null}
+
+      {canManage && health.data ? <>
+        <div className={styles.section}>
+          <div className={styles.healthCheckHead}>
+            <h2 className={styles.sectionTitle}>Internal backup and app health</h2>
+            <StatusBadge status={health.data.internal.ready ? 'success' : 'warning'}>
+              {health.data.internal.ready ? 'Healthy' : 'Needs attention'}
+            </StatusBadge>
+          </div>
+          <p className={styles.sectionMeta}>
+            Nightly schedule: {health.data.internal.schedule.enabled ? 'enabled' : 'disabled'} · {String(health.data.internal.schedule.hour).padStart(2, '0')}:{String(health.data.internal.schedule.minute).padStart(2, '0')} ({health.data.internal.schedule.timezone})
+          </p>
+          <div className={styles.healthGrid}>
+            {health.data.internal.checks.map((item) => (
+              <article className={styles.healthCheck} key={item.key}>
+                <div className={styles.healthCheckHead}>
+                  <h3>{item.label}</h3>
+                  <StatusBadge status={displayCheckStatus(item.status)}>{statusText(item.status)}</StatusBadge>
+                </div>
+                <p>{item.detail}</p>
+                {item.missing?.length ? <p className={styles.missingVars}>Missing: {item.missing.map((name) => <code key={name}>{name}</code>)}</p> : null}
+              </article>
+            ))}
+          </div>
+          <div className={styles.card}>
+            <h3>Latest backup markers</h3>
+            <p className={styles.sectionMeta}>A marker is written only after the backup object and checksum upload have been verified. The marker confirms upload completion, not a successful restore.</p>
+            <div className={styles.markerGrid}>
+              {(['primary', 'care'] as const).map((label) => {
+                const marker = health.data!.internal.last_backups[label];
+                return <div className={styles.markerCard} key={label}>
+                  <strong>{label === 'primary' ? 'Primary database' : 'Care database'}</strong>
+                  {marker ? <>
+                    <StatusBadge status={marker.fresh ? 'success' : 'warning'}>{marker.fresh ? 'Fresh' : 'Stale'}</StatusBadge>
+                    <span>{ageLabel(marker.age_seconds)}</span>
+                    <span>Source: {marker.source}</span>
+                    <span>{marker.documents ?? '—'} documents recorded</span>
+                  </> : <span>No valid latest.json backup marker was found.</span>}
+                </div>;
+              })}
+            </div>
+          </div>
+          <div className={styles.card}>
+            <h3>Run an internal backup test</h3>
+            <p>This creates a new encrypted dump of the live primary/care database and uploads it to B2, then verifies the uploaded object and marker. It does not restore over, edit or delete the live database. This is a real backup operation and may consume storage and database resources.</p>
+            <Checkbox label="I understand this will create and upload a fresh backup of the live database." checked={confirmInternal} onChange={(event) => setConfirmInternal(event.target.checked)} />
+            {internalRun.isError ? <p role="alert" className={styles.formError}>{friendlyError(internalRun.error, 'The internal backup did not complete.')}</p> : null}
+            {internalRun.data ? <div role="status" className={internalRun.data.status === 'succeeded' ? styles.formOk : styles.formError}>
+              <p>{internalRun.data.message}</p>
+              <ul className={styles.statusList}>{Object.entries(internalRun.data.results).map(([label, result]) => <li key={label}>{label}: <strong>{result.status ?? 'unknown'}</strong>{result.documents !== undefined ? ` · ${result.documents} documents` : ''}{result.error ? ` · ${result.error}` : ''}{result.reason ? ` · ${result.reason}` : ''}</li>)}</ul>
+            </div> : null}
+            <Button disabled={!confirmInternal || !internalPreflight || internalRun.isPending} loading={internalRun.isPending} onClick={() => internalRun.mutate()}>
+              {internalRun.isPending ? 'Running internal backup…' : 'Run internal backup now'}
+            </Button>
+            {!internalPreflight ? <p className={styles.sectionMeta}>The test is disabled until the required variables, live databases, B2 access and encryption checks pass.</p> : null}
+          </div>
+        </div>
+
+        <div className={styles.section}>
+          <h2 className={styles.sectionTitle}>GitHub Actions fallback</h2>
+          <div className={styles.card}>
+            <div className={styles.healthCheckHead}>
+              <h3>{github?.repository || 'GitHub repository not configured'}</h3>
+              <StatusBadge status={displayCheckStatus(github?.status ?? 'unknown')}>{statusText(github?.status ?? 'unknown')}</StatusBadge>
+            </div>
+            <p>{github?.detail ?? 'GitHub diagnostics are unavailable.'}</p>
+            <p>Workflow: <strong>{github?.workflow?.name ?? 'backup.yml'}</strong> · {statusText(github?.workflow?.status ?? 'unknown')}</p>
+            {github?.workflow?.url ? <p><a href={github.workflow.url} target="_blank" rel="noreferrer">Open backup workflow on GitHub</a></p> : null}
+          </div>
+          <div className={styles.card}>
+            <h3>Required GitHub repository secrets</h3>
+            <p className={styles.sectionMeta}>GitHub only returns secret names, never their values. A “present” result confirms the name exists; the workflow validates non-empty values at run time.</p>
+            {github?.secrets.required?.length ? <ul className={styles.secretList}>{github.secrets.required.map((item) => <li key={item.name}><code>{item.name}</code><StatusBadge status={item.present === true ? 'success' : item.present === false ? 'failed' : 'unknown'}>{item.present === true ? 'Present' : item.present === false ? 'Missing' : 'Not verified'}</StatusBadge></li>)}</ul> : null}
+            {github?.secrets.status !== 'ready' ? <p>{github?.secrets.detail ?? 'Secret names are not verified. Configure a GitHub token with repository Secrets: read permission.'}</p> : null}
+            {github?.secrets.optional?.length ? <>
+              <h4>Optional secret</h4>
+              <ul className={styles.secretList}>{github.secrets.optional.map((item) => <li key={item.name}><code>{item.name}</code><StatusBadge status={item.present === true ? 'success' : item.present === false ? 'warning' : 'unknown'}>{item.present === true ? 'Present' : item.present === false ? 'Not set' : 'Not verified'}</StatusBadge></li>)}</ul>
+              <p className={styles.sectionMeta}>Without <code>BACKUP_SOURCE_URI_CARE</code>, the GitHub fallback skips the separate care database.</p>
+            </> : null}
+          </div>
+          <div className={styles.card}>
+            <h3>Optional GitHub Actions variables</h3>
+            {github?.variables.optional?.length ? <ul className={styles.secretList}>{github.variables.optional.map((item) => <li key={item.name}><code>{item.name}</code><StatusBadge status={item.present === true ? 'success' : item.present === false ? 'muted' : 'unknown'}>{item.present === true ? 'Present' : item.present === false ? 'Uses default' : 'Not verified'}</StatusBadge></li>)}</ul> : null}
+            {github?.variables.status !== 'ready' ? <p>{github?.variables.detail ?? 'GitHub variable names are not verified. Configure Variables: read permission for this check.'}</p> : null}
+          </div>
+          <div className={styles.card}>
+            <h3>Recent backup workflow runs</h3>
+            {github?.runs.length ? <ul className={styles.runList}>{github.runs.map((run) => <li key={run.id ?? `${run.run_number}-${run.created_at}`}>
+              <div><strong>Run #{run.run_number ?? run.id ?? '—'}</strong><span>{run.event ?? 'event'} · {run.created_at ? dateLabel(run.created_at) : 'time unavailable'}</span></div>
+              <StatusBadge status={displayCheckStatus(run.conclusion ?? run.status ?? 'unknown')}>{run.conclusion ?? run.status ?? 'Unknown'}</StatusBadge>
+              {run.url ? <a href={run.url} target="_blank" rel="noreferrer">View run</a> : null}
+            </li>)}</ul> : <p className={styles.sectionMeta}>{github?.runs_status === 'unknown' ? 'GitHub could not provide workflow run history with the current token.' : 'No backup workflow runs were returned.'}</p>}
+          </div>
+          <div className={styles.card}>
+            <h3>Dispatch a GitHub backup test</h3>
+            <p>This sends a workflow-dispatch request to <code>backup.yml</code>. By default, the workflow checks B2 markers and skips databases that already have a recent backup. Tick force to make GitHub run a fresh fallback dump even when markers are recent. The run needs GitHub Actions: write permission and valid repository secrets.</p>
+            <Checkbox label="Force a fresh backup even when the existing marker is recent." checked={forceGithub} onChange={(event) => setForceGithub(event.target.checked)} />
+            <Checkbox label="I understand this dispatches the backup workflow using the saved GitHub Actions secrets." checked={confirmGithub} onChange={(event) => setConfirmGithub(event.target.checked)} />
+            {githubRun.isError ? <p role="alert" className={styles.formError}>{friendlyError(githubRun.error, 'GitHub did not accept the workflow dispatch.')}</p> : null}
+            {githubRun.data ? <p role="status" className={styles.formOk}>Workflow dispatch accepted. <a href={githubRun.data.url} target="_blank" rel="noreferrer">Open GitHub Actions</a>. GitHub may take a short time to create the run entry.</p> : null}
+            <Button disabled={!confirmGithub || !github?.configured || githubRun.isPending} loading={githubRun.isPending} onClick={() => githubRun.mutate()}>
+              {githubRun.isPending ? 'Dispatching…' : 'Dispatch GitHub backup'}
+            </Button>
+            {!github?.configured ? <p className={styles.sectionMeta}>Set <code>NEST_GITHUB_REPO</code> and <code>NEST_GITHUB_TOKEN</code> on the backend to enable dispatch and status checks.</p> : null}
+          </div>
+        </div>
+        <p className={styles.sectionMeta}>Last checked: {dateLabel(health.data.generated_at)}. A successful upload does not prove that the encrypted archive can be restored; perform a separate isolated restore drill.</p>
+      </> : null}
+
+      <div className={styles.card}>
+        <h2>Owner-recorded restore drill</h2>
+        <p>This checklist is a manual owner confirmation, not a live test result. The current GitHub restore-drill workflow does not connect to MongoDB or restore data. Follow the backup and recovery guide to restore the latest archive into an isolated target and verify it before recording the confirmation.</p>
+      </div>
+      <ReadinessSection data={data} include={(id) => id.startsWith('ops.')} noun="owner-recorded restore checks" canWrite={canWrite} />
       <p className={styles.sectionMeta}>Next: set how long data is kept in <Link to="/care/data-retention">Data and retention</Link>.</p>
     </section>
   );

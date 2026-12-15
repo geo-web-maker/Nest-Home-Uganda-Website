@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BillingPage } from './BillingPage';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), getBlob: vi.fn() }));
-vi.mock('@shared/lib/api/client', () => ({ apiClient: api }));
+vi.mock('@shared/lib/api/client', async (importOriginal) => ({ ...(await importOriginal<typeof import('@shared/lib/api/client')>()), apiClient: api }));
 vi.mock('../auth/useAuth', () => ({
   useAuth: () => ({
     user: { scopes: ['billing:read', 'billing:write', 'billing:void'], is_superadmin: false },

@@ -71,10 +71,11 @@ async def _should_audit_4xx(request: Request, status: int) -> bool:
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     scheduler = None
+    app.state.backup_scheduler_running = False
     try:
         if settings.mongodb_uri:
             main_ran, care_ran = await run_mongo_migrations(settings)
@@ -108,8 +109,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         if settings.mongodb_uri and settings.scheduler_enabled:
             scheduler = build_scheduler()
             scheduler.start()
+            app.state.backup_scheduler_running = bool(scheduler.running)
         yield
     finally:
+        app.state.backup_scheduler_running = False
         if scheduler is not None:
             scheduler.shutdown(wait=False)
         await mail_db.close()

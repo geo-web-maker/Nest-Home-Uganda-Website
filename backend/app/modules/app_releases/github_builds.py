@@ -278,3 +278,194 @@ async def start_build(target: str, version: str) -> dict[str, Any]:
     if not result["ok"]:
         raise HTTPException(status_code=502, detail=result["error"])
     return {"tag": result["tag"], "sha": result["sha"], "target": target}
+
+
+BACKUP_WORKFLOW = "backup.yml"
+BACKUP_REQUIRED_SECRETS = (
+    "B2_ENDPOINT", "B2_KEY", "B2_SECRET", "BACKUP_BUCKET",
+    "BACKUP_PASSPHRASE", "BACKUP_SOURCE_URI_PRIMARY",
+)
+BACKUP_OPTIONAL_SECRETS = ("BACKUP_SOURCE_URI_CARE",)
+BACKUP_OPTIONAL_VARIABLES = (
+    "BACKUP_SOURCE_DB_PRIMARY", "BACKUP_SOURCE_DB_CARE", "BACKUP_MAX_AGE_HOURS",
+)
+
+
+def _backup_repo() -> str:
+    repo, _, _ = _config()
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
+        raise HTTPException(status_code=503, detail="NEST_GITHUB_REPO must use owner/repository format.")
+    return repo
+
+
+def _named_rows(response: httpx.Response, field: str) -> tuple[str, set[str], str]:
+    if response.status_code == 200:
+        try:
+            payload = response.json()
+            rows = payload.get(field, []) if isinstance(payload, dict) else []
+            names = {str(row.get("name", "")) for row in rows if isinstance(row, dict) and row.get("name")}
+        except (ValueError, AttributeError, TypeError):
+            return "unknown", set(), "GitHub returned an unreadable names response."
+        return "ready", names, "Names are visible; GitHub never returns secret values."
+    if response.status_code in (401, 403):
+        return "unknown", set(), "GitHub token cannot list these names. Add the corresponding read permission to verify presence."
+    return "unknown", set(), f"GitHub returned {response.status_code}; names could not be checked."
+
+
+async def backup_workflow_health() -> dict[str, Any]:
+    """Return the backup workflow state and secret/variable *names* only."""
+    settings = get_settings()
+    if not settings.github_repo or not settings.github_token:
+        return {
+            "configured": False, "repository": settings.github_repo or None,
+            "status": "missing", "detail": "Set NEST_GITHUB_REPO and NEST_GITHUB_TOKEN on the backend.",
+            "workflow": {"status": "missing", "name": BACKUP_WORKFLOW},
+            "secrets": {
+                "status": "unknown", "detail": "Configure NEST_GITHUB_REPO and NEST_GITHUB_TOKEN before GitHub can be checked.",
+                "required": [{"name": name, "present": None} for name in BACKUP_REQUIRED_SECRETS],
+                "optional": [{"name": name, "present": None} for name in BACKUP_OPTIONAL_SECRETS],
+                "missing": [], "optional_missing": [],
+            },
+            "variables": {
+                "status": "unknown", "detail": "Configure NEST_GITHUB_REPO and NEST_GITHUB_TOKEN before GitHub can be checked.",
+                "optional": [{"name": name, "present": None} for name in BACKUP_OPTIONAL_VARIABLES], "present": [],
+            },
+            "runs": [], "runs_status": "unknown",
+        }
+    try:
+        repo = _backup_repo()
+    except HTTPException as exc:
+        return {
+            "configured": True, "repository": settings.github_repo or None,
+            "status": "failed", "detail": str(exc.detail),
+            "workflow": {"status": "unknown", "name": BACKUP_WORKFLOW},
+            "secrets": {
+                "status": "unknown", "detail": "GitHub could not verify secret names with the current connection.",
+                "required": [{"name": name, "present": None} for name in BACKUP_REQUIRED_SECRETS],
+                "optional": [{"name": name, "present": None} for name in BACKUP_OPTIONAL_SECRETS],
+                "missing": [], "optional_missing": [],
+            },
+            "variables": {
+                "status": "unknown", "detail": "GitHub could not verify variable names with the current connection.",
+                "optional": [{"name": name, "present": None} for name in BACKUP_OPTIONAL_VARIABLES], "present": [],
+            },
+            "runs": [], "runs_status": "unknown",
+        }
+    try:
+        workflow_response = await _request("GET", f"/repos/{repo}/actions/workflows/{BACKUP_WORKFLOW}")
+    except HTTPException as exc:
+        return {"configured": True, "repository": repo, "status": "failed",
+                "detail": str(exc.detail), "workflow": {"status": "unknown", "name": BACKUP_WORKFLOW},
+                "secrets": {
+                    "status": "unknown", "detail": "GitHub could not verify secret names with the current connection.",
+                    "required": [{"name": name, "present": None} for name in BACKUP_REQUIRED_SECRETS],
+                    "optional": [{"name": name, "present": None} for name in BACKUP_OPTIONAL_SECRETS],
+                    "missing": [], "optional_missing": [],
+                },
+                "variables": {
+                    "status": "unknown", "detail": "GitHub could not verify variable names with the current connection.",
+                    "optional": [{"name": name, "present": None} for name in BACKUP_OPTIONAL_VARIABLES], "present": [],
+                }, "runs": [], "runs_status": "unknown"}
+
+    if workflow_response.status_code == 200:
+        workflow_data = workflow_response.json()
+        workflow_state = "ready" if workflow_data.get("state") == "active" else "warning"
+        workflow_detail = "Workflow file is present and enabled." if workflow_state == "ready" else "Workflow exists but is disabled."
+        workflow = {"status": workflow_state, "name": BACKUP_WORKFLOW,
+                    "state": workflow_data.get("state"), "url": workflow_data.get("html_url")}
+    elif workflow_response.status_code == 404:
+        workflow_state, workflow_detail = "missing", "backup.yml was not found in the configured repository."
+        workflow = {"status": workflow_state, "name": BACKUP_WORKFLOW}
+    elif workflow_response.status_code in (401, 403):
+        workflow_state, workflow_detail = "unknown", "GitHub refused workflow access. Check Actions: read permission."
+        workflow = {"status": workflow_state, "name": BACKUP_WORKFLOW}
+    else:
+        workflow_state, workflow_detail = "failed", f"GitHub returned {workflow_response.status_code} while reading the workflow."
+        workflow = {"status": workflow_state, "name": BACKUP_WORKFLOW}
+
+    try:
+        secrets_response = await _request("GET", f"/repos/{repo}/actions/secrets", params={"per_page": 100})
+        secrets_status, secret_names, secrets_detail = _named_rows(secrets_response, "secrets")
+    except HTTPException:
+        secrets_status, secret_names, secrets_detail = "unknown", set(), "GitHub secret names could not be checked with the current connection."
+    missing_secrets = [name for name in BACKUP_REQUIRED_SECRETS if name not in secret_names] if secrets_status == "ready" else []
+    optional_missing = [name for name in BACKUP_OPTIONAL_SECRETS if name not in secret_names] if secrets_status == "ready" else []
+
+    try:
+        variables_response = await _request("GET", f"/repos/{repo}/actions/variables", params={"per_page": 100})
+        variables_status, variable_names, variables_detail = _named_rows(variables_response, "variables")
+    except HTTPException:
+        variables_status, variable_names, variables_detail = "unknown", set(), "GitHub variable names could not be checked with the current connection."
+
+    try:
+        runs_response = await _request("GET", f"/repos/{repo}/actions/workflows/{BACKUP_WORKFLOW}/runs", params={"per_page": 5})
+        if runs_response.status_code == 200:
+            runs = [{
+                "id": run.get("id"), "run_number": run.get("run_number"),
+                "status": run.get("status"), "conclusion": run.get("conclusion"),
+                "event": run.get("event"), "created_at": run.get("created_at"),
+                "updated_at": run.get("updated_at"), "url": run.get("html_url"),
+            } for run in runs_response.json().get("workflow_runs", [])]
+            runs_status = "ready"
+        else:
+            runs, runs_status = [], "unknown"
+    except HTTPException:
+        runs, runs_status = [], "unknown"
+
+    required_present = secrets_status == "ready" and not missing_secrets
+    overall = "ready" if workflow_state == "ready" and required_present else (
+        "missing" if workflow_state == "missing" or missing_secrets else "warning"
+    )
+    detail = workflow_detail
+    if secrets_status != "ready":
+        detail += " Secret names are not visible with the current token permissions."
+    elif missing_secrets:
+        detail += " Some required repository secrets are missing."
+    elif optional_missing:
+        detail += " The care-database GitHub fallback is not enabled because its optional URI secret is absent."
+
+    if runs:
+        latest_run = runs[0]
+        if latest_run.get("status") == "in_progress" or latest_run.get("status") in ("queued", "waiting", "pending", "requested"):
+            if overall == "ready":
+                overall = "warning"
+            detail += " The most recent backup workflow run is still in progress."
+        elif latest_run.get("status") == "completed" and latest_run.get("conclusion") not in ("success", "skipped"):
+            overall = "failed"
+            detail += f" The most recent backup workflow run concluded {latest_run.get('conclusion') or 'without a conclusion'}."
+
+    return {
+        "configured": True, "repository": repo, "status": overall, "detail": detail,
+        "workflow": workflow,
+        "secrets": {"status": secrets_status, "detail": secrets_detail,
+                    "required": [{"name": name, "present": name in secret_names} for name in BACKUP_REQUIRED_SECRETS] if secrets_status == "ready" else [{"name": name, "present": None} for name in BACKUP_REQUIRED_SECRETS],
+                    "optional": [{"name": name, "present": name in secret_names} for name in BACKUP_OPTIONAL_SECRETS] if secrets_status == "ready" else [{"name": name, "present": None} for name in BACKUP_OPTIONAL_SECRETS],
+                    "missing": missing_secrets, "optional_missing": optional_missing},
+        "variables": {"status": variables_status, "detail": variables_detail,
+                      "optional": [{"name": name, "present": name in variable_names} for name in BACKUP_OPTIONAL_VARIABLES] if variables_status == "ready" else [{"name": name, "present": None} for name in BACKUP_OPTIONAL_VARIABLES],
+                      "present": sorted(variable_names)},
+        "runs": runs, "runs_status": runs_status,
+    }
+
+
+async def dispatch_backup_workflow(*, force: bool = True) -> dict[str, Any]:
+    """Start the GitHub fallback. `force` deliberately opts into a real fresh backup."""
+    repo = _backup_repo()
+    _, _, branch = _config()
+    response = await _request(
+        "POST", f"/repos/{repo}/actions/workflows/{BACKUP_WORKFLOW}/dispatches",
+        json={"ref": branch, "inputs": {"force": "true" if force else "false"}},
+    )
+    if response.status_code not in (200, 201, 204):
+        if response.status_code in (401, 403):
+            raise HTTPException(status_code=502, detail="GitHub refused the workflow dispatch. Add Actions: write permission to NEST_GITHUB_TOKEN.")
+        if response.status_code == 404:
+            raise HTTPException(status_code=502, detail="GitHub could not find backup.yml or the configured repository.")
+        raise HTTPException(status_code=502, detail=f"GitHub returned {response.status_code} while starting the backup workflow.")
+    try:
+        payload = response.json() if response.content else {}
+    except ValueError:
+        payload = {}
+    return {"status": "requested", "force": force, "repository": repo,
+            "workflow_run_id": payload.get("workflow_run_id"),
+            "url": payload.get("html_url") or payload.get("run_url") or f"https://github.com/{repo}/actions/workflows/{BACKUP_WORKFLOW}"}

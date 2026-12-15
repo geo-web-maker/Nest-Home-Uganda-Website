@@ -30,9 +30,7 @@ const READINESS = {
     { id: 'retention.photos_months', label: 'Retention Photos Months', status: 'missing' },
     { id: 'retention.sos_months', label: 'Retention Sos Months', status: 'missing' },
     { id: 'retention.requests_months', label: 'Retention Requests Months', status: 'missing' },
-    { id: 'ops.database_tier_ok', label: 'Ops Database Tier Ok', status: 'missing' },
     { id: 'ops.restore_test_passed', label: 'Ops Restore Test Passed', status: 'missing' },
-    { id: 'ops.database_off_m0', label: 'Ops Database Off M0', status: 'missing' },
   ],
 };
 const SETTINGS = { items: READINESS.items.map((item) => ({ id: item.id, type: item.id.startsWith('ops.') || item.id === 'care.module_enabled' ? 'boolean' : item.id.startsWith('retention.') || item.id.startsWith('field.') ? 'integer' : 'text', value: item.id.startsWith('field.') ? 100 : item.id.startsWith('retention.') ? 0 : item.id.startsWith('ops.') || item.id === 'care.module_enabled' ? false : '' })) };
