@@ -42,6 +42,8 @@ function withTimeout(caller: AbortSignal | undefined, ms: number): { signal: Abo
 export type RequestOptions = {
   params?: Record<string, string | number | boolean | null | undefined>;
   signal?: AbortSignal;
+  /** Override the response-header timeout for long archive imports/exports. */
+  timeoutMs?: number;
   /** Set false for login and refresh calls so a 401 is returned as-is. */
   retryOn401?: boolean;
   /** Extra request headers, for example `X-CSRF-Token` on refresh and logout. */
@@ -60,6 +62,8 @@ export type ApiClient = {
   get<T>(path: string, options?: RequestOptions): Promise<T>;
   getBlob(path: string, options?: RequestOptions): Promise<Blob>;
   post<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>;
+  /** POST a body and consume newline-delimited JSON progress events as the server sends them. */
+  postStream<TEvent>(path: string, body: unknown, onEvent: (event: TEvent) => void, options?: RequestOptions): Promise<TEvent | null>;
   patch<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>;
   put<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>;
   delete<T>(path: string, options?: RequestOptions): Promise<T>;
@@ -152,7 +156,7 @@ export function createApiClient({
     }
 
     let response: Response;
-    const guard = withTimeout(options.signal, isFormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
+    const guard = withTimeout(options.signal, options.timeoutMs ?? (isFormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS));
     try {
       response = await fetchImpl(buildUrl(baseUrl, path, options.params), {
         method,
@@ -193,6 +197,85 @@ export function createApiClient({
     const response = await send('GET', path, undefined, options, false);
     if (!response.ok) throw await toApiError(response, `GET ${API_PREFIX}${path}`);
     return response.blob();
+  }
+
+  async function requestStream<TEvent>(
+    path: string,
+    body: unknown,
+    onEvent: (event: TEvent) => void,
+    options: RequestOptions = {},
+  ): Promise<TEvent | null> {
+    const response = await send('POST', path, body, options, false);
+    const endpoint = `POST ${API_PREFIX}${path}`;
+    if (!response.ok) throw await toApiError(response, endpoint);
+
+    let buffer = '';
+    let lastEvent: TEvent | null = null;
+    let terminal = false;
+    const decoder = new TextDecoder();
+    const consume = (line: string) => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      let event: TEvent;
+      try {
+        event = JSON.parse(trimmed) as TEvent;
+      } catch {
+        throw new ApiError(response.status, 'invalid_stream_event', 'The server sent an unreadable import progress update.', {}, undefined, endpoint);
+      }
+      lastEvent = event;
+      onEvent(event);
+      const type = (event as { type?: string } | null)?.type;
+      if (type === 'complete' || type === 'failed') terminal = true;
+    };
+
+    try {
+      if (!response.body) {
+        // Older browsers may not expose a readable response stream. Preserve correctness,
+        // while accepting that progress will arrive only after the operation finishes.
+        const text = await response.text();
+        for (const line of text.split('\n')) consume(line);
+      } else {
+        const reader = response.body.getReader();
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() ?? '';
+            for (const line of lines) consume(line);
+          }
+          buffer += decoder.decode();
+          if (buffer.trim()) consume(buffer);
+        } finally {
+          reader.releaseLock();
+        }
+      }
+    } catch (cause) {
+      if (cause instanceof ApiError) throw cause;
+      const reason = cause instanceof Error ? cause.message : String(cause);
+      networkObserver?.(false);
+      throw new ApiError(
+        0,
+        'stream_interrupted',
+        `The connection ended before the server confirmed the import. Some sections may already be saved. Re-run the same ZIP to resume safely. Browser detail: ${reason || 'connection interrupted'}.`,
+        {},
+        response.headers.get('X-Request-ID') ?? undefined,
+        endpoint,
+      );
+    }
+
+    if (!terminal) {
+      throw new ApiError(
+        0,
+        'stream_interrupted',
+        'The connection closed before the server confirmed that the import finished. Some sections may already be saved; re-run the same ZIP to resume safely.',
+        {},
+        response.headers.get('X-Request-ID') ?? undefined,
+        endpoint,
+      );
+    }
+    return lastEvent;
   }
 
   async function request<T>(
@@ -238,6 +321,7 @@ export function createApiClient({
     get: (path, options) => request('GET', path, undefined, options),
     getBlob: (path, options) => requestBlob(path, options),
     post: (path, body, options) => request('POST', path, body, options),
+    postStream: (path, body, onEvent, options) => requestStream(path, body, onEvent, options),
     patch: (path, body, options) => request('PATCH', path, body, options),
     put: (path, body, options) => request('PUT', path, body, options),
     delete: (path, options) => request('DELETE', path, undefined, options),

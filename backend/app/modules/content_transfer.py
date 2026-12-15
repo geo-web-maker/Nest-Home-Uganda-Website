@@ -6,25 +6,27 @@ IDs are retained so references between content records remain stable during a re
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import io
 import json
+import logging
 import posixpath
 import re
 import stat
 import struct
 import zlib
 from datetime import UTC, datetime
-from typing import Any
-from uuid import uuid4
+from typing import Any, Awaitable, Callable
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, File, Request, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
+from pymongo.errors import DuplicateKeyError
 
 from app.core.deps import Principal, require_scopes
-from app.core.errors import ValidationFailed
+from app.core.errors import AppError, ValidationFailed
 from app.core.rate_limit import client_ip
 from app.core.security import hash_ip
 from app.core.storage import Bucket, content_disposition, get_storage
@@ -49,15 +51,27 @@ from . import content_transfer_sample as sample_data
 router = APIRouter(prefix="/admin/content-transfer", tags=["admin-content-transfer"])
 CanRead = Depends(require_scopes("content:read"))
 CanWrite = Depends(require_scopes("content:write"))
+log = logging.getLogger(__name__)
 
 FORMAT = "bloomwell-content-archive"
 VERSION = 1
 MAX_ARCHIVE_BYTES = 100 * 1024 * 1024
-MAX_ARCHIVE_ENTRIES = 1024
+MAX_ARCHIVE_ENTRIES = 4096
 MAX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024
 MAX_RECORDS_PER_COLLECTION = 10_000
 MAX_MEDIA_RECORDS = 2_000
 MAX_COMPRESSION_RATIO = 10_000
+PROGRESS_EVERY_RECORDS = 10
+TRANSIENT_ERROR_NAMES = {
+    "AutoReconnect",
+    "ConnectionClosedError",
+    "ConnectionFailure",
+    "ConnectTimeoutError",
+    "EndpointConnectionError",
+    "NetworkTimeout",
+    "ReadTimeoutError",
+    "ServerSelectionTimeoutError",
+}
 COLLECTIONS: tuple[tuple[str, type[Any]], ...] = (
     ("services", Service),
     ("team", TeamMember),
@@ -241,6 +255,52 @@ def _json(value: Any) -> bytes:
     return json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True).encode("utf-8")
 
 
+def _is_transient_error(exc: Exception) -> bool:
+    if isinstance(exc, (TimeoutError, ConnectionError)) or type(exc).__name__ in TRANSIENT_ERROR_NAMES:
+        return True
+    response = getattr(exc, "response", None)
+    error = response.get("Error", {}) if isinstance(response, dict) else {}
+    metadata = response.get("ResponseMetadata", {}) if isinstance(response, dict) else {}
+    code = str(error.get("Code", ""))
+    status = metadata.get("HTTPStatusCode")
+    return code in {
+        "InternalError",
+        "RequestTimeout",
+        "RequestTimeoutException",
+        "ServiceUnavailable",
+        "SlowDown",
+        "Throttling",
+        "ThrottlingException",
+        "TooManyRequestsException",
+    } or status in {429, 500, 502, 503, 504}
+
+
+async def _retry_transient(
+    operation: Callable[[], Awaitable[Any]],
+    *,
+    context: str,
+    attempts: int = 3,
+) -> Any:
+    """Retry only transient I/O failures; all writes in this path are idempotent."""
+    for attempt in range(attempts):
+        try:
+            return await operation()
+        except Exception as exc:
+            if attempt + 1 >= attempts or not _is_transient_error(exc):
+                raise
+            delay = 0.4 * (2**attempt)
+            log.warning(
+                "%s hit a transient %s; retrying attempt %s/%s in %.1fs",
+                context,
+                type(exc).__name__,
+                attempt + 2,
+                attempts,
+                delay,
+            )
+            await asyncio.sleep(delay)
+    raise RuntimeError(f"{context} failed after retries")
+
+
 def _safe_name(name: str) -> str:
     return posixpath.normpath(name).lstrip("/")
 
@@ -324,50 +384,122 @@ async def build_archive(*, sample: bool = False, sections: set[str] | None = Non
     chosen = _selected(sections)
     output = io.BytesIO()
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
+        entry_count = 0
+        expanded_bytes = 0
+
+        def write_entry(name: str, content: bytes | str) -> None:
+            """Enforce export limits before each write, not only after a large ZIP is built."""
+            nonlocal entry_count, expanded_bytes
+            raw = content.encode("utf-8") if isinstance(content, str) else content
+            next_count = entry_count + 1
+            next_expanded = expanded_bytes + len(raw)
+            if next_count > MAX_ARCHIVE_ENTRIES:
+                raise AppError(
+                    "export_too_many_files",
+                    f"This export contains more than {MAX_ARCHIVE_ENTRIES} files. Export fewer sections or split the media section into smaller batches.",
+                    413,
+                    {"entries": f"more than {MAX_ARCHIVE_ENTRIES} files"},
+                )
+            if next_expanded > MAX_UNCOMPRESSED_BYTES:
+                raise AppError(
+                    "export_too_large",
+                    f"The export expands beyond the {MAX_UNCOMPRESSED_BYTES // (1024 * 1024)} MB archive limit. Export fewer sections or omit media, then export media separately.",
+                    413,
+                    {"expanded_bytes": str(next_expanded)},
+                )
+            archive.writestr(name, raw)
+            entry_count = next_count
+            expanded_bytes = next_expanded
+            # BytesIO grows as compressed output is written. Stop before it consumes excessive
+            # memory rather than discovering the limit only after every asset has been loaded.
+            if output.tell() > MAX_ARCHIVE_BYTES:
+                raise AppError(
+                    "export_too_large",
+                    f"The compressed export is larger than {MAX_ARCHIVE_BYTES // (1024 * 1024)} MB. Export fewer sections or omit media, then export media separately.",
+                    413,
+                    {"archive_bytes": str(output.tell())},
+                )
+
         manifest = _archive_info()
         manifest["sample"] = sample
         manifest["sections"] = sorted(chosen)
-        archive.writestr("README.md", _readme(sample))
-        archive.writestr("manifest.json", _json(manifest))
-        archive.writestr("FIELD_GUIDE.md", _field_guide())
-        groups_all = _sample_settings() if sample else await _settings()
+        write_entry("README.md", _readme(sample))
+        write_entry("manifest.json", _json(manifest))
+        write_entry("FIELD_GUIDE.md", _field_guide())
+        groups_all = (
+            _sample_settings()
+            if sample
+            else await _retry_transient(_settings, context="Reading site settings for export")
+        )
         if sample:
             for name, records in sample_data.sample_collections().items():
                 if name in chosen:
-                    archive.writestr(f"content/{name}.json", _json(records))
+                    write_entry(f"content/{name}.json", _json(records))
             if "media" in chosen:
-                archive.writestr("content/media.json", _json(sample_data.sample_media()))
+                write_entry("content/media.json", _json(sample_data.sample_media()))
                 for media_id in (sample_data.MEDIA_ID, sample_data.MEDIA_ID_2):
-                    archive.writestr(f"assets/media/{media_id}.png", sample_data.SAMPLE_PNG)
+                    write_entry(f"assets/media/{media_id}.png", sample_data.SAMPLE_PNG)
         else:
             exported: dict[str, str] = {}  # media ID -> path of its image inside the archive
             if "media" in chosen:
-                media_records = await _records(Media)
+                media_records = await _retry_transient(
+                    lambda: _records(Media),
+                    context="Reading media records for export",
+                )
                 for record in media_records:
                     media_id = str(record["id"])
                     asset_name = _asset_name(media_id, record.get("mime"))
                     try:
-                        data = await get_storage().get(Bucket.PUBLIC, str(record["storage_key"]))
-                    except Exception:
-                        # Keep metadata even if a legacy object is unavailable; the importer reports it.
-                        continue
-                    archive.writestr(asset_name, data)
+                        data = await _retry_transient(
+                            lambda: get_storage().get(Bucket.PUBLIC, str(record["storage_key"])),
+                            context=f"Exporting media image {media_id}",
+                        )
+                    except Exception as exc:
+                        # A successful-looking export must not silently omit a live image. It is
+                        # safer to stop and identify the broken object than produce an incomplete
+                        # archive that appears restorable but is not.
+                        raise AppError(
+                            "export_incomplete",
+                            f"Could not export media image {media_id}. The image is missing or the media store is unavailable. Check storage, then retry the export.",
+                            503,
+                            {"media_id": media_id},
+                        ) from exc
+                    if not isinstance(data, bytes) or not data or len(data) > MAX_UPLOAD_BYTES or detect_image_type(data) is None:
+                        raise AppError(
+                            "export_media_invalid",
+                            f"Media image {media_id} is empty, corrupted or exceeds the supported image limit. Repair or replace this image before exporting the archive.",
+                            422,
+                            {"media_id": media_id},
+                        )
+                    write_entry(asset_name, data)
                     record["asset"] = asset_name
                     exported[media_id.lower()] = asset_name
-                archive.writestr("content/media.json", _json(media_records))
+                write_entry("content/media.json", _json(media_records))
             to_ref = lambda value: _to_ref(value, exported)  # noqa: E731
             for name, model in COLLECTIONS:
                 if name in chosen:
-                    records = [_map_record(name, record, to_ref) for record in await _records(model)]
-                    archive.writestr(f"content/{name}.json", _json(records))
+                    stored_records = await _retry_transient(
+                        lambda: _records(model),
+                        context=f"Reading {name} records for export",
+                    )
+                    records = [_map_record(name, record, to_ref) for record in stored_records]
+                    write_entry(f"content/{name}.json", _json(records))
             groups_all = _map_settings(groups_all, to_ref)
         picked = {g: groups_all[g] for g in PUBLIC_SETTING_GROUPS if f"settings.{g}" in chosen}
         if picked:
-            archive.writestr("settings/site.json", _json(picked))
+            write_entry("settings/site.json", _json(picked))
         if "styles" in chosen:
-            archive.writestr("styles/theme.css", sample_data.theme_css(groups_all.get("theme", {})))
-            archive.writestr("styles/TEXT_STYLES.md", sample_data.TEXT_STYLES_GUIDE)
-    return output.getvalue()
+            write_entry("styles/theme.css", sample_data.theme_css(groups_all.get("theme", {})))
+            write_entry("styles/TEXT_STYLES.md", sample_data.TEXT_STYLES_GUIDE)
+    data = output.getvalue()
+    if len(data) > MAX_ARCHIVE_BYTES:
+        raise AppError(
+            "export_too_large",
+            f"The compressed export is larger than {MAX_ARCHIVE_BYTES // (1024 * 1024)} MB. Export fewer sections or omit media, then export media separately.",
+            413,
+            {"archive_bytes": str(len(data))},
+        )
+    return data
 
 
 def _sample_settings() -> dict[str, dict[str, Any]]:
@@ -419,6 +551,7 @@ def _load_json(archive: ZipFile, name: str, default: Any) -> Any:
 def _validate_archive(data: bytes) -> ZipFile:
     if len(data) > MAX_ARCHIVE_BYTES:
         raise ValidationFailed("The content archive is too large.", {"file": "100 MB maximum"})
+    archive: ZipFile | None = None
     try:
         archive = ZipFile(io.BytesIO(data))
         infos = archive.infolist()
@@ -472,9 +605,29 @@ def _validate_archive(data: bytes) -> ZipFile:
             raise ValidationFailed("This is not a supported Bloomwell content archive.", {"file": "unsupported format"})
         return archive
     except ValidationFailed:
+        if archive is not None:
+            archive.close()
         raise
     except (BadZipFile, OSError, RuntimeError, EOFError) as exc:
+        if archive is not None:
+            archive.close()
         raise ValidationFailed("Choose a valid ZIP archive.", {"file": "invalid ZIP"}) from exc
+
+
+def _validation_fields(exc: Exception, prefix: str) -> dict[str, str]:
+    """Return a short, safe list of field-level Pydantic validation messages."""
+    errors = getattr(exc, "errors", None)
+    if not callable(errors):
+        return {prefix: "schema validation failed"}
+    try:
+        details: dict[str, str] = {}
+        for item in errors()[:6]:
+            location = ".".join(str(part) for part in item.get("loc", ()) if part is not None)
+            field = f"{prefix}.{location}" if location else prefix
+            details[field] = str(item.get("msg") or "Invalid value")
+        return details or {prefix: "schema validation failed"}
+    except Exception:
+        return {prefix: "schema validation failed"}
 
 
 async def _read_upload(file: UploadFile) -> bytes:
@@ -511,23 +664,32 @@ def _preflight_archive(archive: ZipFile) -> tuple[dict[str, list[dict[str, Any]]
         records = _load_json(archive, f"content/{name}.json", [])
         if not isinstance(records, list) or len(records) > MAX_RECORDS_PER_COLLECTION:
             raise ValidationFailed(f"content/{name}.json must contain at most {MAX_RECORDS_PER_COLLECTION} records.", {name: "invalid record list"})
-        for record in records:
+        for index, record in enumerate(records):
             if not isinstance(record, dict):
-                raise ValidationFailed(f"content/{name}.json contains an invalid record.", {name: "invalid record"})
+                raise ValidationFailed(
+                    f"content/{name}.json contains an invalid record at row {index + 1}.",
+                    {f"{name}[{index + 1}]": "record must be an object"},
+                )
             record.update(_map_ids(name, record, early_refs))
             try:
                 model.model_validate(_record_payload(record))
             except Exception as exc:
-                raise ValidationFailed(f"content/{name}.json contains an invalid record.", {name: "schema validation failed"}) from exc
+                raise ValidationFailed(
+                    f"content/{name}.json has an invalid record at row {index + 1}.",
+                    _validation_fields(exc, f"{name}[{index + 1}]"),
+                ) from exc
         collections[name] = records
 
     media_records = _load_json(archive, "content/media.json", [])
     if not isinstance(media_records, list) or len(media_records) > MAX_MEDIA_RECORDS:
         raise ValidationFailed(f"content/media.json must contain at most {MAX_MEDIA_RECORDS} records.", {"media": "invalid record list"})
     names = set(archive.namelist())
-    for record in media_records:
+    for index, record in enumerate(media_records):
         if not isinstance(record, dict):
-            raise ValidationFailed("content/media.json contains an invalid record.", {"media": "invalid record"})
+            raise ValidationFailed(
+                f"content/media.json contains an invalid record at row {index + 1}.",
+                {f"media[{index + 1}]": "record must be an object"},
+            )
         asset = record.get("asset")
         if asset is not None and (not isinstance(asset, str) or not asset.startswith("assets/media/") or asset not in names):
             raise ValidationFailed("A media record references an invalid asset path.", {"media": "asset must be under assets/media"})
@@ -543,7 +705,10 @@ def _preflight_archive(archive: ZipFile) -> tuple[dict[str, list[dict[str, Any]]
         except ValidationFailed:
             raise
         except Exception as exc:
-            raise ValidationFailed("content/media.json contains an invalid record.", {"media": "schema validation failed"}) from exc
+            raise ValidationFailed(
+                f"content/media.json has an invalid record at row {index + 1}.",
+                _validation_fields(exc, f"media[{index + 1}]"),
+            ) from exc
 
     media_records = _complete_media(archive, media_records)
     settings = _load_json(archive, "settings/site.json", {})
@@ -597,8 +762,22 @@ async def _upsert_ex(model: type[Any], record: dict[str, Any], natural_key: str 
             changes["deleted_at"] = None  # an imported record is live again, never left deleted
         await existing.set(changes)
         return str(existing.id), False
-    await validated.insert()
-    return str(validated.id), True
+    try:
+        await validated.insert()
+        return str(validated.id), True
+    except DuplicateKeyError:
+        # Two identical imports can overlap when a previous browser connection drops but the
+        # server keeps finishing the original request. Resolve the insert race as an update.
+        raced = await model.get(object_id) if object_id is not None else None
+        if raced is None and natural_key and payload.get(natural_key):
+            raced = await model.find_one({natural_key: payload[natural_key]})
+        if raced is None:
+            raise
+        changes = {field: getattr(validated, field) for field in payload if field in model.model_fields}
+        if "deleted_at" in model.model_fields:
+            changes["deleted_at"] = None
+        await raced.set(changes)
+        return str(raced.id), False
 
 
 async def _service_id_map(services: list[dict[str, Any]]) -> dict[str, str]:
@@ -685,7 +864,10 @@ async def _build_plan(
 ) -> dict[str, Any]:
     """What an import would do, without writing anything: new / replace / unchanged per record."""
     sections: list[dict[str, Any]] = []
-    service_map = await _service_id_map(collections["services"])
+    service_map = await _retry_transient(
+        lambda: _service_id_map(collections["services"]),
+        context="Matching existing services for import preview",
+    )
     work = [(name, model, collections[name]) for name, model in COLLECTIONS] + [("media", Media, media_records)]
     for name, model, records in work:
         rows: list[dict[str, Any]] = []
@@ -693,7 +875,10 @@ async def _build_plan(
         no_id = 0
         for record in records:
             record = _remap(record, service_map) if name != "media" else record
-            existing = await _find_existing(model, record, NATURAL_KEYS.get(name))
+            existing = await _retry_transient(
+                lambda: _find_existing(model, record, NATURAL_KEYS.get(name)),
+                context=f"Comparing {name} record in import preview",
+            )
             if existing is None:
                 action, changes = "new", []
             else:
@@ -710,7 +895,7 @@ async def _build_plan(
             if len(rows) < MAX_PLAN_ROWS:
                 rows.append({"action": action, "label": _label(record), "id": str(record.get("id") or ""), "changes": changes, "no_id": duplicate_risk})
         sections.append({"section": name, **totals, "no_id": no_id, "total": len(records), "rows": rows, "truncated": len(records) > len(rows)})
-    current = await _settings()
+    current = await _retry_transient(_settings, context="Reading settings for import preview")
     groups: list[dict[str, Any]] = []
     for group in PUBLIC_SETTING_GROUPS:
         incoming = settings.get(group)
@@ -730,70 +915,279 @@ async def _build_plan(
     }
 
 
-async def import_archive(principal: Principal, data: bytes, ip_hash: str | None) -> dict[str, Any]:
-    archive = _validate_archive(data)
-    collections, media_records, settings = _preflight_archive(archive)
+class ImportStepFailure(RuntimeError):
+    """A section failed after zero or more idempotent record writes."""
+
+    def __init__(
+        self,
+        section: str,
+        label: str,
+        completed: int,
+        total: int,
+        completed_sections: list[str],
+        cause: Exception,
+    ) -> None:
+        super().__init__(f"Import failed in {section}")
+        self.section = section
+        self.label = label
+        self.completed = completed
+        self.total = total
+        self.completed_sections = list(completed_sections)
+        self.cause = cause
+
+
+def _import_steps(
+    collections: dict[str, list[dict[str, Any]]],
+    media_records: list[dict[str, Any]],
+    settings: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Small, stable progress plan shared by the stream and the admin loading screen."""
+    steps: list[dict[str, Any]] = []
+    if media_records:
+        steps.append({"id": "media", "label": "Media images", "total": len(media_records)})
+    for name, _model in COLLECTIONS:
+        total = len(collections[name])
+        if total:
+            steps.append({"id": name, "label": SECTION_LABELS[name][1], "total": total})
+    for group in PUBLIC_SETTING_GROUPS:
+        values = settings.get(group)
+        if isinstance(values, dict) and values:
+            steps.append({"id": f"settings.{group}", "label": f"Settings · {SECTION_LABELS[f'settings.{group}'][1]}", "total": 1, "detail": f"{len(values)} values"})
+    return steps
+
+
+def _import_failure_event(failure: ImportStepFailure, request_id: str | None) -> dict[str, Any]:
+    """Return useful, safe details without leaking database/storage exception internals."""
+    cause = failure.cause
+    kind = type(cause).__name__
+    fields: dict[str, str] = {}
+    if isinstance(cause, ValidationFailed):
+        reason = cause.message
+        fields = cause.fields or {}
+    elif kind in {"DuplicateKeyError", "BulkWriteError"}:
+        reason = "A record with the same unique ID, slug or key already exists. Check for duplicate entries in this section, then retry."
+    elif kind in {"ValidationError", "DocumentValidationError"}:
+        reason = "A record does not match the database schema. Check the field details and correct the source ZIP."
+        errors = getattr(cause, "errors", None)
+        if callable(errors):
+            try:
+                for item in errors()[:5]:
+                    name = ".".join(str(part) for part in item.get("loc", ()) if part is not None) or "record"
+                    fields[name] = str(item.get("msg") or "Invalid value")
+            except Exception:
+                pass
+    elif failure.section == "media":
+        reason = "The media file could not be written or linked in storage. Check object-storage connectivity and permissions, then retry."
+    elif _is_transient_error(cause):
+        reason = "A temporary database or storage connection failed after automatic retries. Check service connectivity, then retry."
+    else:
+        reason = "The database could not save this section. Ask the administrator to check server logs using the reference below."
+
+    message = "Import stopped. Completed writes were kept; the same ZIP can be retried safely."
+    return {
+        "type": "failed",
+        "section": failure.section,
+        "label": failure.label,
+        "completed": failure.completed,
+        "total": failure.total,
+        "completed_sections": failure.completed_sections,
+        "message": message,
+        "reason": reason,
+        "fields": fields,
+        "request_id": request_id,
+        "retry_safe": True,
+    }
+
+
+async def import_archive(
+    principal: Principal,
+    data: bytes,
+    ip_hash: str | None,
+    *,
+    on_progress: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
+    prepared: tuple[ZipFile, dict[str, list[dict[str, Any]]], list[dict[str, Any]], dict[str, dict[str, Any]]] | None = None,
+) -> dict[str, Any]:
+    """Apply a validated archive section-by-section.
+
+    Each item is an independent upsert. Completed work remains committed if a later item fails;
+    stable IDs make re-running the exact archive safe and prevent duplicate records. New media
+    objects use deterministic keys and are retained when a database acknowledgement is uncertain;
+    an old image is removed only after the database points at its replacement.
+    """
+    if prepared is None:
+        archive = _validate_archive(data)
+        try:
+            collections, media_records, settings = _preflight_archive(archive)
+        except Exception:
+            archive.close()
+            raise
+    else:
+        archive, collections, media_records, settings = prepared
+
     counts: dict[str, int] = {}
     created: dict[str, int] = {}
-    written_keys: list[str] = []
-    replaced_keys: list[str] = []
+    missing_assets: list[str] = []
+    completed_sections: list[str] = []
+    archive_fingerprint = hashlib.sha256(data).hexdigest()
+    media_imported = 0
+
+    async def emit(event: dict[str, Any]) -> None:
+        # A slow or disconnected progress client must never interrupt data writes.
+        if on_progress is None:
+            return
+        try:
+            await on_progress(event)
+        except Exception:
+            log.debug("Content import progress callback failed", exc_info=True)
+
+    async def run_step(
+        section: str,
+        label: str,
+        items: list[Any],
+        handler: Callable[[Any, int], Awaitable[None]],
+    ) -> int:
+        total = len(items)
+        if total == 0:
+            return 0
+        await emit({"type": "section_started", "section": section, "label": label, "total": total, "completed": 0})
+        completed = 0
+        for index, item in enumerate(items):
+            try:
+                await handler(item, index)
+            except Exception as exc:
+                raise ImportStepFailure(section, label, completed, total, completed_sections, exc) from exc
+            completed += 1
+            if total <= 25 or completed % PROGRESS_EVERY_RECORDS == 0 or completed == total:
+                await emit({"type": "section_progress", "section": section, "label": label, "total": total, "completed": completed})
+        completed_sections.append(section)
+        await emit({"type": "section_completed", "section": section, "label": label, "total": total, "completed": completed})
+        return completed
+
     try:
-        # Images go first so every record that points at one finds it.
-        media_count = 0
-        missing_assets: list[str] = []
-        for record in media_records:
+        # Media goes first so all following content records can resolve its references.
+        async def import_media(record: dict[str, Any], _index: int) -> None:
+            nonlocal media_imported
             asset = record.get("asset")
             if not asset:
                 missing_assets.append(str(record.get("id", "unknown")))
-                continue
+                return
             raw_asset = archive.read(asset)
-            mime = detect_image_type(raw_asset)[0]
+            detected = detect_image_type(raw_asset)
+            if not detected:
+                raise ValidationFailed("A media asset is not a supported image.", {"media": str(asset)})
+            mime = detected[0]
             extension = mime.split("/")[-1]
-            key = f"media/import-{uuid4().hex}.{extension}"
             media_id = str(record["id"])
-            previous = await Media.get(PydanticObjectId(media_id)) if PydanticObjectId.is_valid(media_id) else None
-            await get_storage().put(Bucket.PUBLIC, key, raw_asset, mime)
-            written_keys.append(key)
-            if previous is not None and previous.storage_key != key:
-                replaced_keys.append(previous.storage_key)
+            asset_fingerprint = hashlib.sha256(raw_asset).hexdigest()[:20]
+            # Retrying the same archive writes the same object key. If a database response is
+            # lost after commit, keeping this object is safer than deleting a file that may now
+            # be referenced by the media record.
+            key = f"media/import-{media_id}-{asset_fingerprint}.{extension}"
+            previous = (
+                await _retry_transient(
+                    lambda: Media.get(PydanticObjectId(media_id)),
+                    context=f"Checking existing media image {media_id}",
+                )
+                if PydanticObjectId.is_valid(media_id)
+                else None
+            )
+            await _retry_transient(
+                lambda: get_storage().put(Bucket.PUBLIC, key, raw_asset, mime),
+                context=f"Writing media image {media_id}",
+            )
             payload = _record_payload(record)
             payload.update({"storage_key": key, "public_url": MEDIA_URL.format(media_id), "mime": mime, "size_bytes": len(raw_asset), "uploaded_by": None})
             size = _image_size(raw_asset, mime)
             if size:
                 payload.update({"width": size[0], "height": size[1]})
             payload["id"] = media_id
-            _, media_created = await _upsert_ex(Media, payload)
-            created["media"] = created.get("media", 0) + media_created
-            media_count += 1
-        counts["media"] = media_count
-        service_map = await _service_id_map(collections["services"])
+            try:
+                _, was_created = await _retry_transient(
+                    lambda: _upsert_ex(Media, payload),
+                    context=f"Saving media record {media_id}",
+                )
+            except Exception:
+                # The database may have committed even if its acknowledgement was interrupted.
+                # Keep the deterministic object; a retry reuses it and repairs the record link.
+                log.warning("Media upsert outcome is uncertain; retaining retry-safe object %s", key, exc_info=True)
+                raise
+            created["media"] = created.get("media", 0) + was_created
+            media_imported += 1
+            # Delete the old blob only after the record points at its replacement.
+            if previous is not None and previous.storage_key != key:
+                try:
+                    await get_storage().delete(Bucket.PUBLIC, previous.storage_key)
+                except Exception:
+                    log.warning("Could not remove replaced media object %s", previous.storage_key, exc_info=True)
+
+        if media_records:
+            await run_step("media", "Media images", media_records, import_media)
+            counts["media"] = media_imported
+        else:
+            counts["media"] = 0
+            created["media"] = 0
+
+        service_map: dict[str, str] = {}
         for name, model in COLLECTIONS:
             records = collections[name]
             made = 0
-            for record in records:
-                _, was_created = await _upsert_ex(model, _remap(record, service_map), NATURAL_KEYS.get(name))
+            if name == "services" and records:
+                await emit({
+                    "type": "section_started",
+                    "section": name,
+                    "label": SECTION_LABELS[name][1],
+                    "total": len(records),
+                    "completed": 0,
+                })
+                try:
+                    service_map = await _retry_transient(
+                        lambda: _service_id_map(records),
+                        context="Matching service records",
+                    )
+                except Exception as exc:
+                    raise ImportStepFailure(name, SECTION_LABELS[name][1], 0, len(records), completed_sections, exc) from exc
+
+            async def import_record(record: dict[str, Any], index: int, *, _name: str = name, _model: type[Any] = model) -> None:
+                nonlocal made
+                value = record
+                if not value.get("id"):
+                    # Deterministic per-archive IDs make a retry safe even for legacy records
+                    # that omitted Mongo IDs and do not have a natural key.
+                    stable = hashlib.sha256(f"{archive_fingerprint}:{_name}:{index}".encode("utf-8")).hexdigest()[:24]
+                    value = {**value, "id": stable}
+                if _name != "media":
+                    value = _remap(value, service_map)
+                _, was_created = await _retry_transient(
+                    lambda: _upsert_ex(_model, value, NATURAL_KEYS.get(_name)),
+                    context=f"Saving {_name} record {index + 1}",
+                )
                 made += was_created
+
+            if records:
+                await run_step(name, SECTION_LABELS[name][1], records, import_record)
             counts[name] = len(records)
             created[name] = made
-        if isinstance(settings, dict):
-            for group in PUBLIC_SETTING_GROUPS:
-                changes = settings.get(group, {})
-                if isinstance(changes, dict) and changes:
-                    await settings_service.patch_group(principal, group, changes, ip_hash)
-    except Exception:
-        for key in written_keys:
-            try:
-                await get_storage().delete(Bucket.PUBLIC, key)
-            except Exception:
-                pass
-        raise
-    for key in replaced_keys:  # the files these images replaced are no longer referenced
+
+        for group in PUBLIC_SETTING_GROUPS:
+            changes = settings.get(group, {}) if isinstance(settings, dict) else {}
+            if isinstance(changes, dict) and changes:
+                async def import_settings(_item: Any, _index: int, *, _group: str = group, _changes: dict[str, Any] = changes) -> None:
+                    await _retry_transient(
+                        lambda: settings_service.patch_group(principal, _group, _changes, ip_hash),
+                        context=f"Saving settings group {_group}",
+                    )
+
+                await run_step(f"settings.{group}", f"Settings · {SECTION_LABELS[f'settings.{group}'][1]}", [changes], import_settings)
+
         try:
-            await get_storage().delete(Bucket.PUBLIC, key)
+            await audit.record(principal, "content.import", "content_archive", FORMAT, "Content archive", after=counts, ip_hash=ip_hash)
         except Exception:
-            pass
-    await audit.record(principal, "content.import", "content_archive", FORMAT, "Content archive", after=counts, ip_hash=ip_hash)
-    return {"counts": counts, "created": created, "missing_assets": missing_assets}
+            # The content write is already complete. Audit outages should not report a failed
+            # import that tempts an administrator to repeat a completed operation unnecessarily.
+            log.exception("Content archive imported but audit record could not be written")
+        return {"counts": counts, "created": created, "missing_assets": missing_assets}
+    finally:
+        archive.close()
 
 
 def _settings_in(archive: ZipFile) -> list[str]:
@@ -828,16 +1222,130 @@ async def import_content(
     file: UploadFile = File(...),
 ) -> dict[str, Any]:
     data = await _read_upload(file)
-    return await import_archive(principal, data, hash_ip(client_ip(request)))
+    try:
+        return await import_archive(principal, data, hash_ip(client_ip(request)))
+    except ImportStepFailure as failure:
+        details = _import_failure_event(failure, getattr(request.state, "request_id", None))
+        raise AppError("import_failed", details["message"] + " " + details["reason"], 500, details.get("fields")) from failure
+
+
+@router.post("/import-stream")
+async def import_content_stream(
+    request: Request,
+    principal: Principal = CanWrite,
+    file: UploadFile = File(...),
+) -> StreamingResponse:
+    """Import with newline-delimited progress events, keeping the existing ZIP uploaded once."""
+    data = await _read_upload(file)
+    request_id = getattr(request.state, "request_id", None)
+    ip_hash = hash_ip(client_ip(request))
+
+    async def event_stream():
+        queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+        connected = True
+
+        async def report(event: dict[str, Any]) -> None:
+            if connected:
+                await queue.put(event)
+
+        async def run_import() -> None:
+            archive: ZipFile | None = None
+            try:
+                # Validate in worker threads so the stream can keep sending heartbeats while a
+                # large ZIP is inspected. No database writes happen during this phase.
+                archive = await asyncio.to_thread(_validate_archive, data)
+                collections, media_records, settings = await asyncio.to_thread(_preflight_archive, archive)
+                steps = _import_steps(collections, media_records, settings)
+                if connected:
+                    await queue.put({"type": "plan", "sections": steps})
+                result = await import_archive(
+                    principal,
+                    data,
+                    ip_hash,
+                    on_progress=report,
+                    prepared=(archive, collections, media_records, settings),
+                )
+                if connected:
+                    await queue.put({"type": "complete", "result": result})
+            except ImportStepFailure as failure:
+                log.exception("Content archive import failed in section %s request_id=%s", failure.section, request_id)
+                if connected:
+                    await queue.put(_import_failure_event(failure, request_id))
+            except ValidationFailed as failure:
+                if connected:
+                    await queue.put({
+                        "type": "failed",
+                        "section": "preparation",
+                        "label": "ZIP validation",
+                        "completed": 0,
+                        "total": 0,
+                        "completed_sections": [],
+                        "message": "The ZIP could not be prepared for import. No content was changed.",
+                        "reason": failure.message,
+                        "fields": failure.fields or {},
+                        "request_id": request_id,
+                        "retry_safe": False,
+                    })
+            except Exception:
+                log.exception("Content archive import failed before a section completed request_id=%s", request_id)
+                if connected:
+                    await queue.put({
+                        "type": "failed",
+                        "section": "preparation",
+                        "label": "Import preparation",
+                        "completed": 0,
+                        "total": 0,
+                        "completed_sections": [],
+                        "message": "The import could not be completed during preparation. No section was confirmed as complete.",
+                        "reason": "The server encountered an unexpected database or archive error. Ask the administrator to check server logs using the reference below.",
+                        "fields": {},
+                        "request_id": request_id,
+                        "retry_safe": True,
+                    })
+            finally:
+                if archive is not None:
+                    archive.close()
+                if connected:
+                    await queue.put(None)
+
+        task = asyncio.create_task(run_import())
+        yield (json.dumps({"type": "started", "phase": "validating", "sections": []}, ensure_ascii=False) + "\n").encode("utf-8")
+        try:
+            while True:
+                try:
+                    event = await asyncio.wait_for(queue.get(), timeout=15)
+                except asyncio.TimeoutError:
+                    # Keep reverse proxies and mobile networks from treating a long DB write
+                    # or large image as a dead connection.
+                    yield b'{"type":"heartbeat"}\n'
+                    continue
+                if event is None:
+                    break
+                yield (json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+        finally:
+            # If a mobile connection drops mid-import, let the already-started server operation
+            # finish. The same ZIP can safely be retried because record IDs are stable.
+            connected = False
+            if not task.done():
+                log.info("Content import response disconnected; allowing import to finish request_id=%s", request_id)
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post("/validate")
 async def validate_content(file: UploadFile = File(...), _: Principal = CanRead) -> dict[str, Any]:
     archive = _validate_archive(await _read_upload(file))
-    manifest = _load_json(archive, "manifest.json", {})
-    collections, media, _settings = _preflight_archive(archive)
-    counts = {name: len(records) for name, records in collections.items()}
-    counts["media"] = len(media)
-    missing_assets = [str(record.get("id", "unknown")) for record in media if not record.get("asset")]
-    plan = await _build_plan(collections, media, _settings)
-    return {"manifest": manifest, "counts": counts, "plan": plan, "settings_groups": sorted(_settings_in(archive)), "styles_included": "styles/theme.css" in archive.namelist(), "missing_assets": missing_assets, "archive_bytes": sum(i.file_size for i in archive.infolist())}
+    try:
+        manifest = _load_json(archive, "manifest.json", {})
+        collections, media, _settings = await asyncio.to_thread(_preflight_archive, archive)
+        counts = {name: len(records) for name, records in collections.items()}
+        counts["media"] = len(media)
+        missing_assets = [str(record.get("id", "unknown")) for record in media if not record.get("asset")]
+        plan = await _build_plan(collections, media, _settings)
+        return {"manifest": manifest, "counts": counts, "plan": plan, "settings_groups": sorted(_settings_in(archive)), "styles_included": "styles/theme.css" in archive.namelist(), "missing_assets": missing_assets, "archive_bytes": sum(i.file_size for i in archive.infolist())}
+    finally:
+        archive.close()

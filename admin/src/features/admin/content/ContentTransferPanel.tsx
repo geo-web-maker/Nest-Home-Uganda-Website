@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@shared/components/ui/Button';
-import { apiClient } from '@shared/lib/api/client';
+import { ApiError, apiClient } from '@shared/lib/api/client';
 import { dialogs } from '@shared/lib/dialogs';
 import { ExportSectionPicker, type ArchivePreviewData } from './ContentSections';
 import styles from './ContentPage.module.css';
@@ -19,6 +19,67 @@ export type TransferPlan = {
 };
 type Validated = ArchivePreviewData & { plan?: TransferPlan; missing_assets?: string[]; archive_bytes?: number };
 type ImportResult = { counts: Record<string, number>; created?: Record<string, number>; missing_assets: string[] };
+type ImportStep = { id: string; label: string; total: number; completed: number; status: 'pending' | 'running' | 'complete'; detail?: string };
+type ImportProgressState = { filename: string; phase: 'uploading' | 'validating' | 'processing'; sections: ImportStep[] };
+type TransferFailure = {
+  title: string;
+  message: string;
+  reason?: string;
+  section?: string;
+  completed?: number;
+  total?: number;
+  completedSections?: string[];
+  fields?: Record<string, string>;
+  requestId?: string;
+  retrySafe?: boolean;
+};
+type ImportEvent =
+  | { type: 'started'; phase: 'validating'; sections: [] }
+  | { type: 'plan'; sections: { id: string; label: string; total: number; detail?: string }[] }
+  | { type: 'heartbeat' }
+  | { type: 'section_started' | 'section_progress' | 'section_completed'; section: string; label: string; total: number; completed: number }
+  | { type: 'complete'; result: ImportResult }
+  | { type: 'failed'; section: string; label: string; completed: number; total: number; completed_sections: string[]; message: string; reason: string; fields?: Record<string, string>; request_id?: string; retry_safe?: boolean };
+
+class ImportStreamFailure extends Error {
+  constructor(readonly failure: TransferFailure) {
+    super(failure.message);
+    this.name = 'ImportStreamFailure';
+  }
+}
+
+function describeTransferError(error: unknown, title = 'Transfer failed'): TransferFailure {
+  if (error instanceof ImportStreamFailure) return error.failure;
+  if (error instanceof ApiError) {
+    return {
+      title,
+      message: error.message,
+      reason: error.status === 0 ? 'Check the connection and retry. The same ZIP can be imported again safely.' : undefined,
+      fields: error.fields,
+      requestId: error.requestId,
+      retrySafe: error.status === 0,
+    };
+  }
+  return {
+    title,
+    message: error instanceof Error && error.message ? error.message : 'The operation could not be completed.',
+  };
+}
+
+function failureFromEvent(event: Extract<ImportEvent, { type: 'failed' }>): TransferFailure {
+  return {
+    title: 'Import stopped',
+    message: event.message,
+    reason: event.reason,
+    section: event.label,
+    completed: event.completed,
+    total: event.total,
+    completedSections: event.completed_sections,
+    fields: event.fields,
+    requestId: event.request_id,
+    retrySafe: event.retry_safe,
+  };
+}
 
 const ACTION_LABEL: Record<Action, string> = { new: 'New', replace: 'Will replace', unchanged: 'No change' };
 
@@ -48,6 +109,67 @@ export function TransferProgress({ label, detail }: { label: string; detail?: st
       <progress aria-label={label} />
       <p><strong>{label}</strong> <span>{seconds}s</span></p>
       {detail ? <p className={styles.help}>{detail}</p> : null}
+    </div>
+  );
+}
+
+function TransferErrorNotice({ error }: { error: TransferFailure }) {
+  const fields = Object.entries(error.fields ?? {});
+  return (
+    <div className={styles.errorBox} role="alert">
+      <strong>{error.title}</strong>
+      <p>{error.message}</p>
+      {error.reason ? <p><strong>Details:</strong> {error.reason}</p> : null}
+      {error.section ? <p><strong>Section:</strong> {error.section}{typeof error.completed === 'number' && typeof error.total === 'number' ? ` (${error.completed}/${error.total} items completed)` : ''}</p> : null}
+      {error.completedSections?.length ? <p><strong>Completed:</strong> {error.completedSections.join(', ')}</p> : null}
+      {fields.length ? (
+        <ul>
+          {fields.map(([field, message]) => <li key={field}><code>{field}</code>: {message}</li>)}
+        </ul>
+      ) : null}
+      {error.retrySafe ? <p>Previously saved records were kept. Re-import the same ZIP to continue; saved records will be matched rather than duplicated.</p> : null}
+      {error.requestId ? <small>Reference: {error.requestId}</small> : null}
+    </div>
+  );
+}
+
+function ImportLoadingScreen({ progress }: { progress: ImportProgressState }) {
+  const elapsed = useElapsed(true);
+  const total = progress.sections.reduce((sum, section) => sum + section.total, 0);
+  const completed = progress.sections.reduce((sum, section) => sum + (section.status === 'complete' ? section.total : section.completed), 0);
+  const completeSections = progress.sections.filter((section) => section.status === 'complete').length;
+  return (
+    <div className={styles.loadingOverlay} role="dialog" aria-modal="true" aria-labelledby="content-import-loading-title" aria-live="polite">
+      <div className={styles.loadingCard}>
+        <h3 id="content-import-loading-title">Importing content</h3>
+        <p>{progress.filename}</p>
+        {progress.phase === 'uploading' ? (
+          <>
+            <progress aria-label="Uploading archive" />
+            <p className={styles.help}>Uploading the ZIP. Nothing is written while the file is being sent.</p>
+          </>
+        ) : progress.phase === 'validating' || !progress.sections.length ? (
+          <>
+            <progress aria-label="Validating archive" />
+            <p className={styles.help}>Upload complete. Checking the ZIP, images, record fields and settings. No content is changed during this step.</p>
+          </>
+        ) : (
+          <>
+            <progress aria-label="Import progress" value={completed} max={Math.max(total, 1)} />
+            <p className={styles.help}>{completed} of {total} items processed · {completeSections} of {progress.sections.length} sections complete</p>
+            <ul className={styles.loadingSteps} aria-label="Import section progress">
+              {progress.sections.map((section) => (
+                <li key={section.id} className={styles[`step_${section.status}`]}>
+                  <span><strong>{section.label}</strong>{section.detail ? <small> · {section.detail}</small> : null}</span>
+                  <span>{section.status === 'complete' ? 'Complete' : section.status === 'running' ? `${section.completed}/${section.total}` : 'Waiting'}</span>
+                  {section.status !== 'complete' ? <progress aria-label={`${section.label} progress`} value={section.status === 'running' ? section.completed : 0} max={Math.max(section.total, 1)} /> : null}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <p className={styles.help}>Elapsed: {elapsed}s. Keep this page open until the server confirms that the import is complete.</p>
+      </div>
     </div>
   );
 }
@@ -97,7 +219,7 @@ export function ImportReview({ data, filename }: { data: Validated; filename: st
       <p className={styles.help}>Nothing is deleted. Records are matched by ID, then by slug or key. Settings groups listed below overwrite the current values.</p>
       {totals.no_id > 0 ? (
         <p className={styles.warn} role="note">
-          {totals.no_id} record{totals.no_id === 1 ? ' has' : 's have'} no ID, so {totals.no_id === 1 ? 'it' : 'they'} cannot be matched and will be added as new copies. Importing the same file twice adds them twice. Add the record&apos;s <code>id</code> from an export to update it instead.
+          {totals.no_id} record{totals.no_id === 1 ? ' has' : 's have'} no ID or natural key. The importer assigns stable IDs based on this ZIP, so retrying the same archive will update these records instead of adding duplicate copies.
         </p>
       ) : null}
       {data.missing_assets?.length ? <p className={styles.warn} role="note">{data.missing_assets.length} media record(s) have no image file in the archive and will be skipped.</p> : null}
@@ -157,11 +279,11 @@ function ImportResultView({ result }: { result: ImportResult }) {
   const total = rows.reduce((sum, [, n]) => sum + n, 0);
   return (
     <div className={styles.success} role="status">
-      <strong>Import finished: {created} added, {total - created} updated.</strong>
+      <strong>Import finished: {created} added, {total - created} existing records checked.</strong>
       <ul className={styles.rows}>
         {rows.map(([name, count]) => (
           <li key={name}>
-            <strong>{name}</strong>: {result.created?.[name] ?? 0} added, {count - (result.created?.[name] ?? 0)} updated
+            <strong>{name}</strong>: {result.created?.[name] ?? 0} added, {count - (result.created?.[name] ?? 0)} existing records checked
           </li>
         ))}
       </ul>
@@ -177,23 +299,67 @@ export function ContentTransferPanel({ canRead, canWrite }: { canRead: boolean; 
   const [result, setResult] = useState<ImportResult | null>(null);
   const [exporting, setExporting] = useState<string | null>(null);
   const [exportNote, setExportNote] = useState<string | null>(null);
-  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<TransferFailure | null>(null);
+  const [applyError, setApplyError] = useState<TransferFailure | null>(null);
+  const [importProgress, setImportProgress] = useState<ImportProgressState | null>(null);
+  const importProgressRef = useRef<ImportProgressState | null>(null);
+
+  const updateImportProgress = (update: (current: ImportProgressState | null) => ImportProgressState | null) => {
+    const next = update(importProgressRef.current);
+    importProgressRef.current = next;
+    setImportProgress(next);
+  };
+
+  const handleImportEvent = (event: ImportEvent) => {
+    if (event.type === 'started') {
+      updateImportProgress((current) => ({
+        filename: current?.filename ?? file?.name ?? 'content archive',
+        phase: 'validating',
+        sections: [],
+      }));
+      return;
+    }
+    if (event.type === 'plan') {
+      updateImportProgress((current) => current ? ({
+        ...current,
+        phase: 'processing',
+        sections: event.sections.map((section) => ({ ...section, completed: 0, status: 'pending' })),
+      }) : current);
+      return;
+    }
+    if (event.type === 'heartbeat') return;
+    if (event.type === 'section_started' || event.type === 'section_progress' || event.type === 'section_completed') {
+      updateImportProgress((current) => current ? ({
+        ...current,
+        sections: current.sections.map((section) => section.id !== event.section ? section : ({
+          ...section,
+          total: event.total,
+          completed: event.completed,
+          status: event.type === 'section_completed' ? 'complete' : 'running',
+        })),
+      }) : current);
+    }
+  };
 
   const download = async (path: string, filename: string, label: string) => {
     setExporting(label);
     setExportNote(null);
     setExportError(null);
     try {
-      const blob = await apiClient.getBlob(path);
+      const blob = await apiClient.getBlob(path, { timeoutMs: 300_000 });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
       link.download = filename;
+      link.style.display = 'none';
+      document.body.appendChild(link);
       link.click();
-      URL.revokeObjectURL(url);
+      link.remove();
+      // Do not revoke synchronously: some browsers start reading the object URL after click returns.
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
       setExportNote(`${filename} downloaded (${formatBytes(blob.size)}).`);
-    } catch {
-      setExportError('The export failed. Check your connection and try again.');
+    } catch (error) {
+      setExportError(describeTransferError(error, 'Export could not be prepared'));
     } finally {
       setExporting(null);
     }
@@ -203,35 +369,79 @@ export function ContentTransferPanel({ canRead, canWrite }: { canRead: boolean; 
     mutationFn: async (chosen: File) => {
       const body = new FormData();
       body.append('file', chosen);
-      return apiClient.post<Validated>('/admin/content-transfer/validate', body);
+      return apiClient.post<Validated>('/admin/content-transfer/validate', body, { timeoutMs: 300_000 });
     },
-    onSuccess: (data) => { setReview(data); setResult(null); },
+    onSuccess: (data) => { setReview(data); setResult(null); setApplyError(null); },
   });
   const apply = useMutation({
     mutationFn: async (chosen: File) => {
       const body = new FormData();
       body.append('file', chosen);
-      return apiClient.post<ImportResult>('/admin/content-transfer/import', body);
+      const terminal = await apiClient.postStream<ImportEvent>(
+        '/admin/content-transfer/import-stream',
+        body,
+        handleImportEvent,
+        { timeoutMs: 300_000 },
+      );
+      if (terminal?.type === 'failed') throw new ImportStreamFailure(failureFromEvent(terminal));
+      if (terminal?.type !== 'complete') {
+        throw new ApiError(0, 'stream_interrupted', 'The server did not confirm that the import finished. Re-run the same ZIP to continue safely.');
+      }
+      return terminal.result;
     },
     onSuccess: (data) => {
       setResult(data);
       setReview(null);
       setFile(null);
+      setApplyError(null);
+      setImportProgress(null);
+      importProgressRef.current = null;
       void client.invalidateQueries({ queryKey: ['admin', 'content'] });
+    },
+    onError: (error) => {
+      const failure = describeTransferError(error, 'Import could not be completed');
+      const current = importProgressRef.current;
+      if (current) {
+        failure.completedSections ??= current.sections.filter((section) => section.status === 'complete').map((section) => section.label);
+        const active = current.sections.find((section) => section.status === 'running');
+        if (active && !failure.section) {
+          failure.section = active.label;
+          failure.completed = active.completed;
+          failure.total = active.total;
+        }
+      }
+      setApplyError(failure);
+      setImportProgress(null);
+      importProgressRef.current = null;
     },
   });
   const busy = exporting !== null || check.isPending || apply.isPending;
-  const reset = () => { setFile(null); setReview(null); setResult(null); check.reset(); apply.reset(); };
+  const reset = () => {
+    setFile(null);
+    setReview(null);
+    setResult(null);
+    setApplyError(null);
+    setExportError(null);
+    setImportProgress(null);
+    importProgressRef.current = null;
+    check.reset();
+    apply.reset();
+  };
 
   const confirmImport = async () => {
     if (!file || !review?.plan) return;
     const { totals } = review.plan;
-    const warning = totals.no_id ? ` ${totals.no_id} record(s) without an ID will be added as new copies.` : '';
+    const warning = totals.no_id ? ` ${totals.no_id} record(s) without IDs will receive stable import IDs so a retry of this ZIP will not duplicate them.` : '';
     const ok = await dialogs.confirm(
       `Import ${file.name}? ${totals.new} new record(s) will be added and ${totals.replace} existing record(s) replaced. Nothing is deleted.${warning}`,
       { confirmLabel: 'Import' },
     );
-    if (ok) apply.mutate(file);
+    if (ok) {
+      setApplyError(null);
+      setImportProgress({ filename: file.name, phase: 'uploading', sections: [] });
+      importProgressRef.current = { filename: file.name, phase: 'uploading', sections: [] };
+      apply.mutate(file);
+    }
   };
 
   return (
@@ -268,9 +478,9 @@ export function ContentTransferPanel({ canRead, canWrite }: { canRead: boolean; 
       />
       {exporting ? <TransferProgress label={exporting} detail="Collecting records and image files into a ZIP. Large sites can take a minute." /> : null}
       {exportNote ? <p className={styles.success} role="status">{exportNote}</p> : null}
-      {exportError ? <p className={styles.error} role="alert">{exportError}</p> : null}
+      {exportError ? <TransferErrorNotice error={exportError} /> : null}
       {file && check.isPending ? <TransferProgress label={`Checking ${file.name} (${formatBytes(file.size)})`} detail="Uploading, validating, then comparing with your live content. Nothing is changed yet." /> : null}
-      {check.isError ? <p className={styles.error} role="alert">This ZIP could not be read. Check that it is a Bloomwell sample or export ZIP and try again.</p> : null}
+      {check.isError ? <TransferErrorNotice error={describeTransferError(check.error, 'ZIP validation failed')} /> : null}
       {review && file && !apply.isPending ? (
         <div className={styles.preview}>
           <ImportReview data={review} filename={file.name} />
@@ -280,9 +490,9 @@ export function ContentTransferPanel({ canRead, canWrite }: { canRead: boolean; 
           </div>
         </div>
       ) : null}
-      {apply.isPending && file ? <TransferProgress label={`Importing ${file.name}`} detail="Writing records and images. Keep this page open until it finishes." /> : null}
-      {apply.isError ? <p className={styles.error} role="alert">The import failed and was stopped. Some records may already have been written; run the review again to see what is left.</p> : null}
+      {applyError ? <TransferErrorNotice error={applyError} /> : null}
       {result ? <ImportResultView result={result} /> : null}
+      {importProgress ? <ImportLoadingScreen progress={importProgress} /> : null}
     </section>
   );
 }

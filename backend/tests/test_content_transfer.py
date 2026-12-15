@@ -289,9 +289,8 @@ async def test_reimporting_the_same_image_updates_and_removes_the_old_file(beani
     await ct.import_archive(None, data, None)
     assert await Media.find({}).count() == 1
     second = await Media.find_one({})
-    assert second.id == first.id and second.storage_key != first.storage_key
-    with pytest.raises(Exception):
-        await storage.get(Bucket.PUBLIC, first.storage_key)
+    assert second.id == first.id and second.storage_key == first.storage_key
+    assert await storage.get(Bucket.PUBLIC, first.storage_key) == sample.SAMPLE_PNG
 
 
 async def test_id_named_file_keeps_its_id_and_media_ref_works(beanie_db, storage):
