@@ -47,7 +47,7 @@ export function AreasPage() {
                 ))}
               </ul>
             ) : (
-              <p>{t('areas.clientToSupply')}</p>
+              <p>{t('areas.empty')}</p>
             )
           ) : (
             <p aria-busy="true">{t('areas.loading')}</p>

@@ -51,7 +51,7 @@ export function TeamPage() {
                 ))}
               </ul>
             ) : (
-              <p>{t('team.clientToSupply')}</p>
+              <p>{t('team.empty')}</p>
             )
           ) : (
             <p aria-busy="true">{t('team.loading')}</p>

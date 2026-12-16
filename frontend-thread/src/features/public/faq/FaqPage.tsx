@@ -6,6 +6,7 @@ import { CtaBand } from '../../../components/site/CtaBand';
 import { PageHero } from '../../../components/site/PageHero';
 import { Seo } from '../../../components/site/Seo';
 import { apiClient } from '../../../lib/api/client';
+import { isPlaceholderText } from '../../../lib/placeholder';
 import type { ArticlePublic, FaqPublic } from './types';
 import { Reveal } from '../../../components/ui/Reveal';
 import styles from './FaqPage.module.css';
@@ -36,10 +37,10 @@ export function FaqPage() {
             <h2>{t('faq.questionsHeading')}</h2>
             {faqs.isError ? (
               <p role="alert">{t('faq.error')}</p>
-            ) : faqs.data?.length ? (
+            ) : faqs.data?.some((item) => !isPlaceholderText(item.answer)) ? (
               <Reveal>
                 <Accordion
-                  items={faqs.data.map((item) => ({
+                  items={faqs.data.filter((item) => !isPlaceholderText(item.answer)).map((item) => ({
                     id: item.id,
                     summary: item.question,
                     content: item.answer,
@@ -47,7 +48,7 @@ export function FaqPage() {
                 />
               </Reveal>
             ) : (
-              <p aria-busy={!faqs.data}>{faqs.data ? t('faq.clientToSupply') : t('faq.loading')}</p>
+              <p aria-busy={!faqs.data}>{faqs.data ? t('faq.empty') : t('faq.loading')}</p>
             )}
           </div>
           <aside>

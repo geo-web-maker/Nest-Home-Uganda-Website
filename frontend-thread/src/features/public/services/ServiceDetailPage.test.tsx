@@ -63,6 +63,6 @@ describe('ServiceDetailPage', () => {
     const faqBlock = screen
       .getByRole('heading', { name: 'Common questions' })
       .closest('section') as HTMLElement;
-    expect(within(faqBlock).getByText('client to supply')).toBeInTheDocument();
+    expect(within(faqBlock).getByText('Questions about this service will be added here soon.')).toBeInTheDocument();
   });
 });

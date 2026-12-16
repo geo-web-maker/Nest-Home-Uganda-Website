@@ -15,6 +15,7 @@ import { BookingForm } from '../booking/BookingForm';
 import { submitEnquiryViaClient } from '../booking/enquirySubmit';
 import { bookingCopyEn } from '../../../locales/en/booking';
 import { apiClient } from '../../../lib/api/client';
+import { isPlaceholderText } from '../../../lib/placeholder';
 import { normaliseUgPhone } from '../../../lib/phone';
 import { useService, useServices } from '../../../lib/queries/services';
 import { useSiteSettings } from '../../../lib/queries/site';
@@ -35,7 +36,7 @@ export function ServiceDetailPage() {
     queryFn: () =>
       apiClient.get<FaqPublic[]>('/public/faqs', { params: { lang: 'en', service_slug: slug } }),
   });
-  const matchingFaqs = useMemo(() => (faqs.data ?? []).slice(0, 6), [faqs.data]);
+  const matchingFaqs = useMemo(() => (faqs.data ?? []).filter((faq) => !isPlaceholderText(faq.answer)).slice(0, 6), [faqs.data]);
   const phone = site.business.phone;
   const callHref = `tel:${normaliseUgPhone(phone) ?? phone.replace(/\s/g, '')}`;
   if (detail.isError)
@@ -82,7 +83,6 @@ export function ServiceDetailPage() {
         <div className={styles.content}>
           <Reveal as="section" className={styles.block}>
             <h2>{t('serviceDetail.whoHeading')}</h2>
-            <p>{t('serviceDetail.whoLead', { service: service.name })}</p>
             <ul className={styles.whoGrid}>
               {service.who_for.map((item, index) => (
                 <li key={`${index}-${item}`}>{item}</li>
@@ -116,7 +116,7 @@ export function ServiceDetailPage() {
             ) : faqItems.length ? (
               <Accordion items={faqItems} />
             ) : (
-              <p>{t('serviceDetail.clientToSupply')}</p>
+              <p>{t('serviceDetail.empty')}</p>
             )}
             <Link to="/faq">{t('serviceDetail.allFaqs')}</Link>
           </Reveal>
