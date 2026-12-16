@@ -42,7 +42,10 @@
   .form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .form > :nth-child(n + 9) {
+  .form > :is(div:has(textarea, input[type='file']), h4, p, button) {
+    grid-column: 1/-1;
+  }
+  .form > .consent {
     grid-column: 1/-1;
   }
 }
@@ -58,4 +61,12 @@
   .success {
     animation: none;
   }
+}
+
+.section {
+  grid-column: 1 / -1;
+  margin-block-start: 0.75rem;
+  padding-block-end: 0.4rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.05rem;
 }

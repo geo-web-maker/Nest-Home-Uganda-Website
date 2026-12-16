@@ -1,3 +1,4 @@
+import { useTurnstile } from '../../../components/ui/Turnstile';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -33,6 +34,7 @@ export function FeedbackPage() {
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 1,
   });
 
+  const security = useTurnstile();
   const send = useMutation({
     mutationFn: () =>
       apiClient.post<{ thank_you: string }>(`/public/feedback/${encodeURIComponent(slug)}/responses`, {
@@ -41,15 +43,20 @@ export function FeedbackPage() {
         answers: Object.entries(answers)
           .filter(([, value]) => value !== undefined)
           .map(([question_id, value]) => ({ question_id, value })),
-      }),
+      }, security.token ? { headers: { 'X-Turnstile-Token': security.token } } : undefined),
     onSuccess: (result) => setThanks(result.thank_you || copy.thanksDefault),
     onError: (error) => {
+      security.reset();
       setFailed(true);
       setErrors(error instanceof ApiError ? error.fields : {});
     },
   });
 
   const submit = (event: FormEvent) => {
+    if (security.blocked) {
+      event.preventDefault();
+      return;
+    }
     event.preventDefault();
     setFailed(false);
     const missing: Record<string, string> = {};
@@ -144,7 +151,8 @@ export function FeedbackPage() {
                 </p>
               )}
               <div>
-                <Button type="submit" disabled={send.isPending}>
+                {security.widget}
+                <Button type="submit" disabled={send.isPending || security.blocked}>
                   {send.isPending ? copy.sending : copy.submit}
                 </Button>
               </div>

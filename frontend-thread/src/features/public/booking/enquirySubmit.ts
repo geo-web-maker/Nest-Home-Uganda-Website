@@ -12,12 +12,13 @@ import type { BookingPayload } from './bookingSchema';
 export async function submitEnquiryViaClient(
   payload: BookingPayload,
   client: Pick<ApiClient, 'post'> = apiClient,
+  turnstileToken = '',
 ): Promise<BookingResult> {
   try {
     const result = await client.post<{ reference: string; whatsapp_url: string }>(
       '/public/enquiries',
       { ...payload, email: payload.email || null, preferred_start: payload.preferred_start || null },
-      { params: { lang: 'en' } },
+      { params: { lang: 'en' }, ...(turnstileToken ? { headers: { 'X-Turnstile-Token': turnstileToken } } : {}) },
     );
     return { reference: result.reference, whatsappUrl: result.whatsapp_url };
   } catch (error) {

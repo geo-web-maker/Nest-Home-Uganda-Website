@@ -3,6 +3,7 @@ import { CtaBand } from '../../../components/site/CtaBand';
 import { PageHero } from '../../../components/site/PageHero';
 import { Seo } from '../../../components/site/Seo';
 import { Button } from '../../../components/ui/Button';
+import { careKinds } from '../../../lib/careKinds';
 import { useServices } from '../../../lib/queries/services';
 import { servicePhotoUrl } from './servicePhotos';
 import { useSiteSettings } from '../../../lib/queries/site';
@@ -21,20 +22,21 @@ export function ServicesPage() {
   const { t: tc } = useTranslation('common');
   const services = useServices();
   const { data: site } = useSiteSettings();
+  const kinds = careKinds(services.data?.length);
 
   return (
     <>
       <Seo
         title={t('services.seoTitle')}
-        description={t('services.seoDescription')}
+        description={t('services.seoDescription', kinds)}
         path="/services"
       />
       <PageHero
         rule={t('services.rule')}
-        title={t('services.title')}
+        title={t('services.title', kinds)}
         lead={t('services.lead')}
         breadcrumb={[{ label: tc('nav.home'), to: '/' }, { label: tc('nav.services') }]}
-        photo={site.site?.hero_images?.services ? { src: site.site.hero_images.services, alt: t('services.title') } : undefined}
+        photo={site.site?.hero_images?.services ? { src: site.site.hero_images.services, alt: t('services.title', kinds) } : undefined}
       />
       <section className={styles.section}>
         <div className="container">

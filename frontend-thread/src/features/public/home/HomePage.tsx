@@ -9,6 +9,7 @@ import { Arch, FillWords, Hang, HeroWords, ShapeField, Story, Tape } from '../..
 import { ServiceStack, StackCard } from '../../../components/thread/ServiceStack';
 import { apiClient } from '../../../lib/api/client';
 import { normaliseUgPhone } from '../../../lib/phone';
+import { careKinds } from '../../../lib/careKinds';
 import { useServices } from '../../../lib/queries/services';
 import { DEFAULT_SITE, useSiteSettings } from '../../../lib/queries/site';
 import { servicePhotoUrl } from '../services/servicePhotos';
@@ -68,7 +69,7 @@ export function HomePage() {
       <section id="home-services" className={styles.railSection}>
         {services.isError ? <div className="container"><p role="alert">{t('services.error')}</p></div> : services.data?.length ? (
           <ServiceStack
-            head={<Reveal className={styles.railIntro}><h2>{t('home.servicesTitleBefore')} {t('home.servicesTitleAccent')} {t('home.servicesTitleAfter')}</h2><p>{t('home.servicesLead')}</p></Reveal>}
+            head={<Reveal className={styles.railIntro}><h2>{t('home.servicesTitleBefore', careKinds(services.data?.length))} {t('home.servicesTitleAccent')} {t('home.servicesTitleAfter')}</h2><p>{t('home.servicesLead')}</p></Reveal>}
           >
             {services.data.map((service, index) => <StackCard key={service.id} index={index} number={service.number} title={service.name} summary={service.summary} href={`/services/${service.slug}`} photo={servicePhotoUrl(service)} tone={(['f', 's', 'l', 'w'] as const)[index % 4]} />)}
           </ServiceStack>

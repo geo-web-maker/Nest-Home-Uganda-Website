@@ -1,3 +1,4 @@
+import { bookingCopyWithSettings } from '../../../lib/bookingSettings';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -122,7 +123,10 @@ export function ServiceDetailPage() {
         </div>
         <aside className={styles.booking} aria-label={t('serviceDetail.bookingLabel')}>
           <BookingForm
-            copy={{ ...bookingCopyEn, title: t('serviceDetail.bookingTitle') }}
+            copy={{ ...bookingCopyWithSettings(bookingCopyEn, site), title: t('serviceDetail.bookingTitle') }}
+            whoOptions={site.forms?.who_options}
+            startOptions={site.forms?.start_options}
+            openWhatsappAfter={site.forms?.open_whatsapp_after ?? false}
             services={(services.data ?? []).map((item) => ({ id: item.id, name: item.name }))}
             preselectedServiceIds={[service.id]}
             whatsappDigits={site.business.whatsapp}

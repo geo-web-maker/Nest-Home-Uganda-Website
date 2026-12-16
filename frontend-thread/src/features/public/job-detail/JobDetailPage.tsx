@@ -6,6 +6,7 @@ import { Seo } from '../../../components/site/Seo';
 import { CheckList } from '../../../components/ui/CheckList';
 import { Button } from '../../../components/ui/Button';
 import { apiClient } from '../../../lib/api/client';
+import type { AreaPublic } from '../areas/types';
 import type { JobPublic } from '../careers/types';
 import { ApplicationForm } from '../careers/ApplicationForm';
 import type { JobPublicDetail } from './types';
@@ -13,6 +14,10 @@ import { Reveal } from '../../../components/ui/Reveal';
 import styles from './JobDetailPage.module.css';
 
 export function JobDetailPage() {
+  const areas = useQuery({
+    queryKey: ['public', 'areas'],
+    queryFn: () => apiClient.get<AreaPublic[]>('/public/areas', { params: { lang: 'en' } }),
+  });
   const { id = '' } = useParams();
   const { t } = useTranslation('site');
   const { t: tc } = useTranslation('common');
@@ -56,7 +61,7 @@ export function JobDetailPage() {
               {generalJobs.isError ? (
                 <p role="alert">{t('careers.error')}</p>
               ) : (
-                <ApplicationForm jobs={generalJobs.data ?? []} />
+                <ApplicationForm areaSuggestions={(areas.data ?? []).map((area) => area.name)} jobs={generalJobs.data ?? []} />
               )}
             </div>
           </div>

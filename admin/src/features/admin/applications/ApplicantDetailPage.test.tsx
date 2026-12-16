@@ -125,3 +125,14 @@ describe('ApplicantDetailPage', () => {
     expect(screen.getByRole('button', { name: 'Save note' })).toBeDisabled();
   });
 });
+
+describe('ApplicantDetailPage hiring progress', () => {
+  it('prepares the next stage and sends it on save', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(sample);
+    vi.mocked(apiClient.patch).mockResolvedValue({ ...sample, stage: 'shortlisted' });
+    setup();
+    await userEvent.click(await screen.findByRole('button', { name: /^Move to/ }));
+    await userEvent.click(screen.getByRole('button', { name: /save/i }));
+    expect(vi.mocked(apiClient.patch).mock.calls[0]?.[1]).toMatchObject({ stage: 'shortlisted' });
+  });
+});

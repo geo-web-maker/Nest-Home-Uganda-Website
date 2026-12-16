@@ -11,6 +11,7 @@ from app.core.deps import Principal, require_scopes
 from app.core.i18n import language
 from app.core.pagination import Page, PageParams, page_params
 from app.core.rate_limit import client_ip, rate_limit
+from app.core.turnstile import require_turnstile
 from app.core.security import hash_ip
 from app.modules.feedback import service
 from app.modules.feedback.schemas import (
@@ -48,7 +49,7 @@ async def public_get(
     "/{slug}/responses",
     response_model=ResponseCreated,
     status_code=201,
-    dependencies=[Depends(rate_limit("feedback", 20, 3600))],
+    dependencies=[Depends(rate_limit("feedback", 20, 3600)), Depends(require_turnstile)],
 )
 async def public_submit(
     slug: str,

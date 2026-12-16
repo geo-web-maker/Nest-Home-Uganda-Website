@@ -1,3 +1,4 @@
+import { useTurnstile } from '../../../components/ui/Turnstile';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -21,6 +22,10 @@ export type BookingFormProps = {
   services: ReadonlyArray<{ id: string; name: string }>;
   /** Short form for a service page: the service is preselected, so email, care list, start date and note are hidden. */
   compact?: boolean;
+  /** forms.who_options: which relationships to offer (default: all). */
+  whoOptions?: readonly string[];
+  /** forms.start_options: which start times to offer (default: all). */
+  startOptions?: readonly string[];
   /** Pre-selected on a service page. */
   preselectedServiceIds?: string[];
   /** Suggestions for the area field (the Areas list). Free text stays allowed. */
@@ -32,7 +37,7 @@ export type BookingFormProps = {
   /** forms.open_whatsapp_after */
   openWhatsappAfter?: boolean;
   /** Sends the enquiry. Throw `BookingError` on failure. */
-  submit: (payload: BookingPayload) => Promise<BookingResult>;
+  submit: (payload: BookingPayload, client?: undefined, turnstileToken?: string) => Promise<BookingResult>;
   /** Called when a visitor taps a Call or WhatsApp button (click tracking). */
   onContactClick?: (channel: 'call' | 'whatsapp') => void;
 };
@@ -42,6 +47,8 @@ type Phase = 'editing' | 'sending' | 'sent' | 'failed' | 'rate_limited';
 export function BookingForm({
   copy,
   compact = false,
+  whoOptions,
+  startOptions,
   services,
   preselectedServiceIds = [],
   areaSuggestions = [],
@@ -93,10 +100,13 @@ export function BookingForm({
     if (phase === 'sent') thanksRef.current?.focus();
   }, [phase]);
 
+  const security = useTurnstile();
+
   const onValid = async (payload: BookingPayload) => {
+    if (security.blocked) return;
     setPhase('sending');
     try {
-      const done = await submit(payload);
+      const done = await (security.token ? submit(payload, undefined, security.token) : submit(payload));
       setResult(done);
       setPhase('sent');
       if (openWhatsappAfter) window.open(done.whatsappUrl, '_blank', 'noopener');
@@ -111,6 +121,7 @@ export function BookingForm({
       } else {
         setPhase('failed'); // the form stays mounted, so nothing the visitor typed is lost
       }
+      security.reset();
     }
   };
 
@@ -199,7 +210,7 @@ export function BookingForm({
         <option value="" disabled>
           {copy.preferredStartPlaceholder}
         </option>
-        {RELATIONSHIPS.map((key) => (
+        {RELATIONSHIPS.filter((key) => !whoOptions?.length || whoOptions.includes(key)).map((key) => (
           <option key={key} value={key}>
             {copy.relationshipOptions[key]}
           </option>
@@ -231,7 +242,7 @@ export function BookingForm({
 
       {!compact && <Field kind="select" label={copy.preferredStart} {...bind('preferred_start')}>
         <option value="">{copy.preferredStartPlaceholder}</option>
-        {START_OPTIONS.map((key) => (
+        {START_OPTIONS.filter((key) => !startOptions?.length || startOptions.includes(key)).map((key) => (
           <option key={key} value={key}>
             {copy.preferredStartOptions[key]}
           </option>
@@ -299,7 +310,8 @@ export function BookingForm({
         </div>
       ) : null}
 
-      <Button type="submit" fullWidth disabled={busy} aria-busy={busy}>
+      {security.widget}
+      <Button type="submit" fullWidth disabled={busy || security.blocked} aria-busy={busy}>
         {busy ? copy.sending : copy.send}
       </Button>
     </form>

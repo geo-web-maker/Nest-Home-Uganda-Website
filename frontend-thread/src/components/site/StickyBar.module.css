@@ -3,3 +3,8 @@
 .bar[data-surface='footer'] { background: var(--strong-bg); }
 .bar :global(a) { min-height: 52px; padding-inline: var(--space-sm); pointer-events: auto; }
 @media (min-width: 700px) { .bar { display: none; } }
+
+/* Don't cover fields while someone is filling in a form. */
+:global(body):has(form :is(input, textarea, select):focus) .bar {
+  display: none;
+}

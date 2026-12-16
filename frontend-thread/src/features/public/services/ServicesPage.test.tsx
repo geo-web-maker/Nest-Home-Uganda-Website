@@ -63,6 +63,7 @@ describe('ServicesPage', () => {
     const get = vi.spyOn(apiClient, 'get').mockResolvedValue(SERVICES);
     setup();
 
+    await screen.findAllByRole('heading', { level: 3 });
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'Eight kinds of care, one trusted team.',
     );
@@ -141,7 +142,7 @@ describe('ServicesPage', () => {
 
     expect(vi.mocked(Seo).mock.calls[0]?.[0]).toEqual({
       title: 'Home Care Services in Kampala | Bloomwell Home Care Uganda',
-      description: 'Everything your family needs, delivered at home. See our eight kinds of care.',
+      description: 'Everything your family needs, delivered at home. See our many kinds of care.',
       path: '/services',
     });
   });

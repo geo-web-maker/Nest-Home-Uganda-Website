@@ -65,6 +65,7 @@ describe('ApplicationForm', () => {
     fireEvent.change(screen.getByLabelText(/^Years of experience/), { target: { value: '4' } });
     fireEvent.change(screen.getByLabelText(/^Area of residence/), { target: { value: 'Kampala' } });
     fireEvent.change(screen.getByLabelText(/^Availability and expected start/), {
+      // one of the fixed start choices
       target: { value: 'Immediately' },
     });
     fireEvent.change(screen.getByLabelText(/^CV/), { target: { files: [file] } });

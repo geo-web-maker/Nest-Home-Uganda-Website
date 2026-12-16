@@ -1,3 +1,4 @@
+import { useTurnstile } from '../../../components/ui/Turnstile';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +22,17 @@ type ApplicationValues = {
   cover_note: string;
   consent: boolean;
 };
-type ApplicationFormProps = { jobs: ReadonlyArray<JobPublic>; selectedJobId?: string | null };
+type ApplicationFormProps = {
+  jobs: ReadonlyArray<JobPublic>;
+  selectedJobId?: string | null;
+  areaSuggestions?: readonly string[];
+};
+const QUALIFICATIONS = [
+  'Certificate in Nursing', 'Certificate in Midwifery', 'Diploma in Nursing', 'Diploma in Midwifery',
+  'Bachelor of Nursing', 'Caregiver certificate', 'Physiotherapy diploma or degree',
+];
+const START_CHOICES = ['Immediately', 'Within 2 weeks', 'Within a month'];
+const FROM_DATE = 'From a date';
 const emptyValues: ApplicationValues = {
   job_id: '',
   name: '',
@@ -35,7 +46,9 @@ const emptyValues: ApplicationValues = {
   cover_note: '',
   consent: false,
 };
-export function ApplicationForm({ jobs, selectedJobId = null }: ApplicationFormProps) {
+export function ApplicationForm({ jobs, selectedJobId = null, areaSuggestions = [] }: ApplicationFormProps) {
+  const [startChoice, setStartChoice] = useState('');
+  const today = new Date().toLocaleDateString('en-CA');
   const { t } = useTranslation('site');
   const [values, setValues] = useState<ApplicationValues>({
     ...emptyValues,
@@ -55,6 +68,7 @@ export function ApplicationForm({ jobs, selectedJobId = null }: ApplicationFormP
   }, [phase]);
   const update = (key: keyof ApplicationValues, value: string | boolean) =>
     setValues((current) => ({ ...current, [key]: value }));
+  const security = useTurnstile();
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFieldError('');
@@ -70,6 +84,10 @@ export function ApplicationForm({ jobs, selectedJobId = null }: ApplicationFormP
       setFieldError(t('careers.form.fileType'));
       return;
     }
+    if (!values.availability) {
+      setFieldError('Choose when you can start.');
+      return;
+    }
     if (!values.consent) {
       setFieldError(t('careers.form.consentRequired'));
       return;
@@ -78,6 +96,7 @@ export function ApplicationForm({ jobs, selectedJobId = null }: ApplicationFormP
       setFieldError(t('careers.form.registrationRequired'));
       return;
     }
+    if (security.blocked) return;
     setPhase('sending');
     const body = new FormData();
     Object.entries(values).forEach(([key, value]) => {
@@ -90,8 +109,9 @@ export function ApplicationForm({ jobs, selectedJobId = null }: ApplicationFormP
     try {
       const response = await fetch(
         `${import.meta.env.VITE_API_URL ?? ''}/api/v1/public/applications?lang=en`,
-        { method: 'POST', body },
+        { method: 'POST', body, headers: security.token ? { 'X-Turnstile-Token': security.token } : undefined },
       );
+      security.reset();
       if (response.status === 429) {
         setPhase('rateLimited');
         return;
@@ -102,6 +122,7 @@ export function ApplicationForm({ jobs, selectedJobId = null }: ApplicationFormP
       }
       setPhase('success');
     } catch {
+      security.reset();
       setPhase('error');
     }
   };
@@ -132,6 +153,7 @@ export function ApplicationForm({ jobs, selectedJobId = null }: ApplicationFormP
           </option>
         ))}
       </Field>
+      <h4 className={styles.section}>About you</h4>
       <Field
         label={t('careers.form.name')}
         required
@@ -167,8 +189,10 @@ export function ApplicationForm({ jobs, selectedJobId = null }: ApplicationFormP
         onChange={(event) => update('registration_number', event.target.value)}
         maxLength={100}
       />
+      <h4 className={styles.section}>Your experience</h4>
       <Field
         label={t('careers.form.qualification')}
+        list="application-qualifications"
         required
         requiredLabel={t('careers.form.required')}
         value={values.qualification}
@@ -188,6 +212,7 @@ export function ApplicationForm({ jobs, selectedJobId = null }: ApplicationFormP
       />
       <Field
         label={t('careers.form.area')}
+        list="application-areas"
         required
         requiredLabel={t('careers.form.required')}
         value={values.area}
@@ -195,15 +220,39 @@ export function ApplicationForm({ jobs, selectedJobId = null }: ApplicationFormP
         maxLength={100}
       />
       <Field
-        kind="textarea"
+        kind="select"
         label={t('careers.form.availability')}
         required
         requiredLabel={t('careers.form.required')}
-        value={values.availability}
-        onChange={(event) => update('availability', event.target.value)}
-        maxLength={300}
-        rows={3}
-      />
+        value={startChoice}
+        onChange={(event) => {
+          const choice = event.target.value;
+          setStartChoice(choice);
+          update('availability', choice === FROM_DATE ? '' : choice);
+        }}
+      >
+        <option value="" disabled>Choose one</option>
+        {[...START_CHOICES, FROM_DATE].map((choice) => (
+          <option key={choice} value={choice}>{choice}</option>
+        ))}
+      </Field>
+      {startChoice === FROM_DATE && (
+        <Field
+          type="date"
+          label="Earliest start date"
+          required
+          requiredLabel={t('careers.form.required')}
+          min={today}
+          onChange={(event) => update('availability', event.target.value ? `From ${event.target.value}` : '')}
+        />
+      )}
+      <datalist id="application-qualifications">
+        {QUALIFICATIONS.map((item) => <option key={item} value={item} />)}
+      </datalist>
+      <datalist id="application-areas">
+        {areaSuggestions.map((item) => <option key={item} value={item} />)}
+      </datalist>
+      <h4 className={styles.section}>Your documents</h4>
       <ApplicationUploadFields
         label={t('careers.form.cv')}
         requiredLabel={t('careers.form.required')}
@@ -249,7 +298,8 @@ export function ApplicationForm({ jobs, selectedJobId = null }: ApplicationFormP
           {t('careers.form.failed')}
         </p>
       )}
-      <Button type="submit" disabled={phase === 'sending'} aria-busy={phase === 'sending'}>
+      {security.widget}
+      <Button type="submit" disabled={phase === 'sending' || security.blocked} aria-busy={phase === 'sending'}>
         {phase === 'sending' ? t('careers.form.sending') : t('careers.form.submit')}
       </Button>
     </form>

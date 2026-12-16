@@ -28,6 +28,8 @@ const stageValues: ApplicationStage[] = [
   'hired',
   'declined',
 ];
+/** The forward path; "declined" can happen from any step, so it is not part of it. */
+const pipeline: ApplicationStage[] = stageValues.filter((value) => value !== 'declined');
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -41,6 +43,11 @@ export function ApplicantDetailPage() {
   const { user } = useAuth();
   const canWrite = hasScopes(user, ['applications:write']);
   const [stage, setStage] = useState<ApplicationStage | null>(null);
+  const [send, setSend] = useState(true);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [location, setLocation] = useState('');
+  const [when, setWhen] = useState('');
+  const [createAccount, setCreateAccount] = useState(true);
   const [rating, setRating] = useState('');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
@@ -49,6 +56,16 @@ export function ApplicantDetailPage() {
     queryFn: () =>
       apiClient.get<ApplicationDetail>(`/admin/applications/${encodeURIComponent(id)}`),
     enabled: Boolean(id),
+  });
+  const chosen = stage ?? item.data?.stage;
+  const preview = useQuery({
+    queryKey: ['admin', 'application', id, 'message', chosen, location, when],
+    queryFn: () =>
+      apiClient.get<{ subject: string; message: string; sms: string }>(
+        `/admin/applications/${encodeURIComponent(id)}/message`,
+        { params: { stage: chosen, location, when } },
+      ),
+    enabled: Boolean(stage && item.data && stage !== item.data.stage),
   });
   const update = useMutation({
     mutationFn: (body: ApplicationUpdate) =>
@@ -87,6 +104,9 @@ export function ApplicantDetailPage() {
   if (!item.data) return <LoadingNote>{t('applications.detail.loading')}</LoadingNote>;
   const application = item.data;
   const selectedStage = stage ?? application.stage;
+  const moving = selectedStage !== application.stage;
+  const position = pipeline.indexOf(application.stage);
+  const nextStage = position >= 0 ? pipeline[position + 1] : undefined;
   return (
     <>
       <PageHeader
@@ -99,6 +119,32 @@ export function ApplicantDetailPage() {
         })}
         actions={<Badge>{t(`applications.stages.${application.stage}`)}</Badge>}
       />
+      <section className={styles.panel} aria-label="Hiring progress">
+        <ol className={styles.steps}>
+          {pipeline.map((value, index) => (
+            <li
+              key={value}
+              aria-current={value === application.stage ? 'step' : undefined}
+              data-done={index < position || undefined}
+            >
+              {t(`applications.stages.${value}`)}
+            </li>
+          ))}
+        </ol>
+        {nextStage && canWrite && (
+          <Button
+            type="button"
+            disabled={update.isPending}
+            onClick={() => {
+              setStage(nextStage);
+              setDraft(null);
+              setWhen('');
+            }}
+          >
+            Move to {t(`applications.stages.${nextStage}`)}
+          </Button>
+        )}
+      </section>
       <div className={styles.detailGrid}>
         <section className={styles.panel}>
           <h2>{t('applications.detail.applicantInfo')}</h2>
@@ -141,6 +187,11 @@ export function ApplicantDetailPage() {
                 stage: selectedStage,
                 rating: rating ? Number(rating) : application.rating,
                 decline_reason: selectedStage === 'declined' ? reason : null,
+                notify: send,
+                message: draft ?? '',
+                interview_location: location,
+                interview_when: when,
+                create_account: createAccount,
               });
             }}
           >
@@ -149,7 +200,11 @@ export function ApplicantDetailPage() {
               kind="select"
               label={t('applications.detail.stage')}
               value={selectedStage}
-              onChange={(event) => setStage(event.target.value as ApplicationStage)}
+              onChange={(event) => {
+                setStage(event.target.value as ApplicationStage);
+                setDraft(null);
+                setWhen('');
+              }}
             >
               {stageValues.map((value) => (
                 <option key={value} value={value}>
@@ -181,6 +236,41 @@ export function ApplicantDetailPage() {
                 requiredLabel={t('common.required')}
                 maxLength={300}
               />
+            )}
+            {moving && (
+              <>
+                {selectedStage === 'interview' && (
+                  <>
+                    <Field type="datetime-local" label="Interview date and time (optional)" value={when.replace(' ', 'T')} onChange={(event) => setWhen(event.target.value.replace('T', ' '))} />
+                    <Field label="Interview location (optional)" value={location} maxLength={200} onChange={(event) => setLocation(event.target.value)} />
+                  </>
+                )}
+                {selectedStage === 'offer' && (
+                  <Field type="date" label="Start date (optional)" value={when} onChange={(event) => { setWhen(event.target.value); setDraft(null); }} />
+                )}
+                <label>
+                  <input type="checkbox" checked={send} onChange={(event) => setSend(event.target.checked)} /> Email and SMS the applicant
+                </label>
+                {send && (
+                  <>
+                    <Field
+                      kind="textarea"
+                      label={selectedStage === 'offer' ? 'Offer (edit before sending)' : 'Email message'}
+                      rows={8}
+                      maxLength={4000}
+                      value={draft ?? preview.data?.message ?? ''}
+                      onChange={(event) => setDraft(event.target.value)}
+                    />
+                    <p>SMS: {preview.data?.sms}</p>
+                    <p>The official number and WhatsApp are added to the email for replies.</p>
+                  </>
+                )}
+                {selectedStage === 'hired' && (
+                  <label>
+                    <input type="checkbox" checked={createAccount} onChange={(event) => setCreateAccount(event.target.checked)} /> Create a nurse account and send the link
+                  </label>
+                )}
+              </>
             )}
             {update.isError && <p role="alert">{t('applications.detail.updateError')}</p>}
             <Button

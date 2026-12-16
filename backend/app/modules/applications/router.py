@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from app.core.deps import Principal, require_scopes
 from app.core.pagination import Page, PageParams, page_params
 from app.core.rate_limit import client_ip, rate_limit
+from app.core.turnstile import require_turnstile
 from app.core.security import hash_ip
 from app.modules.applications import rules, service
 from app.modules.applications.models import Stage
@@ -23,6 +24,7 @@ from app.modules.applications.schemas import (
     ApplicationReceived,
     ApplicationUpdate,
     CvLink,
+    MessagePreview,
     NoteIn,
 )
 
@@ -38,7 +40,7 @@ Text = Annotated[str, Form()]
     "",
     response_model=ApplicationReceived,
     status_code=201,
-    dependencies=[Depends(rate_limit("application", 3, 86400))],
+    dependencies=[Depends(rate_limit("application", 3, 86400)), Depends(require_turnstile)],
 )
 async def public_create(
     request: Request,
@@ -93,6 +95,13 @@ async def admin_list(
 @admin_router.get("/{application_id}", response_model=ApplicationDetail)
 async def admin_get(application_id: str, _: CanRead) -> ApplicationDetail:
     return await service.get_admin(application_id)
+
+
+@admin_router.get("/{application_id}/message", response_model=MessagePreview)
+async def admin_message(
+    application_id: str, stage: Stage, _: CanRead, location: str = "", when: str = ""
+) -> MessagePreview:
+    return await service.preview_message(application_id, stage, location, when)
 
 
 @admin_router.patch("/{application_id}", response_model=ApplicationDetail)

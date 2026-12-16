@@ -2,6 +2,8 @@
 export const siteEn = {
   brand: { name: 'Bloomwell Home Care Uganda', subtitle: 'Uganda · Kampala' },
   header: {
+    more: 'More',
+    moreLabel: 'More pages',
     servicesMenu: 'Services',
     mainNav: 'Main',
     team: 'Team',
@@ -63,9 +65,9 @@ export const siteEn = {
   },
   services: {
     seoTitle: 'Home Care Services in Kampala | Bloomwell Home Care Uganda',
-    seoDescription: 'Everything your family needs, delivered at home. See our eight kinds of care.',
+    seoDescription: 'Everything your family needs, delivered at home. See our {{kindsLower}} kinds of care.',
     rule: 'Services',
-    title: 'Eight kinds of care, one trusted team.',
+    title: '{{kinds}} kinds of care, one trusted team.',
     lead: 'Everything your family needs, delivered at home.',
     ctaHeading: 'Not sure which care you need?',
     ctaBook: 'Book a home visit',
@@ -103,10 +105,10 @@ export const siteEn = {
     "strip": "Home visits across Kampala and surrounding areas",
     "stripLabel": "Location",
     "servicesRule": "What we do",
-    "servicesTitleBefore": "Eight kinds of care, one",
+    "servicesTitleBefore": "{{kinds}} kinds of care, one",
     "servicesTitleAccent": "trusted",
     "servicesTitleAfter": "team.",
-    "allServices": "See all eight kinds of care",
+    "allServices": "See all {{kindsLower}} kinds of care",
     "promiseRule": "Our promise",
     "promiseTitleBefore": "Home-based care for",
     "promiseTitleAccent": "Ugandan families.",

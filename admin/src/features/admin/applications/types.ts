@@ -32,6 +32,11 @@ export type ApplicationPage = {
   page_size: number;
 };
 export type ApplicationUpdate = {
+  notify?: boolean;
+  message?: string;
+  interview_location?: string;
+  interview_when?: string;
+  create_account?: boolean;
   stage?: ApplicationStage;
   rating?: number | null;
   decline_reason?: string | null;

@@ -1,3 +1,4 @@
+import { bookingCopyWithSettings } from '../../../lib/bookingSettings';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
@@ -71,7 +72,9 @@ export function ContactPage() {
           </Reveal>
           <Reveal className={styles.right} index={1}>
             <BookingForm
-              copy={bookingCopyEn}
+              copy={bookingCopyWithSettings(bookingCopyEn, site)}
+            whoOptions={site.forms?.who_options}
+            startOptions={site.forms?.start_options}
               services={(services.data ?? []).map((item) => ({ id: item.id, name: item.name }))}
               areaSuggestions={(areas.data ?? []).map((area) => area.name)}
               whatsappDigits={whatsapp}

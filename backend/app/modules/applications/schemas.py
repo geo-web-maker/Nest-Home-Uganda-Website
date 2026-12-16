@@ -100,6 +100,17 @@ class ApplicationUpdate(BaseModel):
     stage: Stage | None = None
     rating: int | None = Field(default=None, ge=1, le=5)
     decline_reason: Clean | None = Field(default=None, max_length=300)
+    notify: bool = True  # email and SMS the applicant when the stage changes
+    message: str = Field(default="", max_length=4000)  # edited wording; empty uses the default
+    interview_location: Clean = Field(default="", max_length=200)
+    interview_when: Clean = Field(default="", max_length=100)
+    create_account: bool = True  # only used when the stage becomes "hired"
+
+
+class MessagePreview(BaseModel):
+    subject: str
+    message: str
+    sms: str
 
 
 class NoteIn(BaseModel):

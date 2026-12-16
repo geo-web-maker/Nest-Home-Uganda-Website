@@ -4,6 +4,8 @@ CVs go to the private bucket under a random key. The only way to read one is a s
 signed link, and every link that is issued is audited.
 """
 
+import asyncio
+import logging
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -14,6 +16,7 @@ from app.core.errors import NotFound, ValidationFailed
 from app.core.pagination import Page, PageParams
 from app.core.phone import normalise_e164
 from app.core.storage import Bucket, get_storage
+from app.modules.applications import accounts, messages
 from app.modules.applications import repository as repo
 from app.modules.applications import rules
 from app.modules.applications.models import Application, ApplicationEvent, Stage
@@ -23,6 +26,7 @@ from app.modules.applications.schemas import (
     ApplicationEventOut,
     ApplicationItem,
     ApplicationReceived,
+    MessagePreview,
     ApplicationUpdate,
     CvLink,
 )
@@ -53,6 +57,9 @@ def to_item(doc: Application) -> ApplicationItem:
         rating=doc.rating,
         applied_at=doc.created_at,
     )
+
+
+log = logging.getLogger(__name__)
 
 
 async def _user_names(events: list[ApplicationEvent]) -> dict[str, str]:
@@ -162,7 +169,30 @@ async def create_public(
     except Exception:
         await get_storage().delete(Bucket.PRIVATE, key)  # no CV without a record
         raise
+    task = asyncio.create_task(_acknowledge(doc))  # the applicant does not wait for SMS retries
+    _pending.add(task)
+    task.add_done_callback(_pending.discard)
     return ApplicationReceived()
+
+
+_pending: set[asyncio.Task[None]] = set()
+
+
+async def _acknowledge(doc: Application) -> None:
+    try:
+        line = await messages.notify(doc, "received")
+        await repo.push_event(doc.id, ApplicationEvent(kind="note", text=line))
+    except Exception:
+        log.exception("could not acknowledge an application")
+
+
+async def preview_message(application_id: str, stage: Stage, location: str, when: str) -> MessagePreview:
+    doc = await _get(application_id)
+    return MessagePreview(
+        subject=messages.SUBJECTS[stage],
+        message=messages.default_message(doc, stage, location, when),
+        sms=await messages.sms_text(doc, stage, location, when),
+    )
 
 
 async def list_admin(
@@ -203,6 +233,7 @@ async def update(
     else:
         reason = None  # a reason only belongs to a declined application
     events: list[ApplicationEvent] = []
+    moved = stage != doc.stage
     uid = _uid(principal)
     if stage != doc.stage:
         events.append(
@@ -227,7 +258,23 @@ async def update(
     if "rating" in changes:
         doc.rating = changes["rating"]
     doc.events.extend(events)
+    # Successful candidates are kept; everyone else follows the 12-month rule.
+    doc.delete_after = None if stage in ("offer", "hired") else (doc.delete_after or rules.delete_after(datetime.now(UTC)))
     await doc.save()
+    follow_up: list[str] = []
+    if moved and body.notify:
+        follow_up.append(
+            await messages.notify(
+                doc, stage, message=body.message,
+                location=body.interview_location, when=body.interview_when,
+            )  # fmt: skip
+        )
+    if moved and stage == "hired" and body.create_account:
+        follow_up.append(await accounts.create_nurse_account(principal, doc, ip_hash))
+    for line in follow_up:
+        await repo.push_event(doc.id, ApplicationEvent(user_id=uid, kind="note", text=line))
+    if follow_up:
+        doc = await _get(application_id)
     await audit.record(
         principal,
         "application.update",
