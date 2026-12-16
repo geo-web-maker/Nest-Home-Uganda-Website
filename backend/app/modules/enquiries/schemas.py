@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Annotated
 
 from beanie import PydanticObjectId
-from pydantic import BaseModel, BeforeValidator, EmailStr, Field, field_validator
+from pydantic import BaseModel, BeforeValidator, EmailStr, Field, ValidationInfo, field_validator
 
 from app.core.phone import normalise_e164
 from app.modules.enquiries.models import PreferredStart, Relationship, Source, Status
@@ -27,11 +27,22 @@ class EnquiryFields(BaseModel):
     name: Clean = Field(min_length=2, max_length=80)
     phone: Clean = Field(max_length=30)
     email: EmailStr | None = Field(default=None, max_length=254)
-    relationship: Relationship
-    service_ids: list[str] = Field(min_length=1, max_length=8)
-    area: Clean = Field(min_length=2, max_length=80)
+    general: bool = False  # the short contact form: only name and phone are needed
+    relationship: Relationship | None = Field(default=None, validate_default=True)
+    service_ids: list[str] = Field(default_factory=list, max_length=8, validate_default=True)
+    area: Clean = Field(default="", max_length=80, validate_default=True)
     preferred_start: PreferredStart | None = None
     note: Clean = Field(default="", max_length=500)
+
+    @field_validator("relationship", "service_ids", "area")
+    @classmethod
+    def _needed_for_booking(cls, value: object, info: ValidationInfo) -> object:
+        if info.data.get("general"):
+            return value
+        short_area = info.field_name == "area" and len(str(value)) < 2
+        if not value or short_area:
+            raise ValueError("This field is required.")
+        return value
 
     @field_validator("email", mode="before")
     @classmethod
@@ -115,7 +126,7 @@ class EnquiryListItem(BaseModel):
 class EnquiryDetail(EnquiryListItem):
     phone_raw: str
     email: str | None = None
-    relationship: Relationship
+    relationship: Relationship | None
     preferred_start: PreferredStart | None
     note: str
     not_proceeding_reason: str | None

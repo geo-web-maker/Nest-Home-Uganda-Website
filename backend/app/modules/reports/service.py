@@ -228,7 +228,7 @@ async def export_rows(
                 doc.reference,
                 doc.name,
                 doc.phone_raw,
-                doc.relationship,
+                doc.relationship or "",
                 ", ".join(item.name_snapshot for item in doc.services),
                 doc.area,
                 doc.status,

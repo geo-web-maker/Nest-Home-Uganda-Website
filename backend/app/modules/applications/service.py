@@ -16,10 +16,16 @@ from app.core.errors import NotFound, ValidationFailed
 from app.core.pagination import Page, PageParams
 from app.core.phone import normalise_e164
 from app.core.storage import Bucket, get_storage
-from app.modules.applications import accounts, messages
+from app.modules.applications import accounts, history, messages
 from app.modules.applications import repository as repo
 from app.modules.applications import rules
-from app.modules.applications.models import Application, ApplicationEvent, Stage
+from app.modules.applications.models import (
+    Application,
+    ApplicationEvent,
+    EducationEntry,
+    ExperienceEntry,
+    Stage,
+)
 from app.modules.applications.schemas import (
     ApplicationCreate,
     ApplicationDetail,
@@ -29,6 +35,7 @@ from app.modules.applications.schemas import (
     MessagePreview,
     ApplicationUpdate,
     CvLink,
+    EducationOut,
 )
 from app.modules.audit import service as audit
 from app.modules.auth.models import User
@@ -87,6 +94,18 @@ async def to_detail(doc: Application) -> ApplicationDetail:
         cover_note=doc.cover_note,
         cv_file_name=doc.cv_file_name,
         cv_available=bool(doc.cv_file_key),
+        education=[
+            EducationOut(
+                **e.model_dump(exclude={"file_key"}),
+                level_label=history.LEVEL_LABELS.get(e.level, e.level),
+                file_available=bool(e.file_key),
+            )
+            for e in doc.education
+        ],
+        experience=doc.experience,
+        registration_expiry=doc.registration_expiry,
+        registration_file_name=doc.registration_file_name,
+        registration_file_available=bool(doc.registration_file_key),
         decline_reason=doc.decline_reason,
         answers={},
         events=[
@@ -105,20 +124,57 @@ async def scan_cv(data: bytes) -> bool:
     return True
 
 
+Upload = tuple[str, bytes]  # file name, bytes
+Stored = tuple[str, bytes, str, str]  # key, bytes, mime, display name
+
+
+def _check_file(upload: Upload, field: str, folder: str, *, cv: bool = False) -> Stored:
+    name, data = upload
+    if not data:
+        raise ValidationFailed("Choose a file.", {field: "required"})
+    if len(data) > rules.CV_MAX_BYTES:
+        raise ValidationFailed("The file must be smaller than 5 MB.", {field: "too large"})
+    detected = rules.detect_cv_type(data, name) if cv else rules.detect_document_type(data, name)
+    if detected is None:
+        message = "Choose a PDF or Word file." if cv else "Choose a PDF, Word, JPG or PNG file."
+        raise ValidationFailed(message, {field: "wrong type"})
+    mime, extension = detected
+    return f"{folder}/{uuid4().hex}.{extension}", data, mime, rules.safe_file_name(name)
+
+
 async def create_public(
-    body: ApplicationCreate, cv_name: str, cv_data: bytes, ip_hash: str | None
+    body: ApplicationCreate,
+    cv_name: str,
+    cv_data: bytes,
+    ip_hash: str | None,
+    education_files: list[Upload] | None = None,
+    registration_file: Upload | None = None,
 ) -> ApplicationReceived:
-    """Checks run cheapest first: honeypot, file, then the database."""
+    """Checks run cheapest first: honeypot, files, then the database."""
     if body.website.strip():
         raise ValidationFailed(GENERIC_FAILURE)
-    if not cv_data:
-        raise ValidationFailed("Choose a CV file.", {"cv": "required"})
-    if len(cv_data) > rules.CV_MAX_BYTES:
-        raise ValidationFailed("The file must be smaller than 5 MB.", {"cv": "too large"})
-    detected = rules.detect_cv_type(cv_data, cv_name)
-    if detected is None:
-        raise ValidationFailed("Choose a PDF or Word file.", {"cv": "wrong type"})
-    mime, extension = detected
+    uploads = education_files or []
+    cv_file: Stored | None = None
+    # A CV is optional once education is listed; a file that was chosen is still checked.
+    if cv_name or cv_data or not body.education:
+        if not cv_data:
+            raise ValidationFailed("Choose a CV file.", {"cv": "required"})
+        cv_file = _check_file((cv_name, cv_data), "cv", "cv", cv=True)
+
+    indexes = [e.file_index for e in body.education if e.file_index is not None]
+    if len(set(indexes)) != len(indexes) or sorted(indexes) != list(range(len(uploads))):
+        raise ValidationFailed("Attach your documents again.", {"education": "files"})
+    checked = [_check_file(u, "education", "application-docs") for u in uploads]
+    licence = (
+        _check_file(registration_file, "registration_file", "application-docs")
+        if registration_file
+        else None
+    )
+    files = [f for f in (cv_file, licence, *checked) if f]
+    if sum(len(f[1]) for f in files) > history.MAX_TOTAL_BYTES:
+        raise ValidationFailed(
+            "Your files are too large together. Keep them under 20 MB.", {"education": "too large"}
+        )
 
     job_id: PydanticObjectId | None = None
     title = ""
@@ -134,15 +190,14 @@ async def create_public(
         raise ValidationFailed(
             "Enter your professional registration number.", {"registration_number": "required"}
         )
-    if not await scan_cv(cv_data):
-        raise ValidationFailed(GENERIC_FAILURE, {"cv": "refused"})
+    for stored in files:
+        if not await scan_cv(stored[1]):
+            raise ValidationFailed(GENERIC_FAILURE, {"cv": "refused"})
 
     phone_e164 = normalise_e164(body.phone)
     if phone_e164 is None:  # unreachable: the schema already checked it
         raise ValidationFailed("Enter a valid Uganda phone number.", {"phone": "invalid"})
     now = datetime.now(UTC)
-    key = f"cv/{uuid4().hex}.{extension}"
-    await get_storage().put(Bucket.PRIVATE, key, cv_data, mime)
     doc = Application(
         job_id=job_id,
         job_title_snapshot=title or rules.GENERAL_INTEREST,
@@ -151,12 +206,28 @@ async def create_public(
         phone_e164=phone_e164,
         email=str(body.email),
         registration_number=body.registration_number,
-        qualification=body.qualification,
-        experience_years=body.experience_years,
+        qualification=body.qualification
+        or history.qualification_summary(body.education),
+        experience_years=history.total_years(body.experience)
+        if body.experience
+        else body.experience_years,
+        education=[
+            EducationEntry(
+                id=uuid4().hex,
+                **e.model_dump(exclude={"file_index"}),
+                file_key=checked[e.file_index][0] if e.file_index is not None else None,
+                file_name=checked[e.file_index][3] if e.file_index is not None else "",
+            )
+            for e in body.education
+        ],
+        experience=[ExperienceEntry(**e.model_dump()) for e in body.experience],
+        registration_expiry=body.registration_expiry,
+        registration_file_key=licence[0] if licence else None,
+        registration_file_name=licence[3] if licence else "",
         area=body.area,
         availability=body.availability,
-        cv_file_key=key,
-        cv_file_name=rules.safe_file_name(cv_name),
+        cv_file_key=cv_file[0] if cv_file else None,
+        cv_file_name=cv_file[3] if cv_file else "",
         cover_note=body.cover_note,
         consent=True,
         consent_at=now,
@@ -164,10 +235,15 @@ async def create_public(
         delete_after=rules.delete_after(now),
         events=[ApplicationEvent(kind="received", text="Application received from the website")],
     )
+    stored_keys: list[str] = []
     try:
+        for key, data, mime, _ in files:
+            await get_storage().put(Bucket.PRIVATE, key, data, mime)
+            stored_keys.append(key)
         await doc.insert()
     except Exception:
-        await get_storage().delete(Bucket.PRIVATE, key)  # no CV without a record
+        for key in stored_keys:  # no files without a record
+            await get_storage().delete(Bucket.PRIVATE, key)
         raise
     task = asyncio.create_task(_acknowledge(doc))  # the applicant does not wait for SMS retries
     _pending.add(task)
@@ -312,3 +388,49 @@ async def cv_link(principal: Principal, application_id: str, ip_hash: str | None
         principal, "application.cv_view", ITEM_TYPE, str(doc.id), doc.name, ip_hash=ip_hash
     )
     return CvLink(url=url, expires_at=datetime.now(UTC) + timedelta(seconds=rules.CV_LINK_SECONDS))
+
+
+async def document_link(
+    principal: Principal, application_id: str, document_id: str, ip_hash: str | None
+) -> CvLink:
+    """A short-lived link to one certificate, or to the licence card ("registration")."""
+    doc = await _get(application_id)
+    if document_id == "registration":
+        key, label = doc.registration_file_key, "Licence card"
+    else:
+        entry = next((e for e in doc.education if e.id == document_id), None)
+        key = entry.file_key if entry else None
+        label = "Certificate"
+    if not key:
+        raise NotFound("No file on record.")
+    url = await get_storage().signed_url(Bucket.PRIVATE, key, rules.CV_LINK_SECONDS)
+    await repo.push_event(
+        doc.id, ApplicationEvent(user_id=_uid(principal), kind="cv_viewed", text=f"{label} opened")
+    )
+    await audit.record(
+        principal, "application.document_view", ITEM_TYPE, str(doc.id), doc.name, ip_hash=ip_hash
+    )
+    return CvLink(url=url, expires_at=datetime.now(UTC) + timedelta(seconds=rules.CV_LINK_SECONDS))
+
+
+def file_keys(doc: Application) -> list[str]:
+    keys = [doc.cv_file_key, doc.registration_file_key, *(e.file_key for e in doc.education)]
+    return [key for key in keys if key]
+
+
+async def purge_expired(now: datetime) -> int:
+    """Delete expired applications and their files (12 months, spec 6.3).
+
+    Files go first. If one cannot be removed, the record stays so tomorrow's run can retry.
+    """
+    removed = 0
+    for doc in await repo.expired(now):
+        try:
+            for key in file_keys(doc):
+                await get_storage().delete(Bucket.PRIVATE, key)
+            await doc.delete()
+        except Exception:
+            log.exception("could not delete expired application %s", doc.id)
+            continue
+        removed += 1
+    return removed

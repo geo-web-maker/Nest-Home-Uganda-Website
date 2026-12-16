@@ -83,6 +83,21 @@ async def run_retention(now: datetime | None = None) -> int:
     return count
 
 
+async def run_application_retention(now: datetime | None = None) -> int:
+    """Delete job applications, with their files, once the 12 months are over."""
+    try:
+        from app.modules.applications.service import purge_expired
+
+        count = await purge_expired(now or datetime.now(UTC))
+    except Exception:
+        log.exception("application retention job failed")
+        await _audit_job_failure("run_application_retention")
+        return 0
+    if count:
+        log.info("expired applications deleted: %d", count)
+    return count
+
+
 async def run_photo_orphans(now: datetime | None = None) -> int:
     """Destroy abandoned pending photo uploads older than 24 hours and mark them expired."""
     now = now or datetime.now(UTC)
@@ -300,6 +315,15 @@ def build_scheduler() -> AsyncIOScheduler:
     )
     scheduler.add_job(
         run_retention, "cron", hour=3, minute=0, id="retention", max_instances=1, coalesce=True
+    )
+    scheduler.add_job(
+        run_application_retention,
+        "cron",
+        hour=3,
+        minute=5,
+        id="application_retention",
+        max_instances=1,
+        coalesce=True,
     )
     from app.modules.care_retention.retention import run_care_retention
 

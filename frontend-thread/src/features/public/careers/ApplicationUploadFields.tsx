@@ -3,7 +3,6 @@ import styles from './ApplicationForm.module.css';
 
 type ApplicationUploadFieldsProps = {
   label: string;
-  requiredLabel: string;
   hint: string;
   onFileChange: (file: File | null) => void;
 };
@@ -11,7 +10,6 @@ type ApplicationUploadFieldsProps = {
 /** CV selection and accepted-format guidance kept together for the application form. */
 export function ApplicationUploadFields({
   label,
-  requiredLabel,
   hint,
   onFileChange,
 }: ApplicationUploadFieldsProps) {
@@ -19,8 +17,6 @@ export function ApplicationUploadFields({
     <>
       <Field
         label={label}
-        required
-        requiredLabel={requiredLabel}
         type="file"
         accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         onChange={(event) => onFileChange(event.target.files?.[0] ?? null)}

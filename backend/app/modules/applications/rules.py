@@ -62,6 +62,16 @@ def detect_cv_type(data: bytes, filename: str) -> tuple[str, str] | None:
     return _MIME[kind], kind
 
 
+def detect_document_type(data: bytes, filename: str) -> tuple[str, str] | None:
+    """Certificates and licence cards: PDF, Word, or a photo (JPG or PNG)."""
+    ext = _extension(filename)
+    if data.startswith(b"\xff\xd8\xff") and ext in ("jpg", "jpeg"):
+        return "image/jpeg", "jpg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n") and ext == "png":
+        return "image/png", "png"
+    return detect_cv_type(data, filename)
+
+
 def safe_file_name(filename: str) -> str:
     """A display-only name: no path, no odd characters, at most 100 characters."""
     base = filename.replace("\\", "/").rsplit("/", 1)[-1]

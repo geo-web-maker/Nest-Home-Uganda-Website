@@ -12,6 +12,12 @@ export type BookingCopy = {
   relationshipOptions: Record<'self' | 'parent' | 'spouse' | 'child' | 'other', string>;
   careNeeded: string;
   area: string;
+  areaPlaceholder: string;
+  otherArea: string;
+  areaOther: string;
+  pickCare: string;
+  forService: (name: string) => string;
+  addMessage: string;
   preferredStart: string;
   preferredStartPlaceholder: string;
   preferredStartOptions: Record<'today' | 'this_week' | 'later' | 'not_sure', string>;
@@ -61,6 +67,12 @@ export const bookingCopyEn: BookingCopy = {
   },
   careNeeded: 'Care needed',
   area: 'Area',
+  areaPlaceholder: 'Choose your area',
+  otherArea: 'Another area',
+  areaOther: 'Your area',
+  pickCare: 'Choose the care you need',
+  forService: (name) => `Care: ${name}`,
+  addMessage: 'Add a short message (optional)',
   preferredStart: 'Preferred start',
   preferredStartPlaceholder: 'Choose one',
   preferredStartOptions: {

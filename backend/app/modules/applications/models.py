@@ -22,6 +22,27 @@ class ApplicationEvent(BaseModel):
     text: str = ""
 
 
+class EducationEntry(BaseModel):
+    id: str
+    level: str
+    institution: str
+    year: int
+    course: str = ""
+    result: str = ""
+    subjects: str = ""
+    file_key: str | None = None
+    file_name: str = ""
+
+
+class ExperienceEntry(BaseModel):
+    employer: str
+    role: str
+    start: str  # YYYY-MM
+    end: str = ""  # empty when current
+    current: bool = False
+    description: str = ""
+
+
 class Application(TimestampedDocument):
     """One job application or general expression of interest (spec 8.3).
 
@@ -40,6 +61,11 @@ class Application(TimestampedDocument):
     experience_years: int
     area: str
     availability: str
+    education: list[EducationEntry] = Field(default_factory=list)
+    experience: list[ExperienceEntry] = Field(default_factory=list)
+    registration_expiry: str = ""  # YYYY-MM-DD
+    registration_file_key: str | None = None
+    registration_file_name: str = ""
     cv_file_key: str | None = None
     cv_file_name: str = ""
     cover_note: str = ""

@@ -1,10 +1,11 @@
 # STATE (single page ledger; update at the end of every session; commit it)
 
-Last updated: 2026-12-14 by ChatGPT (admin mobile and content-media fixes)
+Last updated: 2026-12-16 by Claude (application history and uploads, application retention, short contact form, privacy export)
 Branch: unavailable (source ZIP extraction; no `.git` metadata)   Last known CI: not run for these changes   Last commit: unavailable (no Git history in supplied archive)
 
 ## Next action (exactly one)
-Apply this updated source tree to the working repository, then complete phone/tablet/desktop acceptance checks when device access is available. This archive extraction has no Git metadata. Tests, lint, typecheck, builds and device checks were intentionally NOT RUN for this task.
+Deploy the backend, then frontend-thread and admin, and run the tests, typecheck and lint: none were run for this change. The first 03:05 run after deploy deletes applications already past 12 months.
+
 ## Steps S0 to S6
 | Step | Status (TODO, IN PROGRESS, DONE) | Commit | Notes |
 | --- | --- | --- | --- |

@@ -123,6 +123,7 @@ export function ServiceDetailPage() {
         </div>
         <aside className={styles.booking} aria-label={t('serviceDetail.bookingLabel')}>
           <BookingForm
+            compact
             copy={{ ...bookingCopyWithSettings(bookingCopyEn, site), title: t('serviceDetail.bookingTitle') }}
             whoOptions={site.forms?.who_options}
             startOptions={site.forms?.start_options}

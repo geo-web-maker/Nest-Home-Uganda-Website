@@ -92,6 +92,15 @@ export function ApplicantDetailPage() {
       window.open(result.url, '_blank', 'noopener,noreferrer');
     },
   });
+  const file = useMutation({
+    mutationFn: (documentId: string) =>
+      apiClient.get<CvLink>(
+        `/admin/applications/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}`,
+      ),
+    onSuccess: (result) => {
+      window.open(result.url, '_blank', 'noopener,noreferrer');
+    },
+  });
   if (item.isError)
     return (
       <div role="alert">
@@ -176,6 +185,64 @@ export function ApplicantDetailPage() {
             {cv.isPending ? t('applications.detail.loadingCv') : t('applications.detail.viewCv')}
           </Button>
           {cv.isError && <p role="alert">{t('applications.detail.cvError')}</p>}
+        </section>
+        <section className={styles.panel}>
+          <h2>Education</h2>
+          {!application.education?.length && <p>{t('common.notProvided')}</p>}
+          <ul>
+            {application.education?.map((entry) => (
+              <li key={entry.id}>
+                <strong>
+                  {entry.level_label}
+                  {entry.course ? `: ${entry.course}` : ''}
+                </strong>
+                <p>
+                  {entry.institution}, {entry.year}
+                </p>
+                {entry.result && <p>Result: {entry.result}</p>}
+                {entry.subjects && <p>Subjects: {entry.subjects}</p>}
+                {entry.file_available && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={file.isPending}
+                    onClick={() => file.mutate(entry.id)}
+                  >
+                    Open {entry.file_name}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <h2>Work experience</h2>
+          {!application.experience?.length && <p>{t('common.notProvided')}</p>}
+          <ul>
+            {application.experience?.map((entry, index) => (
+              <li key={index}>
+                <strong>
+                  {entry.role}, {entry.employer}
+                </strong>
+                <p>
+                  {entry.start} to {entry.current ? 'present' : entry.end}
+                </p>
+                {entry.description && <p>{entry.description}</p>}
+              </li>
+            ))}
+          </ul>
+          {application.registration_expiry && (
+            <p>Licence expires: {application.registration_expiry}</p>
+          )}
+          {application.registration_file_available && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={file.isPending}
+              onClick={() => file.mutate('registration')}
+            >
+              Open licence card
+            </Button>
+          )}
+          {file.isError && <p role="alert">We could not open that file.</p>}
         </section>
         <section className={styles.panel}>
           <h2>{t('applications.detail.review')}</h2>

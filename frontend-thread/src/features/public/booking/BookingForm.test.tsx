@@ -193,4 +193,41 @@ describe('BookingForm', () => {
     await waitFor(() => expect(submit).toHaveBeenCalled());
     expect(submit.mock.calls[0]?.[0]?.website).toBe('http://bot.example');
   });
+
+  describe('short variants', () => {
+    it('service page: shows the chosen care as text and hides email, care list, start and note', () => {
+      setup({ compact: true, preselectedServiceIds: [FIRST_ID] });
+      expect(screen.getByText('Care: Postnatal care')).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Email/)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Physiotherapy' })).toBeNull();
+      expect(screen.queryByLabelText(/Preferred start/)).toBeNull();
+      expect(screen.queryByLabelText(/Short note/)).toBeNull();
+    });
+    it('service page: sends without picking the care or who it is for', async () => {
+      const { submit, user } = setup({ compact: true, preselectedServiceIds: [FIRST_ID] });
+      await user.type(screen.getByLabelText(/Your name/), 'Mary Atim');
+      await user.type(screen.getByLabelText(/Phone number/), '0787 499 988');
+      await user.type(screen.getByLabelText(/^Area/), 'Ntinda');
+      await user.click(screen.getByRole('checkbox'));
+      await user.click(screen.getByRole('button', { name: 'Send request' }));
+      await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+      expect(submit.mock.calls[0]![0]).toMatchObject({ service_ids: [FIRST_ID], relationship: 'self', area: 'Ntinda' });
+    });
+    it('contact page: only name, phone and an optional message', async () => {
+      const { submit, user } = setup({ simple: true });
+      expect(screen.queryByLabelText(/Email/)).toBeNull();
+      expect(screen.queryByLabelText(/Who needs care/)).toBeNull();
+      expect(screen.queryByLabelText(/^Area/)).toBeNull();
+      await user.type(screen.getByLabelText(/Your name/), 'Mary Atim');
+      await user.type(screen.getByLabelText(/Phone number/), '0787 499 988');
+      await user.click(screen.getByRole('checkbox'));
+      await user.click(screen.getByRole('button', { name: 'Send request' }));
+      await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+      expect(submit.mock.calls[0]![0]).toMatchObject({ general: true, service_ids: [], area: '' });
+    });
+    it('offers the areas as a choice list when areas are known', () => {
+      setup({ compact: true, preselectedServiceIds: [FIRST_ID], areaSuggestions: ['Ntinda', 'Kololo'] });
+      expect((screen.getByLabelText(/^Area/) as HTMLElement).tagName).toBe('SELECT');
+    });
+  });
 });

@@ -355,9 +355,10 @@ SECTION_LABELS: dict[str, tuple[str, str, str]] = {
     "testimonials": ("Content", "Testimonials", "Client quotes and approvals"),
     "areas": ("Content", "Areas", "Areas served, with aliases"),
     "pricing": ("Content", "Pricing", "Pricing cards"),
-    "articles": ("Content", "Articles", "Care tips and articles (rich text)"),
+    "articles": ("Content", "Care tips", "Care tips and articles (rich text)"),
     "pages": ("Content", "Pages", "About story, credentials and privacy (rich text)"),
     "careers": ("Content", "Careers", "Job listings"),
+    "privacy": ("Content", "Privacy page", "Only the privacy page, without the About pages"),
     "media": ("Media", "Media", "Image records and files"),
     "settings.business": ("Site settings", "Business details", "Contact details, hours, social links"),
     "settings.home": ("Site settings", "Home page", "Headline, arches, promise cards, switches"),
@@ -384,6 +385,7 @@ async def list_sections() -> list[dict[str, Any]]:
     counts: dict[str, int] = {}
     for name, model in COLLECTIONS:
         counts[name] = await model.find({"deleted_at": None}).count()
+    counts["privacy"] = await ContentPage.find({"deleted_at": None, "key": "privacy"}).count()
     counts["media"] = await Media.find({"deleted_at": None}).count()
     stored = await _settings()
     for group in PUBLIC_SETTING_GROUPS:
@@ -450,7 +452,9 @@ async def build_archive(*, sample: bool = False, sections: set[str] | None = Non
         )
         if sample:
             for name, records in sample_data.sample_collections().items():
-                if name in chosen:
+                if name == "pages" and "privacy" in chosen and name not in chosen:
+                    records = [r for r in records if r.get("key") == "privacy"]
+                if name in chosen or (name == "pages" and "privacy" in chosen):
                     write_entry(f"content/{name}.json", _json(records))
             if "media" in chosen:
                 write_entry("content/media.json", _json(sample_data.sample_media()))
@@ -501,6 +505,11 @@ async def build_archive(*, sample: bool = False, sections: set[str] | None = Non
                     )
                     records = [_map_record(name, record, to_ref) for record in stored_records]
                     write_entry(f"content/{name}.json", _json(records))
+            if "privacy" in chosen and "pages" not in chosen:
+                pages = await _retry_transient(
+                    lambda: _records(ContentPage), context="Reading the privacy page for export"
+                )
+                write_entry("content/pages.json", _json([p for p in pages if p.get("key") == "privacy"]))
             groups_all = _map_settings(groups_all, to_ref)
         picked = {g: groups_all[g] for g in PUBLIC_SETTING_GROUPS if f"settings.{g}" in chosen}
         if picked:

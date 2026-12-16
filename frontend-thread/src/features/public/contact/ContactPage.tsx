@@ -72,6 +72,7 @@ export function ContactPage() {
           </Reveal>
           <Reveal className={styles.right} index={1}>
             <BookingForm
+              simple
               copy={bookingCopyWithSettings(bookingCopyEn, site)}
             whoOptions={site.forms?.who_options}
             startOptions={site.forms?.start_options}

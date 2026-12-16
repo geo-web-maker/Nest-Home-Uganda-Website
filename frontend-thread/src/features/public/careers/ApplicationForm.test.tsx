@@ -21,6 +21,13 @@ function setup() {
     </MemoryRouter>,
   );
 }
+function fillEducation() {
+  fireEvent.change(screen.getByLabelText(/^Level/), { target: { value: 'uce' } });
+  fireEvent.change(screen.getByLabelText(/^School or institution/), {
+    target: { value: 'Kololo SS' },
+  });
+  fireEvent.change(screen.getByLabelText(/^Year completed/), { target: { value: '2015' } });
+}
 describe('ApplicationForm', () => {
   it('renders all required applicant fields', () => {
     setup();
@@ -28,10 +35,10 @@ describe('ApplicationForm', () => {
     expect(screen.getByLabelText(/^Phone/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^CV/)).toBeInTheDocument();
   });
-  it('requires a selected CV before submitting', async () => {
+  it('requires a qualification before submitting', async () => {
     setup();
     fireEvent.click(screen.getByRole('button', { name: 'Send application' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Choose a CV file.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Qualification 1: choose a level.');
   });
   it('rejects a file above the size limit', async () => {
     setup();
@@ -45,6 +52,7 @@ describe('ApplicationForm', () => {
   });
   it('requires professional registration for clinical jobs', async () => {
     setup();
+    fillEducation();
     const file = new File(['x'], 'cv.pdf', { type: 'application/pdf' });
     fireEvent.change(screen.getByLabelText(/^CV/), { target: { files: [file] } });
     fireEvent.click(screen.getByRole('checkbox'));
@@ -55,14 +63,13 @@ describe('ApplicationForm', () => {
     const file = new File(['cv'], 'cv.pdf', { type: 'application/pdf' });
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 201 })));
     setup();
+    fillEducation();
     fireEvent.change(screen.getByLabelText(/^Full name/), { target: { value: 'Mary Atim' } });
     fireEvent.change(screen.getByLabelText(/^Phone/), { target: { value: '0787 499 988' } });
     fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: 'mary@example.com' } });
     fireEvent.change(screen.getByLabelText(/^Professional registration number/), {
       target: { value: 'RN-1' },
     });
-    fireEvent.change(screen.getByLabelText(/^Qualification/), { target: { value: 'Nursing' } });
-    fireEvent.change(screen.getByLabelText(/^Years of experience/), { target: { value: '4' } });
     fireEvent.change(screen.getByLabelText(/^Area of residence/), { target: { value: 'Kampala' } });
     fireEvent.change(screen.getByLabelText(/^Availability and expected start/), {
       // one of the fixed start choices
@@ -79,6 +86,7 @@ describe('ApplicationForm', () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 422 }));
     vi.stubGlobal('fetch', fetchMock);
     setup();
+    fillEducation();
     fireEvent.change(screen.getByLabelText('Leave this field empty'), {
       target: { value: 'http://spam.example' },
     });
@@ -99,6 +107,7 @@ describe('ApplicationForm', () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 201 }));
     vi.stubGlobal('fetch', fetchMock);
     setup();
+    fillEducation();
     fireEvent.change(screen.getByLabelText(/^Professional registration number/), {
       target: { value: 'RN-1' },
     });
@@ -108,5 +117,28 @@ describe('ApplicationForm', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect((fetchMock.mock.calls[0]?.[1]?.body as FormData).get('website')).toBe('');
     vi.unstubAllGlobals();
+  });
+
+  it('adds qualifications and experience on request', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Add qualification' }));
+    expect(screen.getAllByLabelText(/^Level/)).toHaveLength(2);
+    expect(screen.queryByLabelText(/^Employer/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add experience' }));
+    expect(screen.getByLabelText(/^Employer/)).toBeInTheDocument();
+  });
+  it('falls back to a text box for area when no areas are known', () => {
+    setup();
+    expect((screen.getByLabelText(/^Area of residence/) as HTMLElement).tagName).toBe('INPUT');
+  });
+  it('has no datalist, which looked empty on phones', () => {
+    const { container } = setup();
+    expect(container.querySelector('datalist')).toBeNull();
+  });
+  it('lets the visitor tick optional shifts', () => {
+    setup();
+    const nights = screen.getByRole('button', { name: 'Nights' });
+    fireEvent.click(nights);
+    expect(nights).toHaveAttribute('aria-pressed', 'true');
   });
 });

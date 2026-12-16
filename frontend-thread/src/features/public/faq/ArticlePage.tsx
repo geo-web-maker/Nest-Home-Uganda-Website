@@ -5,6 +5,7 @@ import { CtaBand } from '../../../components/site/CtaBand';
 import { PageHero } from '../../../components/site/PageHero';
 import { Seo } from '../../../components/site/Seo';
 import { Button } from '../../../components/ui/Button';
+import { RichContent } from '../../../components/ui/RichContent';
 import { apiClient } from '../../../lib/api/client';
 import type { ArticlePublic } from './types';
 import styles from './ArticlePage.module.css';
@@ -56,12 +57,7 @@ export function ArticlePage() {
       <article className={styles.article}>
         <div className="container">
           <div className={styles.body}>
-            {article.data.body
-              .split('\n')
-              .filter(Boolean)
-              .map((paragraph, index) => (
-                <p key={`${index}-${paragraph.slice(0, 12)}`}>{paragraph}</p>
-              ))}
+            <RichContent text={article.data.body} />
           </div>
         </div>
       </article>

@@ -117,7 +117,7 @@ export function JobDetailPage() {
           <div id="application" className={styles.application}>
             <h2>{t('careers.applicationHeading')}</h2>
             <p>{t('careers.applicationNote')}</p>
-            <ApplicationForm jobs={[job.data]} selectedJobId={job.data.id} />
+            <ApplicationForm areaSuggestions={(areas.data ?? []).map((area) => area.name)} jobs={[job.data]} selectedJobId={job.data.id} />
           </div>
         </div>
       </section>

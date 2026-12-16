@@ -16,8 +16,8 @@ const clean = (value: string) => value.replace(CONTROL, '').trim();
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** Zod schema for the booking form. Messages come from the copy so they can be translated. */
-export function createBookingSchema(errors: BookingCopy['errors']) {
-  return z.object({
+export function createBookingSchema(errors: BookingCopy['errors'], general = false) {
+  const full = z.object({
     name: z
       .string()
       .transform(clean)
@@ -46,7 +46,14 @@ export function createBookingSchema(errors: BookingCopy['errors']) {
     consent: z.literal(true, { error: errors.consent }),
     website: z.string(), // honeypot: sent as typed; the server rejects anything non-empty
   });
+  if (!general) return full;
+  // The contact form asks only for name, phone and an optional message.
+  return full.extend({
+    relationship: z.enum(RELATIONSHIPS).optional(),
+    service_ids: z.array(z.string()),
+    area: z.string(),
+  }) as unknown as typeof full;
 }
 
 export type BookingValues = z.input<ReturnType<typeof createBookingSchema>>;
-export type BookingPayload = z.output<ReturnType<typeof createBookingSchema>>;
+export type BookingPayload = z.output<ReturnType<typeof createBookingSchema>> & { general?: boolean };

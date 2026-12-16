@@ -32,7 +32,9 @@ def format_reference(seq: int) -> str:
 
 def whatsapp_message(prefix: str, services: list[str], name: str, area: str, ref: str) -> str:
     """Spec 6.2: `<prefix>: <services>. Name: <name>. Area: <area>. Ref: <ref>.`"""
-    return f"{prefix}: {', '.join(services)}. Name: {name}. Area: {area}. Ref: {ref}."
+    opening = f"{prefix}: {', '.join(services)}" if services else prefix
+    place = f" Area: {area}." if area else ""
+    return f"{opening}. Name: {name}.{place} Ref: {ref}."
 
 
 def whatsapp_url(digits: str, message: str) -> str:
@@ -48,7 +50,7 @@ def staff_new_enquiry_sms(ref: str, name: str, area: str, phone_local: str) -> s
     tail = f" Call {phone_local}."
     head = f"New enquiry {ref}: "
     room = SMS_MAX_CHARS - len(head) - len(tail)
-    who = _fit(f"{name}, {area}", room)
+    who = _fit(f"{name}, {area}" if area else name, room)
     return head + who + tail
 
 

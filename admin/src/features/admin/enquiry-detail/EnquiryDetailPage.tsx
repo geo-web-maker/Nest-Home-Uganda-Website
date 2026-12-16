@@ -124,7 +124,7 @@ export function EnquiryDetailPage() {
             </div>
             <div>
               <dt>{t('enquiryDetail.whoNeedsCare')}</dt>
-              <dd>{tb(`relationshipOptions.${item.relationship}`)}</dd>
+              <dd>{item.relationship ? tb(`relationshipOptions.${item.relationship}`) : '-'}</dd>
             </div>
             <div>
               <dt>{t('enquiryDetail.preferredStart')}</dt>

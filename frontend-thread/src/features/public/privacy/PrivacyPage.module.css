@@ -13,9 +13,42 @@
   font-family: var(--serif);
   font-size: clamp(1.35rem, 3vw, 1.8rem);
 }
-.block p {
+.block p,
+.block li {
   line-height: 1.7;
-  white-space: pre-line;
+}
+.block p + p,
+.block ul,
+.block ol {
+  margin-top: 0.8rem;
+}
+.block ul,
+.block ol {
+  padding-inline-start: 1.4rem;
+}
+.block h3 {
+  margin-block: 1.2rem 0.4rem;
+}
+.block {
+  scroll-margin-top: 6rem;
+}
+.toc {
+  margin-bottom: 2rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+}
+.toc p {
+  margin: 0 0 0.4rem;
+  font-weight: 700;
+}
+.toc ol {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+}
+.toc a {
+  display: inline-block;
+  padding-block: 0.25rem;
 }
 .notice {
   border-left: 3px solid var(--gold);

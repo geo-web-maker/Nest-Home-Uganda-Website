@@ -82,3 +82,6 @@ Nest repo only: regenerated frontend types; new frontend RichText + admin RichTe
 2026-12-15: parity restored. The Multi-Site copy was missing the public media URL work from 2026-12-14 (`modules/media/router.py` `public_router` and `GET /public/media/{id}`, `modules/media/service.py` `public_image` and the stable `public_url`, and the `media_router.public_router` line in `registry.py`). Copied from this repo with the import prefix changed; parity check passes ("In sync."). No other backend change in this pass (the admin screens, Worker and app-side connection check are frontend only).
 
 2026-12-15: in-process nightly database backup (core/db_backup.py, jobs.py run_db_backup, config backup_* settings, care_ops /ops/status last_backup) and test_db_backup.py applied to both copies; GitHub fallback .github/workflows/backup.yml (Nest repo only) skips when B2 marker latest.json is fresh; parity check passes ("In sync.").
+
+2026-12-16: application education/experience lists, certificate and licence uploads, admin document links, and the `X-Turnstile-Token` CORS header applied to both copies (tests written, not run).
+2026-12-16 (later): application retention job, short contact enquiry and privacy export section applied to both copies (tests written, not run).

@@ -45,6 +45,9 @@
   .form > :is(div:has(textarea, input[type='file']), h4, p, button) {
     grid-column: 1/-1;
   }
+  .form > fieldset {
+    grid-column: 1/-1;
+  }
   .form > .consent {
     grid-column: 1/-1;
   }
@@ -70,3 +73,11 @@
   border-bottom: 1px solid var(--line);
   font-size: 1.05rem;
 }
+
+.shifts { margin: 0 0 12px; padding: 0; border: 0; }
+.shifts legend { padding: 0; margin-bottom: 8px; font-weight: 600; font-size: 0.92rem; }
+.shiftChips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.list { grid-column: 1 / -1; display: grid; gap: 0.85rem; min-width: 0; }
+.entry { display: grid; gap: 0.75rem; min-width: 0; margin: 0; padding: 0.85rem; border: 1px solid var(--line); border-radius: 1rem; }
+.entry legend { padding: 0 0.4rem; font-weight: 600; }

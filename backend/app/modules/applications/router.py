@@ -4,6 +4,7 @@ The public POST is rate limited (3 per IP per day, spec 6.4) before anything els
 reads the CV one byte past the limit so an oversized upload is refused without loading it all.
 """
 
+import json
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
@@ -11,11 +12,12 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 
 from app.core.deps import Principal, require_scopes
+from app.core.errors import ValidationFailed
 from app.core.pagination import Page, PageParams, page_params
 from app.core.rate_limit import client_ip, rate_limit
 from app.core.turnstile import require_turnstile
 from app.core.security import hash_ip
-from app.modules.applications import rules, service
+from app.modules.applications import history, rules, service
 from app.modules.applications.models import Stage
 from app.modules.applications.schemas import (
     ApplicationCreate,
@@ -36,6 +38,17 @@ CanWrite = Annotated[Principal, Depends(require_scopes("applications:write"))]
 Text = Annotated[str, Form()]
 
 
+def _entries(raw: str, field: str) -> list:
+    """Lists arrive as JSON text inside the multipart form."""
+    try:
+        value = json.loads(raw) if raw.strip() else []
+    except json.JSONDecodeError:
+        value = None
+    if not isinstance(value, list):
+        raise ValidationFailed("Check your details and try again.", {field: "invalid"})
+    return value
+
+
 @public_router.post(
     "",
     response_model=ApplicationReceived,
@@ -44,7 +57,6 @@ Text = Annotated[str, Form()]
 )
 async def public_create(
     request: Request,
-    cv: Annotated[UploadFile, File()],
     name: Text,
     phone: Text,
     email: Text,
@@ -57,6 +69,12 @@ async def public_create(
     registration_number: Text = "",
     cover_note: Text = "",
     website: Text = "",
+    education: Text = "",
+    experience: Text = "",
+    registration_expiry: Text = "",
+    cv: Annotated[UploadFile | None, File()] = None,
+    education_files: Annotated[list[UploadFile] | None, File()] = None,
+    registration_file: Annotated[UploadFile | None, File()] = None,
 ) -> ApplicationReceived:
     try:
         body = ApplicationCreate.model_validate(
@@ -73,12 +91,27 @@ async def public_create(
                 "cover_note": cover_note,
                 "consent": consent.strip().lower() in {"true", "1", "on", "yes"},
                 "website": website,
+                "education": _entries(education, "education"),
+                "experience": _entries(experience, "experience"),
+                "registration_expiry": registration_expiry,
             }
         )
     except ValidationError as exc:
         raise RequestValidationError(exc.errors(include_context=False)) from exc
-    data = await cv.read(rules.CV_MAX_BYTES + 1)
-    return await service.create_public(body, cv.filename or "", data, hash_ip(client_ip(request)))
+    uploads = education_files or []
+    if len(uploads) > history.MAX_ENTRIES:
+        raise ValidationFailed("Too many files.", {"education": "files"})
+    limit = rules.CV_MAX_BYTES + 1
+    return await service.create_public(
+        body,
+        (cv.filename or "") if cv else "",
+        await cv.read(limit) if cv else b"",
+        hash_ip(client_ip(request)),
+        [(f.filename or "", await f.read(limit)) for f in uploads],
+        (registration_file.filename or "", await registration_file.read(limit))
+        if registration_file
+        else None,
+    )
 
 
 @admin_router.get("", response_model=Page[ApplicationItem])
@@ -121,3 +154,12 @@ async def admin_add_note(
 @admin_router.get("/{application_id}/cv", response_model=CvLink)
 async def admin_cv(application_id: str, principal: CanRead, request: Request) -> CvLink:
     return await service.cv_link(principal, application_id, hash_ip(client_ip(request)))
+
+
+@admin_router.get("/{application_id}/documents/{document_id}", response_model=CvLink)
+async def admin_document(
+    application_id: str, document_id: str, principal: CanRead, request: Request
+) -> CvLink:
+    return await service.document_link(
+        principal, application_id, document_id, hash_ip(client_ip(request))
+    )

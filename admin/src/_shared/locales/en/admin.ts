@@ -834,7 +834,7 @@ export const adminEn = {
   },
   content: {
     tabsLabel: 'Content types',
-    pagesHelp: 'Long page text. Use the key about_story for the About page story, about_credentials for its credentials section, and privacy for the Privacy and Terms page. Separate paragraphs with a blank line.',
+    pagesHelp: 'Long page text. Use the key about_story for the About page story, about_credentials for its credentials section, and privacy for the Privacy and Terms page. Separate paragraphs with a blank line. On the privacy page, start each section with a heading; it gets its own entry under On this page.',
     newItem: 'New item',
     editItem: 'Edit item',
     untitled: 'Untitled item',

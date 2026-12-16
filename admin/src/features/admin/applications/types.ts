@@ -21,6 +21,29 @@ export type ApplicationDetail = ApplicationItem & {
   cover_note: string;
   cv_file_name: string;
   cv_available: boolean;
+  education?: Array<{
+    id: string;
+    level: string;
+    level_label: string;
+    institution: string;
+    year: number;
+    course: string;
+    result: string;
+    subjects: string;
+    file_name: string;
+    file_available: boolean;
+  }>;
+  experience?: Array<{
+    employer: string;
+    role: string;
+    start: string;
+    end: string;
+    current: boolean;
+    description: string;
+  }>;
+  registration_expiry?: string;
+  registration_file_name?: string;
+  registration_file_available?: boolean;
   decline_reason: string | null;
   answers: Record<string, string>;
   events: Array<{ at: string; text: string; user_name: string | null }>;

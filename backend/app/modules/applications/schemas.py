@@ -1,12 +1,12 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from beanie import PydanticObjectId
-from pydantic import BaseModel, BeforeValidator, EmailStr, Field, field_validator
+from pydantic import BaseModel, BeforeValidator, EmailStr, Field, ValidationInfo, field_validator
 
 from app.core.phone import normalise_e164
-from app.modules.applications import rules
-from app.modules.applications.models import Stage
+from app.modules.applications import history, rules
+from app.modules.applications.models import ExperienceEntry, Stage
 
 Clean = Annotated[str, BeforeValidator(lambda v: rules.clean(v) if isinstance(v, str) else v)]
 
@@ -15,17 +15,38 @@ class ApplicationCreate(BaseModel):
     """The text fields of the public form (spec 6.3). The CV file is checked separately."""
 
     job_id: str | None = None
+    education: list[history.EducationIn] = Field(default_factory=list, max_length=history.MAX_ENTRIES)
+    experience: list[history.ExperienceIn] = Field(default_factory=list, max_length=history.MAX_ENTRIES)
+    registration_expiry: str = Field(default="", max_length=10)
     name: Clean = Field(min_length=2, max_length=100)
     phone: Clean = Field(max_length=30)
     email: EmailStr = Field(max_length=254)
     registration_number: Clean = Field(default="", max_length=100)
-    qualification: Clean = Field(min_length=1, max_length=120)
+    # Required only from a form that sends no education list.
+    qualification: Clean = Field(default="", max_length=120, validate_default=True)
     experience_years: int = Field(ge=0, le=50)
     area: Clean = Field(min_length=2, max_length=100)
     availability: Clean = Field(min_length=1, max_length=300)
     cover_note: Clean = Field(default="", max_length=1000)
     consent: bool
     website: str = Field(default="", max_length=200)  # honeypot: humans never see it
+
+    @field_validator("qualification")
+    @classmethod
+    def _qualification(cls, value: str, info: ValidationInfo) -> str:
+        if not value and not info.data.get("education"):
+            raise ValueError("Add at least one qualification.")
+        return value
+
+    @field_validator("registration_expiry")
+    @classmethod
+    def _expiry(cls, value: str) -> str:
+        if value:
+            try:
+                date.fromisoformat(value)
+            except ValueError as exc:
+                raise ValueError("Enter a valid expiry date.") from exc
+        return value
 
     @field_validator("job_id", mode="before")
     @classmethod
@@ -79,6 +100,19 @@ class ApplicationEventOut(BaseModel):
     user_name: str | None
 
 
+class EducationOut(BaseModel):
+    id: str
+    level: str
+    level_label: str
+    institution: str
+    year: int
+    course: str
+    result: str
+    subjects: str
+    file_name: str
+    file_available: bool
+
+
 class ApplicationDetail(ApplicationItem):
     phone_e164: str
     email: str
@@ -89,6 +123,11 @@ class ApplicationDetail(ApplicationItem):
     cover_note: str
     cv_file_name: str
     cv_available: bool
+    education: list[EducationOut]
+    experience: list[ExperienceEntry]
+    registration_expiry: str
+    registration_file_name: str
+    registration_file_available: bool
     decline_reason: str | None
     answers: dict[str, str]
     events: list[ApplicationEventOut]

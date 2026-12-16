@@ -1,6 +1,7 @@
 """Queries only. Applications are never soft-deleted here; deletion is a separate request."""
 
 import re
+from datetime import datetime
 from typing import Any
 
 from beanie import PydanticObjectId
@@ -39,3 +40,9 @@ async def push_event(application_id: PydanticObjectId, event: ApplicationEvent) 
     await Application.get_pymongo_collection().update_one(
         {"_id": application_id}, {"$push": {"events": event.model_dump()}}
     )
+
+
+async def expired(now: datetime, limit: int = 200) -> list[Application]:
+    """Applications past their keep-until date. Offered and hired ones have no date."""
+    query = {"delete_after": {"$ne": None, "$lte": now}, "stage": {"$nin": ["offer", "hired"]}}
+    return await Application.find(query).limit(limit).to_list()

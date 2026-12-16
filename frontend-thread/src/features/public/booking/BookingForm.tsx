@@ -1,11 +1,12 @@
 import { useTurnstile } from '../../../components/ui/Turnstile';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import type { FieldErrors } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
 import { Checkbox } from '../../../components/ui/Checkbox';
+import { ChoiceField } from '../../../components/ui/ChoiceField';
 import { Field } from '../../../components/ui/Field';
 import { plainWhatsappUrl } from '../../../lib/whatsapp';
 import type { BookingCopy } from '../../../locales/en/booking';
@@ -22,6 +23,8 @@ export type BookingFormProps = {
   services: ReadonlyArray<{ id: string; name: string }>;
   /** Short form for a service page: the service is preselected, so email, care list, start date and note are hidden. */
   compact?: boolean;
+  /** Shortest form, for the contact page: name, phone, one care choice, area. The note sits behind a link. */
+  simple?: boolean;
   /** forms.who_options: which relationships to offer (default: all). */
   whoOptions?: readonly string[];
   /** forms.start_options: which start times to offer (default: all). */
@@ -47,6 +50,7 @@ type Phase = 'editing' | 'sending' | 'sent' | 'failed' | 'rate_limited';
 export function BookingForm({
   copy,
   compact = false,
+  simple = false,
   whoOptions,
   startOptions,
   services,
@@ -58,7 +62,7 @@ export function BookingForm({
   submit,
   onContactClick,
 }: BookingFormProps) {
-  const schema = useMemo(() => createBookingSchema(copy.errors), [copy.errors]);
+  const schema = useMemo(() => createBookingSchema(copy.errors, simple), [copy.errors, simple]);
   const [phase, setPhase] = useState<Phase>('editing');
   const [result, setResult] = useState<BookingResult | null>(null);
   const thanksRef = useRef<HTMLHeadingElement>(null);
@@ -78,7 +82,7 @@ export function BookingForm({
       name: '',
       phone: '',
       email: '',
-      relationship: undefined,
+      relationship: compact ? 'self' : undefined,
       service_ids: preselectedServiceIds,
       area: '',
       preferred_start: '',
@@ -102,7 +106,8 @@ export function BookingForm({
 
   const security = useTurnstile();
 
-  const onValid = async (payload: BookingPayload) => {
+  const onValid = async (values: BookingPayload) => {
+    const payload: BookingPayload = simple ? { ...values, general: true } : values;
     if (security.blocked) return;
     setPhase('sending');
     try {
@@ -190,7 +195,7 @@ export function BookingForm({
         error={errors.phone?.message}
         {...bind('phone')}
       />
-      {!compact && <Field
+      {!compact && !simple && <Field
         label={copy.email}
         type="email"
         inputMode="email"
@@ -198,7 +203,7 @@ export function BookingForm({
         error={errors.email?.message}
         {...bind('email')}
       />}
-      <Field
+      {!simple && <Field
         kind="select"
         label={copy.relationship}
         required
@@ -215,9 +220,9 @@ export function BookingForm({
             {copy.relationshipOptions[key]}
           </option>
         ))}
-      </Field>
+      </Field>}
 
-      {!compact && <BookingServiceSelector
+      {!compact && !simple && <BookingServiceSelector
         control={control}
         errors={errors}
         services={services}
@@ -225,22 +230,37 @@ export function BookingForm({
         firstChipRef={firstChipRef}
       />}
 
-      <Field
-        label={copy.area}
-        required
-        requiredLabel={copy.required}
-        autoComplete="address-level2"
-        list={areaListId}
-        error={errors.area?.message}
-        {...bind('area')}
-      />
-      <datalist id={areaListId}>
-        {areaSuggestions.map((area) => (
-          <option key={area} value={area} />
-        ))}
-      </datalist>
+      {compact && preselectedServiceIds.length > 0 ? (
+        <p className={styles.service}>
+          {copy.forService(
+            services.filter((item) => preselectedServiceIds.includes(item.id)).map((item) => item.name).join(', '),
+          )}
+        </p>
+      ) : null}
+      {!simple && (
+        <Controller
+          control={control}
+          name="area"
+          render={({ field }) => (
+            <ChoiceField
+              label={copy.area}
+              options={areaSuggestions}
+              placeholder={copy.areaPlaceholder}
+              otherLabel={copy.otherArea}
+              otherInputLabel={copy.areaOther}
+              autoComplete="address-level2"
+              required
+              requiredLabel={copy.required}
+              error={errors.area?.message}
+              value={field.value ?? ''}
+              onChange={field.onChange}
+              maxLength={80}
+            />
+          )}
+        />
+      )}
 
-      {!compact && <Field kind="select" label={copy.preferredStart} {...bind('preferred_start')}>
+      {!compact && !simple && <Field kind="select" label={copy.preferredStart} {...bind('preferred_start')}>
         <option value="">{copy.preferredStartPlaceholder}</option>
         {START_OPTIONS.filter((key) => !startOptions?.length || startOptions.includes(key)).map((key) => (
           <option key={key} value={key}>
@@ -249,7 +269,21 @@ export function BookingForm({
         ))}
       </Field>}
 
-      {!compact && <>
+      {simple ? (
+        <>
+          <p className={styles.medicalDetailsWarning} role="note">
+            {copy.medicalDetailsWarning}
+          </p>
+          <Field
+            kind="textarea"
+            label={copy.addMessage}
+            maxLength={NOTE_MAX + 50}
+            error={errors.note?.message}
+            {...bind('note')}
+          />
+        </>
+      ) : null}
+      {!compact && !simple && <>
       <p className={styles.medicalDetailsWarning} role="note">
         {copy.medicalDetailsWarning}
       </p>

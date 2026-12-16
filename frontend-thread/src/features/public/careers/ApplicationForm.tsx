@@ -5,9 +5,20 @@ import { useTranslation } from 'react-i18next';
 import { Field, requiredProps } from '../../../components/ui/Field';
 import { Button } from '../../../components/ui/Button';
 import { Checkbox } from '../../../components/ui/Checkbox';
+import { ChoiceField } from '../../../components/ui/ChoiceField';
+import { Chip } from '../../../components/ui/Chip';
 import type { JobPublic } from './types';
 import styles from './ApplicationForm.module.css';
 import { ApplicationHoneypot, ApplicationUploadFields } from './ApplicationUploadFields';
+import { EducationFields, ExperienceFields } from './HistoryFields';
+import {
+  MAX_FILE_BYTES,
+  MAX_TOTAL_BYTES,
+  appendHistory,
+  historyProblem,
+  newEducation,
+} from './history';
+import type { Experience } from './history';
 
 type ApplicationValues = {
   job_id: string;
@@ -15,8 +26,7 @@ type ApplicationValues = {
   phone: string;
   email: string;
   registration_number: string;
-  qualification: string;
-  experience_years: string;
+  registration_expiry: string;
   area: string;
   availability: string;
   cover_note: string;
@@ -27,11 +37,8 @@ type ApplicationFormProps = {
   selectedJobId?: string | null;
   areaSuggestions?: readonly string[];
 };
-const QUALIFICATIONS = [
-  'Certificate in Nursing', 'Certificate in Midwifery', 'Diploma in Nursing', 'Diploma in Midwifery',
-  'Bachelor of Nursing', 'Caregiver certificate', 'Physiotherapy diploma or degree',
-];
 const START_CHOICES = ['Immediately', 'Within 2 weeks', 'Within a month'];
+const SHIFTS = ['Days', 'Nights', 'Weekends'];
 const FROM_DATE = 'From a date';
 const emptyValues: ApplicationValues = {
   job_id: '',
@@ -39,8 +46,7 @@ const emptyValues: ApplicationValues = {
   phone: '',
   email: '',
   registration_number: '',
-  qualification: '',
-  experience_years: '',
+  registration_expiry: '',
   area: '',
   availability: '',
   cover_note: '',
@@ -48,6 +54,10 @@ const emptyValues: ApplicationValues = {
 };
 export function ApplicationForm({ jobs, selectedJobId = null, areaSuggestions = [] }: ApplicationFormProps) {
   const [startChoice, setStartChoice] = useState('');
+  const [shifts, setShifts] = useState<string[]>([]);
+  const [education, setEducation] = useState(() => [newEducation()]);
+  const [experience, setExperience] = useState<Experience[]>([]);
+  const [licence, setLicence] = useState<File | null>(null);
   const today = new Date().toLocaleDateString('en-CA');
   const { t } = useTranslation('site');
   const [values, setValues] = useState<ApplicationValues>({
@@ -72,20 +82,33 @@ export function ApplicationForm({ jobs, selectedJobId = null, areaSuggestions = 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFieldError('');
-    if (!file) {
-      setFieldError(t('careers.form.fileRequired'));
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
+    if (file && file.size > MAX_FILE_BYTES) {
       setFieldError(t('careers.form.fileSize'));
       return;
     }
-    if (!/\.(pdf|doc|docx)$/i.test(file.name)) {
+    if (file && !/\.(pdf|doc|docx)$/i.test(file.name)) {
       setFieldError(t('careers.form.fileType'));
       return;
     }
+    const problem = historyProblem(education, experience);
+    if (problem) {
+      setFieldError(problem);
+      return;
+    }
+    if (licence && licence.size > MAX_FILE_BYTES) {
+      setFieldError('The licence card must be smaller than 5 MB.');
+      return;
+    }
+    const totalBytes = [file, licence, ...education.map((entry) => entry.file)].reduce(
+      (sum, item) => sum + (item?.size ?? 0),
+      0,
+    );
+    if (totalBytes > MAX_TOTAL_BYTES) {
+      setFieldError('Your files are too large together. Keep them under 20 MB.');
+      return;
+    }
     if (!values.availability) {
-      setFieldError('Choose when you can start.');
+      setFieldError(t('careers.form.startRequired'));
       return;
     }
     if (!values.consent) {
@@ -101,11 +124,17 @@ export function ApplicationForm({ jobs, selectedJobId = null, areaSuggestions = 
     const body = new FormData();
     Object.entries(values).forEach(([key, value]) => {
       if (key === 'consent') body.append(key, value ? 'true' : 'false');
+      else if (key === 'availability')
+        body.append(key, shifts.length ? `${value}. Shifts: ${shifts.join(', ')}` : String(value));
       else if (key !== 'job_id') body.append(key, String(value));
     });
     if (values.job_id) body.append('job_id', values.job_id);
     body.append('website', honeypot);
-    body.append('cv', file);
+    // The server works out total years from the experience list.
+    body.append('experience_years', '0');
+    appendHistory(body, education, experience);
+    if (licence) body.append('registration_file', licence);
+    if (file) body.append('cv', file);
     try {
       const response = await fetch(
         `${import.meta.env.VITE_API_URL ?? ''}/api/v1/public/applications?lang=en`,
@@ -153,7 +182,7 @@ export function ApplicationForm({ jobs, selectedJobId = null, areaSuggestions = 
           </option>
         ))}
       </Field>
-      <h4 className={styles.section}>About you</h4>
+      <h4 className={styles.section}>{t('careers.form.aboutHeading')}</h4>
       <Field
         label={t('careers.form.name')}
         required
@@ -182,6 +211,33 @@ export function ApplicationForm({ jobs, selectedJobId = null, areaSuggestions = 
         value={values.email}
         onChange={(event) => update('email', event.target.value)}
       />
+      <ChoiceField
+        label={t('careers.form.area')}
+        options={areaSuggestions}
+        placeholder={t('careers.form.chooseOne')}
+        otherLabel={t('careers.form.otherArea')}
+        otherInputLabel={t('careers.form.areaOther')}
+        autoComplete="address-level2"
+        required
+        requiredLabel={t('careers.form.required')}
+        value={values.area}
+        onChange={(value) => update('area', value)}
+        maxLength={100}
+      />
+      <h4 className={styles.section}>Education</h4>
+      <EducationFields
+        entries={education}
+        onChange={setEducation}
+        requiredLabel={t('careers.form.required')}
+      />
+      <h4 className={styles.section}>Work experience</h4>
+      <p className={styles.hint}>Leave this empty if you have not worked yet.</p>
+      <ExperienceFields
+        entries={experience}
+        onChange={setExperience}
+        requiredLabel={t('careers.form.required')}
+      />
+      <h4 className={styles.section}>Professional registration</h4>
       <Field
         label={t('careers.form.registration')}
         {...requiredProps(registrationRequired, t('careers.form.required'))}
@@ -189,36 +245,19 @@ export function ApplicationForm({ jobs, selectedJobId = null, areaSuggestions = 
         onChange={(event) => update('registration_number', event.target.value)}
         maxLength={100}
       />
-      <h4 className={styles.section}>Your experience</h4>
       <Field
-        label={t('careers.form.qualification')}
-        list="application-qualifications"
-        required
-        requiredLabel={t('careers.form.required')}
-        value={values.qualification}
-        onChange={(event) => update('qualification', event.target.value)}
-        maxLength={120}
+        type="date"
+        label="Licence expiry date (optional)"
+        value={values.registration_expiry}
+        onChange={(event) => update('registration_expiry', event.target.value)}
       />
       <Field
-        label={t('careers.form.experience')}
-        required
-        requiredLabel={t('careers.form.required')}
-        type="number"
-        min={0}
-        max={50}
-        step={1}
-        value={values.experience_years}
-        onChange={(event) => update('experience_years', event.target.value)}
+        type="file"
+        label="Licence card (optional)"
+        accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+        onChange={(event) => setLicence((event.target as HTMLInputElement).files?.[0] ?? null)}
       />
-      <Field
-        label={t('careers.form.area')}
-        list="application-areas"
-        required
-        requiredLabel={t('careers.form.required')}
-        value={values.area}
-        onChange={(event) => update('area', event.target.value)}
-        maxLength={100}
-      />
+      <h4 className={styles.section}>{t('careers.form.availabilityHeading')}</h4>
       <Field
         kind="select"
         label={t('careers.form.availability')}
@@ -231,7 +270,7 @@ export function ApplicationForm({ jobs, selectedJobId = null, areaSuggestions = 
           update('availability', choice === FROM_DATE ? '' : choice);
         }}
       >
-        <option value="" disabled>Choose one</option>
+        <option value="" disabled>{t('careers.form.chooseOne')}</option>
         {[...START_CHOICES, FROM_DATE].map((choice) => (
           <option key={choice} value={choice}>{choice}</option>
         ))}
@@ -239,23 +278,34 @@ export function ApplicationForm({ jobs, selectedJobId = null, areaSuggestions = 
       {startChoice === FROM_DATE && (
         <Field
           type="date"
-          label="Earliest start date"
+          label={t('careers.form.earliestStart')}
           required
           requiredLabel={t('careers.form.required')}
           min={today}
           onChange={(event) => update('availability', event.target.value ? `From ${event.target.value}` : '')}
         />
       )}
-      <datalist id="application-qualifications">
-        {QUALIFICATIONS.map((item) => <option key={item} value={item} />)}
-      </datalist>
-      <datalist id="application-areas">
-        {areaSuggestions.map((item) => <option key={item} value={item} />)}
-      </datalist>
-      <h4 className={styles.section}>Your documents</h4>
+      <fieldset className={styles.shifts}>
+        <legend>{t('careers.form.shiftsLabel')}</legend>
+        <div className={styles.shiftChips}>
+          {SHIFTS.map((shift) => (
+            <Chip
+              key={shift}
+              selected={shifts.includes(shift)}
+              onToggle={() =>
+                setShifts((current) =>
+                  current.includes(shift) ? current.filter((item) => item !== shift) : [...current, shift],
+                )
+              }
+            >
+              {shift}
+            </Chip>
+          ))}
+        </div>
+      </fieldset>
+      <h4 className={styles.section}>{t('careers.form.documentsHeading')}</h4>
       <ApplicationUploadFields
         label={t('careers.form.cv')}
-        requiredLabel={t('careers.form.required')}
         hint={t('careers.form.cvHint')}
         onFileChange={setFile}
       />

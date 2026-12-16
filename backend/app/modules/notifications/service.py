@@ -170,9 +170,9 @@ def _email_body(doc: Enquiry, heading: str) -> tuple[str, str]:
         f"Reference: {doc.reference}",
         f"Name: {doc.name}",
         f"Phone: {doc.phone_raw}",
-        f"Area: {doc.area}",
-        f"Care needed: {', '.join(s.name_snapshot for s in doc.services)}",
-        f"Who needs care: {doc.relationship}",
+        f"Area: {doc.area or 'not given'}",
+        f"Care needed: {', '.join(s.name_snapshot for s in doc.services) or 'not given'}",
+        f"Who needs care: {doc.relationship or 'not given'}",
     ]
     if doc.preferred_start:
         lines.append(f"Preferred start: {doc.preferred_start}")

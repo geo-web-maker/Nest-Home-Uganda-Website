@@ -38,9 +38,9 @@ class Enquiry(TimestampedDocument):
     phone_raw: str
     phone_e164: str
     email: str | None = None  # optional; lets staff write to the client from the in-house mail
-    relationship: Relationship
+    relationship: Relationship | None = None
     services: list[EnquiryService] = Field(default_factory=list)
-    area: str
+    area: str = ""
     preferred_start: PreferredStart | None = None
     note: str = ""
     source: Source = "form"
