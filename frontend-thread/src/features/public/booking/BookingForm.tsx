@@ -67,7 +67,6 @@ export function BookingForm({
   const [result, setResult] = useState<BookingResult | null>(null);
   const thanksRef = useRef<HTMLHeadingElement>(null);
   const firstChipRef = useRef<HTMLDivElement>(null);
-  const areaListId = 'booking-areas';
 
   const {
     register,
