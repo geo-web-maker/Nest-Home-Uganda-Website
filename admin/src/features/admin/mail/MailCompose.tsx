@@ -280,9 +280,9 @@ export function MailCompose({ mailboxId, seed, onClose, onDone, onSendLater }: P
       <ButtonGroup spaced>
         <Button disabled={!canSend} onClick={requestSend}>{busy === 'send' ? t('mail.sending') : t('mail.send')}</Button>
         <Button variant="outline" disabled={busy !== '' || bad.length > 0} onClick={() => void save()}>{t('mail.saveDraft')}</Button>
-        <Button variant="outline" disabled={busy !== ''} onClick={() => void discard()}>{t('mail.deleteDraft')}</Button>
+        <Button variant="dangerOutline" disabled={busy !== ''} onClick={() => void discard()}>{t('mail.deleteDraft')}</Button>
       </ButtonGroup>
-      {closeConfirm ? <ConfirmPopup labelledBy="mail-close-confirm-title" onDismiss={() => setCloseConfirm(false)}><h3 id="mail-close-confirm-title">Save your changes?</h3><p>Your draft has changed since it was opened.</p><ButtonGroup spaced><Button disabled={busy !== ''} onClick={() => void save()}>Save draft and close</Button><Button variant="outline" disabled={busy !== ''} onClick={() => void discard()}>Discard changes</Button><Button variant="outline" onClick={() => setCloseConfirm(false)}>Keep editing</Button></ButtonGroup></ConfirmPopup> : null}
+      {closeConfirm ? <ConfirmPopup labelledBy="mail-close-confirm-title" onDismiss={() => setCloseConfirm(false)}><h3 id="mail-close-confirm-title">Save your changes?</h3><p>Your draft has changed since it was opened.</p><ButtonGroup spaced><Button disabled={busy !== ''} onClick={() => void save()}>Save draft and close</Button><Button variant="dangerOutline" disabled={busy !== ''} onClick={() => void discard()}>Discard changes</Button><Button variant="outline" onClick={() => setCloseConfirm(false)}>Keep editing</Button></ButtonGroup></ConfirmPopup> : null}
     </div>
   </Modal></AdminMailUiProvider>;
 }

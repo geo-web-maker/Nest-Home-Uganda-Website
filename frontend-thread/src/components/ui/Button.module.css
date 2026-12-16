@@ -34,3 +34,6 @@
 }
 @media (max-width: 480px) { .button { max-width: 100%; white-space: normal; } .header { min-height: 44px; padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { .button::after { display: none; animation: none; } }
+
+.button.danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+.button.danger:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); }

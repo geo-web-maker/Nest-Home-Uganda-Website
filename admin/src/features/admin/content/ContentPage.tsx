@@ -12,6 +12,7 @@ import { DataTable, type DataColumn } from '../../../components/admin/DataTable'
 import { PageHeader } from '../../../components/admin/PageHeader';
 import { Badge } from '@shared/components/ui/Badge';
 import { Button } from '@shared/components/ui/Button';
+import { Modal } from '@shared/components/dialogs/Modal';
 import { Field, requiredProps } from '@shared/components/ui/Field';
 import { Checkbox } from '@shared/components/ui/Checkbox';
 import { apiClient } from '@shared/lib/api/client';
@@ -190,6 +191,18 @@ export function ContentPage() {
       await client.invalidateQueries({ queryKey: ['admin', 'content', tab] });
     },
   });
+  const [pendingDelete, setPendingDelete] = useState<ContentRecord | null>(null);
+  const remove = useMutation({
+    mutationFn: (id: string) => apiClient.delete<void>(`/admin/${tab}/${encodeURIComponent(id)}`),
+    onSuccess: async () => {
+      setPendingDelete(null);
+      closeEditor();
+      await client.invalidateQueries({ queryKey: ['admin', 'content', tab] });
+    },
+  });
+  const itemName = (row: ContentRecord) =>
+    display(row.name ?? row.title ?? row.question ?? row.first_name ?? row.key ?? row.slug ?? row.alt_text) ||
+    t('content.untitled');
   const columns: DataColumn<ContentRecord>[] = [
     {
       key: 'title',
@@ -244,6 +257,16 @@ export function ContentPage() {
             }}
           >
             {t('content.edit')}
+          </Button>
+          <Button
+            variant="dangerOutline"
+            disabled={!canWrite}
+            onClick={() => {
+              remove.reset();
+              setPendingDelete(row);
+            }}
+          >
+            {t('content.delete')}
           </Button>
         </div>
       ),
@@ -302,6 +325,20 @@ export function ContentPage() {
         />
       )}
       </div>
+      {pendingDelete ? (
+        <Modal id="content-delete-title" role="alertdialog" hideClose
+          title={t('content.deleteTitle', { name: itemName(pendingDelete) })}
+          onClose={() => setPendingDelete(null)}>
+          <p>{t('content.deleteBody')}</p>
+          {remove.isError && <p role="alert">{t('content.deleteError')}</p>}
+          <div className={styles.rowActions}>
+            <Button variant="outline" onClick={() => setPendingDelete(null)}>{t('common.cancel')}</Button>
+            <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(pendingDelete.id)}>
+              {t('content.delete')}
+            </Button>
+          </div>
+        </Modal>
+      ) : null}
       {editorOpen ? (
         <section className={styles.editor}>
           <div style={{ marginBottom: '0.5rem' }}><BackButton onClick={closeEditor} label={t('common.back')} /></div>

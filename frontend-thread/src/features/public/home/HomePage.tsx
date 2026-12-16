@@ -14,6 +14,7 @@ import { DEFAULT_SITE, useSiteSettings } from '../../../lib/queries/site';
 import { servicePhotoUrl } from '../services/servicePhotos';
 import type { TeamMemberPublic } from '../team/types';
 import type { HomeSettings, TestimonialPublic } from './types';
+import { TeamRail } from './TeamRail';
 import styles from './HomePage.module.css';
 
 export function HomePage() {
@@ -106,7 +107,7 @@ export function HomePage() {
         <section className={styles.teamSection}>
           <div className="container">
                         <div className={styles.sectionHeading}><h2>{t('home.teamTitleBefore')} {t('home.teamTitleAccent')}</h2><Button href="/team" variant="outline">{t('home.meetTeam')}</Button></div>
-            <div className={styles.teamGrid}>{team.data.slice(0, 4).map((member, index) => <Reveal key={member.id} index={index}><div className={styles.teamDoor}><Arch placeholder ratio="3/4" /><h3>{member.name}</h3><p>{[member.role, member.qualification].filter(Boolean).join(' · ')}</p></div></Reveal>)}</div>
+            <TeamRail members={team.data} />
           </div>
         </section>
       ) : null}

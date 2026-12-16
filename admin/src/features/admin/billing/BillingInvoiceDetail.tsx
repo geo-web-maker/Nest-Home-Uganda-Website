@@ -91,7 +91,7 @@ export function BillingInvoiceDetail({
       {invoice.status === 'draft' && canWrite ? (
         <div className={styles.actions}>
           <Button variant="outline" onClick={onEditDraft}>{t('billing.editDraft')}</Button>
-          <Button variant="outline" onClick={onDeleteDraft} disabled={busy}>{t('billing.deleteDraft')}</Button>
+          <Button variant="dangerOutline" onClick={onDeleteDraft} disabled={busy}>{t('billing.deleteDraft')}</Button>
           <Button disabled={busy} onClick={onIssue}>{t('billing.issue')}</Button>
         </div>
       ) : null}
@@ -126,7 +126,7 @@ export function BillingInvoiceDetail({
                 </Button>
               ) : null}
               {canVoid ? (
-                <Button variant="outline" size="compact" onClick={() => onDeleteReceipt(payment)}>
+                <Button variant="dangerOutline" size="compact" onClick={() => onDeleteReceipt(payment)}>
                   {t('billing.deleteRecord')}
                 </Button>
               ) : null}
@@ -142,7 +142,7 @@ export function BillingInvoiceDetail({
         <Button variant="outline" onClick={onVoidInvoice}>{t('billing.void')}</Button>
       ) : null}
       {canDelete ? (
-        <Button variant="outline" onClick={() => onDeleteInvoice(invoice)}>
+        <Button variant="dangerOutline" onClick={() => onDeleteInvoice(invoice)}>
           {t('billing.deleteRecord')}
         </Button>
       ) : null}

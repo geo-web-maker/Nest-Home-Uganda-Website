@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CtaBand } from '../../../components/site/CtaBand';
 import { PageHero } from '../../../components/site/PageHero';
@@ -8,6 +9,8 @@ import { Button } from '../../../components/ui/Button';
 import { apiClient } from '../../../lib/api/client';
 import type { TeamMemberPublic } from './types';
 import { Reveal } from '../../../components/ui/Reveal';
+import { TeamDetails } from './TeamDetails';
+import { teamPhotoUrl } from './teamPhoto';
 import styles from './TeamPage.module.css';
 
 export function TeamPage() {
@@ -17,6 +20,7 @@ export function TeamPage() {
     queryKey: ['public', 'team'],
     queryFn: () => apiClient.get<TeamMemberPublic[]>('/public/team', { params: { lang: 'en' } }),
   });
+  const [open, setOpen] = useState<TeamMemberPublic | null>(null);
   return (
     <>
       <Seo title={t('team.seoTitle')} description={t('team.seoDescription')} path="/team" />
@@ -44,9 +48,13 @@ export function TeamPage() {
                     <TeamCard
                       name={member.name}
                       role={[member.role, member.qualification].filter(Boolean).join(' · ')}
-                      bio={member.bio}
+                      photoUrl={teamPhotoUrl(member.photo_media_id)}
                       placeholderLabel={t('team.photoPlaceholder')}
                     />
+                    <button type="button" className={styles.more} onClick={() => setOpen(member)}
+                      aria-label={`${t('team.viewDetails')}: ${member.name}`}>
+                      <span>{t('team.viewDetails')}</span>
+                    </button>
                   </Reveal>
                 ))}
               </ul>
@@ -58,6 +66,7 @@ export function TeamPage() {
           )}
         </div>
       </section>
+      {open && <TeamDetails member={open} closeLabel={t('team.closeDetails')} onClose={() => setOpen(null)} />}
       <CtaBand
         heading={t('team.ctaHeading')}
         bookLabel={t('team.ctaBook')}

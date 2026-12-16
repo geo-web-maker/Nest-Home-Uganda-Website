@@ -41,3 +41,14 @@
   white-space: nowrap;
   border: 0;
 }
+
+.grid > li { position: relative; }
+/* The button covers the whole card, so tapping the photo or name opens the details. */
+.more { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; border: 0; padding: 0; background: none; color: var(--link); font-weight: 700; cursor: pointer; }
+.grid > li > article { padding-bottom: 32px; }
+.dialog { width: min(28rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 0; border: 1px solid var(--rule); border-radius: 1.25rem; background: var(--paper); color: var(--ink); }
+.dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+.dialogBody { display: grid; gap: 12px; justify-items: center; padding: 24px; text-align: center; }
+.dialogPhoto { width: min(220px, 70%); aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--arch); }
+.dialogRole { color: var(--muted); }
+.dialogBio { line-height: 1.6; white-space: pre-line; }

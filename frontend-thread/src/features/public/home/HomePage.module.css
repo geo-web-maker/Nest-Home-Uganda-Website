@@ -21,7 +21,8 @@
 .teamSection { background: var(--paper-2); }
 .sectionHeading { display: flex; align-items: end; justify-content: space-between; gap: var(--space-lg); margin-bottom: var(--space-xl); }
 .sectionHeading h2, .testimonials h2 { max-width: 15ch; font-size: var(--text-section); }
-.teamGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-xl); --arch-gap: var(--paper-2); }
+.teamRail { display: flex; gap: var(--space-xl); margin: var(--space-xl) 0 0; padding: 0; overflow-x: auto; list-style: none; scrollbar-width: none; --arch-gap: var(--paper-2); }
+.teamRail > li { flex: 0 0 min(230px, 62%); }
 .teamDoor { text-align: center; }
 .teamDoor .arch { max-width: 210px; margin-inline: auto; }
 .teamDoor h3 { margin-top: var(--space-lg); font-size: 1.35rem; }
@@ -32,6 +33,6 @@
 .quoteGrid blockquote > span { color: var(--strong-accent); font-family: var(--font-display); font-size: 3rem; line-height: 0.8; }
 .quoteGrid blockquote p { margin-top: var(--space-sm); font-size: var(--text-lead); }
 .quoteGrid blockquote footer { margin-top: var(--space-md); color: var(--strong-muted); font-size: var(--text-sm); }
-@media (max-width: 1039.98px) { .whoGrid { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); } .teamGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .quoteGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 699.98px) { .hero { min-height: 600px; align-items: flex-start; padding-block: var(--space-xl) var(--space-2xl); } .hero h1 { font-size: 3.4rem; } .cue { display: none; } .actions :global(a) { flex: 1 1 100%; } .sectionHeading { align-items: start; flex-direction: column; } .quoteGrid { grid-template-columns: minmax(0, 1fr); } .teamGrid { gap: var(--space-lg) var(--space-sm); } }
+@media (max-width: 1039.98px) { .whoGrid { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); } .quoteGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 699.98px) { .hero { min-height: 600px; align-items: flex-start; padding-block: var(--space-xl) var(--space-2xl); } .hero h1 { font-size: 3.4rem; } .cue { display: none; } .actions :global(a) { flex: 1 1 100%; } .sectionHeading { align-items: start; flex-direction: column; } .quoteGrid { grid-template-columns: minmax(0, 1fr); } .teamRail { gap: var(--space-lg); } }
 @media (prefers-reduced-motion: reduce) { .lead, .actions { animation: none; } .cue::after { animation: none; } }

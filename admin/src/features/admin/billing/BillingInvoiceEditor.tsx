@@ -180,7 +180,7 @@ export function BillingInvoiceEditor({
             value={String(item.unit_price_ugx)}
             onChange={(event) => onItemChange(index, { unit_price_ugx: Number(event.target.value) })}
           />
-          <Button variant="outline" onClick={() => onRemoveItem(index)}>
+          <Button variant="dangerOutline" onClick={() => onRemoveItem(index)}>
             {t('billing.remove')}
           </Button>
         </div>

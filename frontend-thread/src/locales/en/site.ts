@@ -193,6 +193,8 @@ export const siteEn = {
     error: 'We could not load the team just now.',
     empty: 'Our team will be introduced here soon.',
     photoPlaceholder: 'Team member photo',
+    viewDetails: 'View details',
+    closeDetails: 'Close',
     ctaHeading: 'Book a visit with our team.',
     ctaBook: 'Book a home visit',
   },

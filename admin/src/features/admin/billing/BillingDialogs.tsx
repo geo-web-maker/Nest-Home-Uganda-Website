@@ -138,7 +138,7 @@ export function BillingDialogs({
                 maxLength={300}
               />
               <Button
-                variant="outline"
+                variant="danger"
                 disabled={busy || deleteReason.trim().length < 5}
                 onClick={onDeleteRecord}
               >

@@ -180,7 +180,7 @@ export function SharedMailboxesPage() {
                   <li key={member.user_id}>
                     {nameOf(member)} · {t(`mailShared.role.${member.role}`)}{' '}
                     <Button
-                      variant="outline"
+                      variant="dangerOutline"
                       size="compact"
                       onClick={() => unassign.mutate({ mailboxId: box.id, userId: member.user_id })}
                       aria-label={`${t('mailShared.remove')}: ${nameOf(member)} (${box.address})`}

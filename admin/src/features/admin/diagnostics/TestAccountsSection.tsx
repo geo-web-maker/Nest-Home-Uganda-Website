@@ -94,7 +94,7 @@ export function TestAccountsSection() {
           <div className={styles.status}>
             <span className={styles.statusLabel}>Master switch</span>
             <span className={cx(styles.pill, config?.enabled && styles.pillOn)}>{config?.enabled ? 'On' : 'Off'}</span>
-            <Button size="compact" variant={config?.enabled ? 'outline' : 'primary'} disabled={master.isPending} onClick={() => master.mutate(!config?.enabled)}>
+            <Button size="compact" variant={config?.enabled ? 'dangerOutline' : 'primary'} disabled={master.isPending} onClick={() => master.mutate(!config?.enabled)}>
               {config?.enabled ? 'Turn off and delete test data' : 'Turn on'}
             </Button>
           </div>
@@ -167,7 +167,7 @@ export function TestAccountsSection() {
                 <h3>Supervisor link</h3>
                 <p className={styles.status}>
                   <span className={cx(styles.pill, data.linked && styles.pillOn)}>{data.linked ? 'The test admin supervises the test nurse' : 'Not linked'}</span>
-                  <Button variant="outline" size="compact" disabled={change.isPending} onClick={() => change.mutate({ path: '/link', body: { supervises: !data.linked } })}>
+                  <Button variant={data.linked ? 'dangerOutline' : 'outline'} size="compact" disabled={change.isPending} onClick={() => change.mutate({ path: '/link', body: { supervises: !data.linked } })}>
                     {data.linked ? 'Remove link' : 'Link them'}
                   </Button>
                 </p>

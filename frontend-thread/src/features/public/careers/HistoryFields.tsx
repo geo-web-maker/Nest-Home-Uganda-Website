@@ -91,7 +91,7 @@ export function EducationFields({ entries, onChange, requiredLabel }: ListProps<
           />
           {entries.length > 1 && (
             <Button
-              variant="outline"
+              variant="danger"
               size="compact"
               onClick={() => onChange(entries.filter((e) => e.key !== entry.key))}
             >
@@ -160,7 +160,7 @@ export function ExperienceFields({ entries, onChange, requiredLabel }: ListProps
             onChange={(e) => set(entry.key, { description: e.target.value })}
           />
           <Button
-            variant="outline"
+            variant="danger"
             size="compact"
             onClick={() => onChange(entries.filter((e) => e.key !== entry.key))}
           >

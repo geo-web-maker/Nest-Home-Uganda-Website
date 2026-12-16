@@ -321,7 +321,7 @@ export function FeedbackEditor({ form, canWrite }: Props) {
                       onClick={() => move(index, 1)} aria-label={t('feedback.editor.moveDown')}>
                       {t('feedback.editor.moveDown')}
                     </Button>
-                    <Button type="button" variant="outline" size="compact"
+                    <Button type="button" variant="dangerOutline" size="compact"
                       onClick={() => setQuestions((list) => list.filter((x) => x.key !== q.key))}>
                       {t('feedback.editor.remove')}
                     </Button>
@@ -401,7 +401,7 @@ export function FeedbackEditor({ form, canWrite }: Props) {
             {save.isPending ? t('feedback.editor.saving') : t('feedback.editor.save')}
           </Button>
           {form && !confirmDelete && (
-            <Button type="button" variant="outline" onClick={() => setConfirmDelete(true)}>
+            <Button type="button" variant="dangerOutline" onClick={() => setConfirmDelete(true)}>
               {t('feedback.editor.delete')}
             </Button>
           )}
@@ -411,7 +411,7 @@ export function FeedbackEditor({ form, canWrite }: Props) {
         <div className={styles.danger} role="alert">
           <p>{t('feedback.editor.deleteConfirm')}</p>
           <div className={styles.row}>
-            <Button type="button" onClick={() => remove.mutate()} disabled={remove.isPending}>
+            <Button variant="danger" type="button" onClick={() => remove.mutate()} disabled={remove.isPending}>
               {t('feedback.editor.deleteYes')}
             </Button>
             <Button type="button" variant="outline" onClick={() => setConfirmDelete(false)}>
