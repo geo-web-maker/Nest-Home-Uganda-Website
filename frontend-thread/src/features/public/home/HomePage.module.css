@@ -1,6 +1,8 @@
 .hero { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-height: min(max(88svh, 600px), 860px); background: var(--hero-bg); color: var(--hero-ink); padding-block: var(--space-2xl); }
 .heroInner { position: relative; z-index: 2; }
 .hero h1 { max-width: 9ch; font-size: var(--text-display); line-height: 0.96; letter-spacing: var(--tracking-display); }
+.where { margin-top: var(--space-sm); color: var(--hero-muted); font-size: var(--text-small, 0.95rem); font-weight: 600; animation: rise var(--dur-long) var(--ease-out) 0.8s both; }
+.where::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: var(--space-sm); background: var(--accent); transform: rotate(45deg); }
 .lead { max-width: 32ch; margin-top: var(--space-lg); color: var(--hero-muted); font-size: var(--text-lead); line-height: 1.45; animation: rise var(--dur-long) var(--ease-out) 0.7s both; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-xl); animation: rise var(--dur-long) var(--ease-out) 0.85s both; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }

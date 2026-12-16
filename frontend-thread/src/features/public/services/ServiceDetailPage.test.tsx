@@ -43,10 +43,9 @@ function setup() {
   );
 }
 describe('ServiceDetailPage', () => {
-  it('renders the detail heading and facts', () => {
+  it('renders the detail heading', () => {
     setup();
     expect(screen.getByRole('heading', { name: 'Postnatal care at home' })).toBeInTheDocument();
-    expect(screen.getByText('Fact one')).toBeInTheDocument();
   });
   it('shows the booking form with the service title', () => {
     setup();

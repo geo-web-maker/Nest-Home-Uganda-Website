@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { CtaBand } from '../../../components/site/CtaBand';
-import { Strip } from '../../../components/site/Strip';
 import { Seo } from '../../../components/site/Seo';
 import { Button } from '../../../components/ui/Button';
 import { Reveal } from '../../../components/ui/Reveal';
@@ -57,6 +56,7 @@ export function HomePage() {
         <div className={`container ${styles.heroInner}`}>
           <HeroWords text={home?.headline || `${t('home.heroBefore')} ${t('home.heroAccent')} ${t('home.heroAfter')}`} />
           <p className={styles.lead}>{home?.lead || t('home.lead')}</p>
+          {home?.location_strip ? <p className={styles.where}>{home.location_strip}</p> : null}
           <div className={styles.actions}>
             <Button href="/contact">{home?.btn1 || t('home.primaryAction')}</Button>
             <Button href="/services" variant="outline">{home?.btn2 || t('home.secondaryAction')}</Button>
@@ -65,7 +65,6 @@ export function HomePage() {
         <a href="#home-services" className={styles.cue}>{t('thread.scrollCue')}</a>
       </section>
       {services.data?.length ? <Tape items={services.data.map((item) => item.name)} /> : null}
-      {home?.location_strip ? <Strip text={home.location_strip} label={t('home.stripLabel')} /> : null}
       <section id="home-services" className={styles.railSection}>
         {services.isError ? <div className="container"><p role="alert">{t('services.error')}</p></div> : services.data?.length ? (
           <ServiceStack

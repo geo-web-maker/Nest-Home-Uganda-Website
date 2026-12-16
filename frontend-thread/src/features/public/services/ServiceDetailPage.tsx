@@ -10,7 +10,6 @@ import { PageHero } from '../../../components/site/PageHero';
 import { Seo } from '../../../components/site/Seo';
 import { ServiceCard } from '../../../components/site/ServiceCard';
 import { Steps } from '../../../components/site/Steps';
-import { Strip } from '../../../components/site/Strip';
 import { BookingForm } from '../booking/BookingForm';
 import { submitEnquiryViaClient } from '../booking/enquirySubmit';
 import { bookingCopyEn } from '../../../locales/en/booking';
@@ -78,7 +77,6 @@ export function ServiceDetailPage() {
           { label: service.name },
         ]}
       />
-      <Strip items={service.facts} label={t('serviceDetail.factsLabel')} />
       <div className={styles.layout}>
         <div className={styles.content}>
           <Reveal as="section" className={styles.block}>
