@@ -103,7 +103,7 @@ export function FeedbackInvites({ form, canWrite }: { form: FormDetail; canWrite
                     {copiedId === invite.id ? t('feedback.editor.copied') : t('feedback.editor.copy')}
                   </Button>
                   {canWrite && (
-                    <Button type="button" variant="dangerOutline" size="compact" onClick={() => revoke.mutate(invite.id)}>
+                    <Button type="button" variant="danger-outline" size="compact" onClick={() => revoke.mutate(invite.id)}>
                       {t('feedback.invites.revoke')}
                     </Button>
                   )}

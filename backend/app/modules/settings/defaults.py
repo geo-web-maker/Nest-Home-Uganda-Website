@@ -3,6 +3,7 @@
 from typing import Any
 
 from app.core.config import Settings, get_settings
+from app.modules.settings import seasonal
 
 
 def _split(value: str) -> list[str]:
@@ -74,6 +75,8 @@ def setting_defaults(runtime: Settings | None = None) -> dict[str, Any]:
         "theme.mint": "#DFF0E6",
         "theme.logo": "",
         "theme.favicon": "",
+        # Holiday themes: the admin owns this list; see seasonal.py for the item shape.
+        "theme.seasonal": seasonal.default_occasions(),
         "seo.home_title": "client to supply",
         "seo.home_description": "client to supply",
         "seo.google_business_url": "",

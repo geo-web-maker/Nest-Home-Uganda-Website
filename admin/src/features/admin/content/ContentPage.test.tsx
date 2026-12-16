@@ -1,11 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { apiClient } from '@shared/lib/api/client';
 import { beforeEach, vi } from 'vitest';
 import { ContentPage } from './ContentPage';
 vi.mock('@shared/lib/api/client', () => ({
-  apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn() },
+  apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 vi.mock('../auth/useAuth', () => ({
   useAuth: () => ({
@@ -80,5 +80,41 @@ describe('ContentPage', () => {
     vi.mocked(apiClient.get).mockRejectedValueOnce(new Error('offline'));
     setup();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+  it('publishes or unpublishes a row in one click', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      items: [{ id: 's', slug: 'care', name: { en: 'Care service' }, published: true, sort_order: 1 }],
+    });
+    vi.mocked(apiClient.patch).mockResolvedValue({});
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Unpublish' }));
+    await waitFor(() => expect(apiClient.patch).toHaveBeenCalledWith('/admin/services/s', { published: false }));
+  });
+  it('moves a row down by renumbering the affected rows', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      items: [
+        { id: 'a', slug: 'a', name: { en: 'Alpha' }, published: true, sort_order: 1 },
+        { id: 'b', slug: 'b', name: { en: 'Beta' }, published: true, sort_order: 2 },
+      ],
+    });
+    vi.mocked(apiClient.patch).mockResolvedValue({});
+    setup();
+    await screen.findByText('Alpha');
+    fireEvent.click(screen.getAllByRole('button', { name: 'More' })[0] as HTMLElement);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Move down' }));
+    await waitFor(() => {
+      expect(apiClient.patch).toHaveBeenCalledWith('/admin/services/b', { sort_order: 1 });
+      expect(apiClient.patch).toHaveBeenCalledWith('/admin/services/a', { sort_order: 2 });
+    });
+  });
+  it('keeps Delete in the More menu, away from the everyday actions', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      items: [{ id: 's', slug: 'care', name: { en: 'Care service' }, published: true, sort_order: 1 }],
+    });
+    setup();
+    await screen.findByText('Care service');
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(await screen.findByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
   });
 });

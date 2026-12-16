@@ -58,4 +58,37 @@ describe('ClientDetailPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save client details' }));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledWith('/admin/care/clients/client-000001', expect.objectContaining({ notes_for_nurse: 'Ring the bell', photo_required: 'departure', patient_type: 'Mama', agreement_id: 'agreement-000001', patient_overrides: { language: 'Luganda' } })));
   });
+
+  it('keeps the location editor closed until Add location or Edit is chosen', async () => {
+    const user = userEvent.setup();
+    setup();
+    await screen.findByText('Kampala');
+    expect(screen.queryByLabelText('Place label')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add location' }));
+    expect(screen.getByLabelText('Place label')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByLabelText('Place label')).not.toBeInTheDocument();
+  });
+
+  it('offers quick place actions: edit, move here, make primary, open in maps', async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiClient.get).mockImplementation(async (path) => {
+      if (path === '/admin/care/clients/client-000001') return client as never;
+      if (path.endsWith('/places')) return { items: [
+        { id: 'place-000001', label: 'Home', address_text: 'Kampala', lat: 0.31, lng: 32.58, radius_m: 150, is_primary: true },
+        { id: 'place-000002', label: 'Daughter house', address_text: 'Entebbe', lat: 0.05, lng: 32.46, radius_m: 150, is_primary: false },
+      ] } as never;
+      if (path.endsWith('/stays')) return { items: [{ id: 'stay-000001', place_id: 'place-000001', starts_on: '2026-10-01', ends_on: null }] } as never;
+      return { items: [] } as never;
+    });
+    setup();
+    await screen.findByText('Entebbe');
+    expect(screen.getAllByRole('link', { name: 'Open in Maps' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Make primary' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Move client here' })).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Make primary' }));
+    await waitFor(() => expect(apiClient.patch).toHaveBeenCalledWith('/admin/care/places/place-000002', { is_primary: true }));
+    await user.click(screen.getByRole('button', { name: 'Move client here' }));
+    expect(screen.getByLabelText('New place')).toHaveValue('place-000002');
+  });
 });

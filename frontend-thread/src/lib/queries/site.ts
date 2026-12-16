@@ -12,6 +12,7 @@ export type SiteSettings = {
     hours?: string;
   };
   home?: { headline?: string; accent?: string; lead?: string; btn1?: string; btn2?: string; hero_image_url?: string; location_strip?: string; show_team?: boolean; show_testimonials?: boolean };
+  theme?: { seasonal_active?: unknown };
   site?: { hero_images?: Record<string, string> };
   forms?: { open_whatsapp_after?: boolean; who_options?: string[]; start_options?: string[]; consent_text?: string; thanks_message?: string };
 };

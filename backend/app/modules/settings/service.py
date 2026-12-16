@@ -12,6 +12,7 @@ from app.core.deps import Principal
 from app.core.errors import Forbidden, ValidationFailed
 from app.modules.audit import service as audit
 from app.modules.settings import repository as repo
+from app.modules.settings import seasonal
 from app.modules.settings.defaults import setting_defaults, setting_group
 from app.modules.settings.schemas import PublicSiteSettings, SettingEntry
 
@@ -137,6 +138,10 @@ async def public_site(lang: str) -> PublicSiteSettings:
         if group in grouped:
             grouped[group][suffix] = value if key == "text.overrides" else _localise(value, lang)
     # Keep the compact shape already consumed by Header, Footer and the contact actions.
+    # Visitors only ever get the one holiday theme that is active now (Kampala time),
+    # never the admin's full list.
+    grouped["theme"].pop("seasonal", None)
+    grouped["theme"]["seasonal_active"] = seasonal.active(values.get("theme.seasonal"))
     grouped["business"]["phone"] = grouped["business"].get("phone_display", "0787 499 988")
     grouped["business"]["office"] = grouped["business"].get("address", "Kampala, Uganda")
     return PublicSiteSettings(**grouped)
@@ -299,6 +304,10 @@ async def patch_group(
             )
         if key in _EDITABLE_THEME_KEYS:
             _check_colour(suffix, value)
+        if key == "theme.seasonal":
+            problem = seasonal.validate(value, contrast_ratio)
+            if problem is not None:
+                raise ValidationFailed(problem[0], {problem[1]: "invalid seasonal theme"})
         before[key] = values[key]
         after[key] = value
     proposed = {**values, **after}

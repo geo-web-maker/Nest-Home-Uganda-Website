@@ -39,6 +39,7 @@ from app.modules.applications.schemas import (
 )
 from app.modules.audit import service as audit
 from app.modules.auth.models import User
+from app.modules.jobs import registration
 from app.modules.jobs import repository as jobs_repo
 
 ITEM_TYPE = "application"
@@ -185,7 +186,12 @@ async def create_public(
             raise ValidationFailed("That role is no longer open.", {"job_id": "not open"})
         job_id = job.id
         title = job.title.get("en") or next(iter(job.title.values()), "")
-        registration_required = job.registration_required
+        if registration.section_visible(job.department, job.registration_section):
+            registration_required = job.registration_required
+        else:
+            # This role has no registration section, so anything sent for it is dropped.
+            licence = None
+            body = body.model_copy(update={"registration_number": "", "registration_expiry": ""})
     if registration_required and not body.registration_number:
         raise ValidationFailed(
             "Enter your professional registration number.", {"registration_number": "required"}

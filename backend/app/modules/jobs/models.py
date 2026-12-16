@@ -5,7 +5,7 @@ from pydantic import Field
 
 from app.core.models import ContentDocument
 
-JobDepartment = Literal["clinical", "care", "admin"]
+JobDepartment = Literal["clinical", "care", "admin", "other"]
 JobType = Literal["full_time", "part_time", "contract"]
 
 
@@ -14,6 +14,9 @@ class Job(ContentDocument):
 
     title: dict[str, str] = Field(default_factory=dict)
     department: JobDepartment = "clinical"
+    department_label: str = ""  # only used when department is "other"
+    # Only used when department is "other": True shows the registration section, False hides it.
+    registration_section: bool | None = None
     location: str
     type: JobType = "full_time"
     description: dict[str, str] = Field(default_factory=dict)

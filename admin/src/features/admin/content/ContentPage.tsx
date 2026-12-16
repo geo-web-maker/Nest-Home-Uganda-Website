@@ -5,10 +5,11 @@ import { useMemo, useState, type ChangeEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FilterTabs } from '../../../components/admin/FilterTabs';
-import { BackButton } from '../../../components/admin/BackButton';
+import { DetailStage } from '../../../components/admin/DetailStage';
 import { useDetailBack } from '../../../components/admin/useDetailBack';
 import { ImageUploadField } from '../../../components/admin/ImageUploadField';
 import { DataTable, type DataColumn } from '../../../components/admin/DataTable';
+import { MoreActions, type MoreAction } from '../../../components/admin/MoreActions';
 import { PageHeader } from '../../../components/admin/PageHeader';
 import { Badge } from '@shared/components/ui/Badge';
 import { Button } from '@shared/components/ui/Button';
@@ -106,6 +107,8 @@ const fields: Record<ContentKind, ContentField[]> = {
     { key: 'published', kind: 'boolean' },
   ],
 };
+const SORTABLE: ContentKind[] = ['services', 'team', 'faqs', 'areas', 'pricing'];
+const PUBLIC_SITE = String(import.meta.env.VITE_PUBLIC_SITE_URL ?? '').replace(/\/$/, '');
 const statusKey: Partial<Record<ContentKind, string>> = {
   services: 'published',
   team: 'published',
@@ -175,7 +178,57 @@ export function ContentPage() {
     queryFn: () =>
       apiClient.get<ContentList>(`/admin/${tab}`, { params: { page: 1, page_size: 100 } }),
   });
-  const items = useMemo(() => recordList(itemsQuery.data), [itemsQuery.data]);
+  const sortable = SORTABLE.includes(tab);
+  const items = useMemo(() => {
+    const list = recordList(itemsQuery.data);
+    if (!sortable) return list;
+    const order = (row: ContentRecord) => Number(row.sort_order ?? row.number ?? 0) || 0;
+    return [...list].sort((a, b) => order(a) - order(b));
+  }, [itemsQuery.data, sortable]);
+  const [rowNotice, setRowNotice] = useState('');
+  const [rowError, setRowError] = useState('');
+  const refresh = () => client.invalidateQueries({ queryKey: ['admin', 'content', tab] });
+  const openEditorFor = (row: ContentRecord) => {
+    setSelected(row);
+    setEditorOpen(true);
+    const next: Record<string, string | boolean> = {};
+    for (const field of fields[tab]) {
+      const value = (row as Record<string, unknown>)[field.key];
+      next[field.key] = field.kind === 'boolean' ? Boolean(value) : display(value);
+    }
+    setForm(next);
+  };
+  const previewHref = (row: ContentRecord): string | null => {
+    const slug = encodeURIComponent(String(row.slug ?? ''));
+    const path =
+      tab === 'services' ? (row.slug ? `/services/${slug}` : '/services')
+      : tab === 'articles' ? (row.slug ? `/faq/${slug}` : '/faq')
+      : tab === 'pages' ? null
+      : `/${tab === 'faqs' ? 'faq' : tab === 'team' ? 'about' : tab === 'areas' ? 'contact' : tab === 'pricing' ? 'services' : tab}`;
+    return path ? `${PUBLIC_SITE}${path}` : null;
+  };
+  const togglePublish = useMutation({
+    mutationFn: ({ row, live }: { row: ContentRecord; live: boolean }) =>
+      apiClient.patch<ContentRecord>(`/admin/${tab}/${encodeURIComponent(row.id)}`, { [statusKey[tab] as string]: live }),
+    onMutate: () => { setRowError(''); setRowNotice(''); },
+    onSuccess: async (_data, { live }) => { setRowNotice(t(live ? 'content.nowPublished' : 'content.nowDraft')); await refresh(); },
+    onError: () => setRowError(t('content.actionError')),
+  });
+  const reorder = useMutation({
+    mutationFn: async ({ row, dir }: { row: ContentRecord; dir: -1 | 1 }) => {
+      const at = items.findIndex((r) => r.id === row.id);
+      const to = at + dir;
+      if (at < 0 || to < 0 || to >= items.length) return;
+      const next = [...items];
+      [next[at], next[to]] = [next[to] as ContentRecord, next[at] as ContentRecord];
+      // Give every row its position (1, 2, 3...) so equal or missing numbers can never block a move.
+      const changed = next.flatMap((r, i) => (Number(r.sort_order ?? NaN) === i + 1 ? [] : [{ r, n: i + 1 }]));
+      await Promise.all(changed.map(({ r, n }) => apiClient.patch(`/admin/${tab}/${encodeURIComponent(r.id)}`, { sort_order: n })));
+    },
+    onMutate: () => { setRowError(''); setRowNotice(''); },
+    onSuccess: async () => { setRowNotice(t('content.orderSaved')); await refresh(); },
+    onError: async () => { setRowError(t('content.actionError')); await refresh(); },
+  });
   const save = useMutation({
     mutationFn: () =>
       selected
@@ -240,40 +293,49 @@ export function ContentPage() {
     {
       key: 'actions',
       header: t('content.columns.actions'),
-      cell: (row) => (
-        <div className={styles.rowActions}>
-          <Button
-            variant="outline"
-            disabled={!canWrite}
-            onClick={() => {
-              setSelected(row);
-              setEditorOpen(true);
-              const next: Record<string, string | boolean> = {};
-              for (const field of fields[tab]) {
-                const value = (row as Record<string, unknown>)[field.key];
-                next[field.key] = field.kind === 'boolean' ? Boolean(value) : display(value);
-              }
-              setForm(next);
-            }}
-          >
-            {t('content.edit')}
-          </Button>
-          <Button
-            variant="dangerOutline"
-            disabled={!canWrite}
-            onClick={() => {
-              remove.reset();
-              setPendingDelete(row);
-            }}
-          >
-            {t('content.delete')}
-          </Button>
-        </div>
-      ),
+      cell: (row) => {
+        const key = statusKey[tab];
+        const live = key ? Boolean(row[key]) : false;
+        const mayToggle = canWrite && Boolean(key) && (canPublish || tab === 'testimonials' || tab === 'pricing');
+        const at = items.findIndex((r) => r.id === row.id);
+        const busyRow = reorder.isPending || togglePublish.isPending;
+        const more: MoreAction[] = [];
+        if (sortable) {
+          more.push(
+            { label: t('content.moveUp'), disabled: !canWrite || at <= 0 || busyRow, onSelect: () => reorder.mutate({ row, dir: -1 }) },
+            { label: t('content.moveDown'), disabled: !canWrite || at < 0 || at >= items.length - 1 || busyRow, onSelect: () => reorder.mutate({ row, dir: 1 }) },
+          );
+        }
+        const href = previewHref(row);
+        if (href) more.push({ label: t('content.preview'), onSelect: () => { window.open(href, '_blank', 'noopener,noreferrer'); } });
+        more.push({
+          label: t('content.delete'),
+          danger: true,
+          disabled: !canWrite,
+          onSelect: () => { remove.reset(); setPendingDelete(row); },
+        });
+        return (
+          <div className={styles.rowActions}>
+            <Button variant="outline" disabled={!canWrite} onClick={() => openEditorFor(row)}>
+              {t('content.edit')}
+            </Button>
+            {key && (
+              <Button
+                variant="outline"
+                disabled={!mayToggle || busyRow}
+                onClick={() => togglePublish.mutate({ row, live: !live })}
+              >
+                {live ? t('content.unpublish') : t('content.publish')}
+              </Button>
+            )}
+            <MoreActions actions={more} label={t('content.more')} />
+          </div>
+        );
+      },
     },
   ];
   return (
-    <div className={cx(styles.page, editorOpen && styles.editorMode)}>
+    <div className={cx(styles.page, editorOpen && styles.detailMode)}>
       <div className={styles.overview}>
       <PageHeader
         title={t('nav.content')}
@@ -298,12 +360,16 @@ export function ContentPage() {
         tabs={tabs.map((kind) => ({ value: kind, label: t(`content.tabs.${kind}`) }))}
         onChange={(value) => {
           setParams({ tab: value });
+          setRowError('');
+          setRowNotice('');
           setSelected(null);
           setForm({});
           setEditorOpen(false);
         }}
       />
       {tab === 'pages' ? <p className={styles.help}>{t('content.pagesHelp')}</p> : null}
+      {rowError && <p role="alert" className={styles.error}>{rowError}</p>}
+      {rowNotice && !rowError && <p role="status" className={styles.success}>{rowNotice}</p>}
       {itemsQuery.isError ? (
         <div role="alert">
           <p>{t('content.error')}</p>
@@ -340,8 +406,8 @@ export function ContentPage() {
         </Modal>
       ) : null}
       {editorOpen ? (
+        <DetailStage onBack={closeEditor} backLabel={t('common.back')} width="wide">
         <section className={styles.editor}>
-          <div style={{ marginBottom: '0.5rem' }}><BackButton onClick={closeEditor} label={t('common.back')} /></div>
           <div className={styles.editorHeading}>
             <h2>{selected ? t('content.editItem') : t('content.newItem')}</h2>
           </div>
@@ -434,24 +500,15 @@ export function ContentPage() {
               >
                 {t('common.cancel')}
               </Button>
-              {selected && (
-                <a
-                  href={
-                    tab === 'services'
-                      ? `/services/${encodeURIComponent(String(selected.slug ?? ''))}`
-                      : tab === 'articles'
-                        ? `/faq/${encodeURIComponent(String(selected.slug ?? ''))}`
-                        : `/${tab}`
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+              {selected && previewHref(selected) && (
+                <a href={previewHref(selected) ?? undefined} target="_blank" rel="noopener noreferrer">
                   {t('content.preview')}
                 </a>
               )}
             </div>
           </form>
         </section>
+        </DetailStage>
       ) : null}
     </div>
   );

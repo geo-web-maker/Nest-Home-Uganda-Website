@@ -59,6 +59,30 @@ async def run_db_backup(force: bool = False) -> dict:
     return results
 
 
+async def run_restore_drill(trigger: str = "nightly") -> dict:
+    """Restore the latest backups into a throwaway database and check them."""
+    settings = get_settings()
+    if not settings.backup_enabled:
+        return {}
+    try:
+        from app.core.restore_drill import run_drills
+
+        results = await run_drills(settings, trigger=trigger)
+    except Exception:
+        log.exception("restore drill job failed")
+        await _audit_job_failure("run_restore_drill")
+        return {}
+    for label, result in results.items():
+        if result["status"] != "passed":
+            await _audit_job_failure(f"run_restore_drill.{label}")
+    return results
+
+
+async def run_nightly_backup() -> None:
+    await run_db_backup()
+    await run_restore_drill()
+
+
 async def run_reminders() -> None:
     try:
         count = await notifications.send_reminders()
@@ -304,7 +328,7 @@ def build_scheduler() -> AsyncIOScheduler:
     # Primary backup runner. misfire_grace_time lets a late start (restart, deploy) still run it, and
     # the GitHub fallback (backup.yml) only works when this has not produced a fresh marker.
     scheduler.add_job(
-        run_db_backup,
+        run_nightly_backup,
         "cron",
         hour=get_settings().backup_hour,
         minute=get_settings().backup_minute,

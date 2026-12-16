@@ -101,7 +101,7 @@ export function EducationFields({ entries, onChange, requiredLabel }: ListProps<
         </fieldset>
       ))}
       {entries.length < MAX_ENTRIES && (
-        <Button variant="outline" onClick={() => onChange([...entries, newEducation()])}>
+        <Button variant="add" onClick={() => onChange([...entries, newEducation()])}>
           Add qualification
         </Button>
       )}
@@ -169,7 +169,7 @@ export function ExperienceFields({ entries, onChange, requiredLabel }: ListProps
         </fieldset>
       ))}
       {entries.length < MAX_ENTRIES && (
-        <Button variant="outline" onClick={() => onChange([...entries, newExperience()])}>
+        <Button variant="add" onClick={() => onChange([...entries, newExperience()])}>
           Add experience
         </Button>
       )}

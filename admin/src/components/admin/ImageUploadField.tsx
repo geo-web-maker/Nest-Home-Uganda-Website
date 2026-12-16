@@ -62,7 +62,7 @@ export function ImageUploadField({ label, value, valueKind, disabled = false, ca
       {previewUrl ? (
         <div className={styles.preview}>
           <img src={previewUrl} alt={`Preview of ${label.toLowerCase()}`} loading="lazy" />
-          <Button type="button" variant="dangerOutline" size="compact" disabled={disabled || busy} onClick={() => onChange('')}>Remove image</Button>
+          <Button type="button" variant="danger-outline" size="compact" disabled={disabled || busy} onClick={() => onChange('')}>Remove image</Button>
         </div>
       ) : <p className={styles.empty}>No image selected.</p>}
       <label className={styles.upload}>

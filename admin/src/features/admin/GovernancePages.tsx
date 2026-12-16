@@ -8,6 +8,7 @@ import { Checkbox } from '@shared/components/ui/Checkbox';
 import { StatusBadge } from '@shared/components/ui/Badge';
 import { PageHeader } from '../../components/admin/PageHeader';
 import { AppBuildsPanel } from './AppBuildsPanel';
+import { RestoreDrillPanel } from './RestoreDrillPanel';
 import { DataTable } from '../../components/admin/DataTable';
 import { apiClient } from '@shared/lib/api/client';
 import { useAuth } from './auth/useAuth';
@@ -329,6 +330,8 @@ export function BackupsHealthPage() {
             {!internalPreflight ? <p className={styles.sectionMeta}>The test is disabled until the required variables, live databases, B2 access and encryption checks pass.</p> : null}
           </div>
         </div>
+
+        <RestoreDrillPanel />
 
         <div className={styles.section}>
           <h2 className={styles.sectionTitle}>GitHub Actions fallback</h2>

@@ -444,6 +444,8 @@ async def patch_place(
     sources = {"pin", "gps", "search", "coordinates", "unknown"}
     if body.get("location_source", "unknown") not in sources:
         raise HTTPException(422, detail="Unknown location source")
+    if "is_primary" in body and not isinstance(body["is_primary"], bool):
+        raise HTTPException(422, detail="is_primary must be true or false")
     for key in (
         "label", "address_text", "lat", "lng", "radius_m", "location_source", "is_primary",
     ):
@@ -451,6 +453,16 @@ async def patch_place(
             setattr(row, key, body[key])
     row.geo = {"type": "Point", "coordinates": [row.lng, row.lat]}
     await row.save()
+    if body.get("is_primary") is True:
+        # A client has one primary place: making this one primary demotes the others.
+        others = await CarePlace.find(
+            CarePlace.client_id == row.client_id,
+            CarePlace.is_primary == True,  # noqa: E712
+        ).to_list()
+        for other in others:
+            if other.id != place_id:
+                other.is_primary = False
+                await other.save()
     await _audit(principal, "care.place.update", "care_place", place_id, before, row.model_dump())
     return row
 

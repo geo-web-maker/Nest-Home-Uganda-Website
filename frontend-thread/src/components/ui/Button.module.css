@@ -35,5 +35,13 @@
 @media (max-width: 480px) { .button { max-width: 100%; white-space: normal; } .header { min-height: 44px; padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { .button::after { display: none; animation: none; } }
 
-.button.danger { background: transparent; border-color: var(--danger); color: var(--danger); }
-.button.danger:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+/* Add and Remove sit side by side in the application form, so they must never look alike. */
+.button.add { background: transparent; border-color: var(--link, var(--accent)); color: var(--link, var(--accent)); }
+.button.add::before { content: '+'; font-size: 1.25em; line-height: 1; font-weight: 800; }
+.button.danger { background: transparent; border-color: var(--danger, #B3261E); color: var(--danger, #B3261E); }
+.button.danger::before { content: '\00D7'; font-size: 1.25em; line-height: 1; font-weight: 800; }
+@media (hover: hover) and (pointer: fine) {
+  .button.add:not(:disabled):hover { background: var(--link, var(--accent)); border-color: var(--link, var(--accent)); color: var(--paper); }
+  .button.danger:not(:disabled):hover { background: var(--danger, #B3261E); border-color: var(--danger, #B3261E); color: var(--paper); }
+}
+.button.add:focus-visible, .button.danger:focus-visible { outline: 3px solid var(--focus, currentColor); outline-offset: 2px; }

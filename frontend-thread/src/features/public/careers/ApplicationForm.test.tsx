@@ -28,7 +28,48 @@ function fillEducation() {
   });
   fireEvent.change(screen.getByLabelText(/^Year completed/), { target: { value: '2015' } });
 }
+const adminJob = {
+  ...jobs[0]!,
+  id: 'job2',
+  title: 'Office Assistant',
+  department: 'admin' as const,
+  registration_required: false,
+  registration_section: false,
+};
+const otherJob = {
+  ...jobs[0]!,
+  id: 'job3',
+  title: 'Pharmacist',
+  department: 'other' as const,
+  department_label: 'Pharmacy',
+  registration_required: false,
+  registration_section: true,
+};
+function setupWith(selectedJobId: string | null) {
+  return render(
+    <MemoryRouter>
+      <ApplicationForm jobs={[...jobs, adminJob, otherJob]} selectedJobId={selectedJobId} />
+    </MemoryRouter>,
+  );
+}
 describe('ApplicationForm', () => {
+  it('leaves out the registration section for roles that do not need it', () => {
+    setupWith('job2');
+    expect(screen.queryByText('Professional registration')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Professional registration number/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Licence expiry date/)).not.toBeInTheDocument();
+  });
+  it('shows the registration section for clinical roles and for other departments that include it', () => {
+    const first = setupWith('job1');
+    expect(screen.getByLabelText(/^Professional registration number/)).toBeInTheDocument();
+    first.unmount();
+    setupWith('job3');
+    expect(screen.getByLabelText(/^Professional registration number/)).toBeInTheDocument();
+  });
+  it('keeps the optional registration section when no role is chosen', () => {
+    setupWith(null);
+    expect(screen.getByLabelText(/^Professional registration number/)).toBeInTheDocument();
+  });
   it('renders all required applicant fields', () => {
     setup();
     expect(screen.getByLabelText(/^Full name/)).toBeInTheDocument();

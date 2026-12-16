@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@shared/components/ui/Button';
 import { BackButton } from '../../../../components/admin/BackButton';
@@ -110,6 +110,8 @@ export function ClientDetailPage() {
   const [placeAddress, setPlaceAddress] = useState('');
   const [coords, setCoords] = useState<{ lat: string; lng: string; radius: string; source: LocationSource }>({ lat: '', lng: '', radius: '150', source: 'unknown' });
   const [moveOpen, setMoveOpen] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const editorRef = useRef<HTMLFormElement>(null);
   const [movePlaceId, setMovePlaceId] = useState('');
   const [moveStart, setMoveStart] = useState(localDate());
   const [loading, setLoading] = useState(true);
@@ -183,7 +185,13 @@ export function ClientDetailPage() {
   const placeById = useMemo(() => new Map(places.map((place) => [place.id, place])), [places]);
   const currentStay = useMemo(() => stays.find((stay) => !stay.ends_on) ?? null, [stays]);
   const currentPlaceId = currentStay?.place_id ?? '';
+  const openEditor = () => {
+    setEditorOpen(true);
+    // Bring the form into view (it opens above the place list on a long page).
+    window.setTimeout(() => editorRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 0);
+  };
   const resetPlaceEditor = () => {
+    setEditorOpen(false);
     setEditingPlaceId('');
     setPlaceLabel('Home');
     setPlaceAddress('');
@@ -195,6 +203,18 @@ export function ClientDetailPage() {
     setPlaceLabel(place.label ?? 'Home');
     setPlaceAddress(place.address_text ?? '');
     setCoords({ lat: String(place.lat ?? ''), lng: String(place.lng ?? ''), radius: String(place.radius_m ?? 150), source: place.location_source ?? 'unknown' });
+    openEditor();
+  }
+
+  async function makePrimary(place: Place) {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await apiClient.patch(`/admin/care/places/${encodeURIComponent(place.id)}`, { is_primary: true });
+      setNotice(`${place.label ?? 'Place'} is now the primary location.`);
+      await load();
+    } catch (reason) {
+      setError(friendlyError(reason, 'The primary location could not be changed.'));
+    } finally { setBusy(false); }
   }
 
   async function saveClient(event: FormEvent<HTMLFormElement>) {
@@ -314,46 +334,64 @@ export function ClientDetailPage() {
 
       <CareFormsAdminPanel clientId={id} />
 
-      <section className="care-form" aria-labelledby="client-places-title">
-        <div className="client-section-heading"><h2 id="client-places-title">Places and stays</h2>{canMoveClient && canReadPlaces && <Button variant="outline" onClick={() => { setMovePlaceId(places[0]?.id ?? ''); setMoveOpen(true); }}>Move client</Button>}</div>
+      <section className="client-places" aria-labelledby="client-places-title">
+        <div className="client-section-heading">
+          <h2 id="client-places-title">Places and stays</h2>
+          {canReadPlaces && (
+            <div className="client-form-actions">
+              {canCreatePlace && <Button onClick={() => { resetPlaceEditor(); openEditor(); }}>Add location</Button>}
+              {canMoveClient && <Button variant="outline" disabled={places.length === 0} onClick={() => { setMovePlaceId(places.find((place) => place.id !== currentPlaceId)?.id ?? places[0]?.id ?? ''); setMoveOpen(true); }}>Move client</Button>}
+            </div>
+          )}
+        </div>
         {!canReadPlaces && <p>Place history is available to users with the places:read permission.</p>}
         {placesError && <p role="alert">{placesError}</p>}
         {canReadPlaces && (
           <>
-            <div className="client-place-grid">
-              {places.map((place) => (
-                <article className="client-place-card" key={place.id}>
-                  <div>
-                    <h3>{place.label ?? 'Place'}{place.is_primary ? ' · Primary' : ''}{currentPlaceId === place.id ? ' · Lives here now' : ''}</h3>
-                    <p>{place.address_text || 'No landmark or directions added.'}</p>
-                    <p>Arrival radius: {place.radius_m ?? 150} m · Location: {SOURCE_LABEL[place.location_source ?? 'unknown']}</p>
-                    {mapLink(place) && <a href={mapLink(place) ?? undefined} target="_blank" rel="noreferrer">Open pin in Maps</a>}
-                  </div>
-                  {canEditPlace && <Button variant="outline" onClick={() => editPlace(place)}>Edit location</Button>}
-                </article>
-              ))}
-            </div>
-            {places.length === 0 && <p>No places recorded for this client.</p>}
-            {(canCreatePlace || (canEditPlace && editingPlaceId)) && (
-              <form className="care-form client-location-editor" onSubmit={savePlace}>
+            {editorOpen && (canCreatePlace || (canEditPlace && editingPlaceId)) && (
+              <form ref={editorRef} className="care-form client-location-editor" onSubmit={savePlace}>
                 <h3>{editingPlaceId ? 'Edit location' : 'Add location'}</h3>
                 <Field label="Place label" value={placeLabel} onChange={(event) => setPlaceLabel(event.target.value)} required requiredLabel="required" maxLength={80} />
                 <Field kind="textarea" label="Landmark or directions (optional)" value={placeAddress} onChange={(event) => setPlaceAddress(event.target.value)} maxLength={300} placeholder="For example, behind the church, blue gate, second house on the left" />
                 <MapPicker tileUrl={mapTileUrl} lat={coords.lat} lng={coords.lng} radius={coords.radius} onChange={(value) => setCoords((previous) => ({ ...previous, ...value }))} />
-                <div className="client-form-actions"><Button type="submit" disabled={busy || (!canCreatePlace && !editingPlaceId)}>Save location</Button>{editingPlaceId && <Button type="button" variant="outline" onClick={resetPlaceEditor}>Cancel edit</Button>}</div>
+                <div className="client-form-actions"><Button type="submit" disabled={busy || (!canCreatePlace && !editingPlaceId)}>Save location</Button><Button type="button" variant="outline" onClick={resetPlaceEditor}>Cancel</Button></div>
               </form>
             )}
-            <div className="client-stay-history"><h3>Where the client has stayed</h3>
-              {currentStay && <p className="client-stay-now">Currently staying at <strong>{placeById.get(currentStay.place_id)?.label ?? 'an unnamed place'}</strong>.</p>}
-              {stays.length === 0 ? <p>No stays recorded. Add a place, then choose Move client to record where the client lives.</p> : [...stays].sort((a, b) => b.starts_on.localeCompare(a.starts_on)).map((stay) => (
-                <article className="client-stay" key={stay.id}>
-                  <span className={`client-stay-dot${stay.ends_on ? '' : ' is-current'}`} aria-hidden="true" />
-                  <div>
-                    <strong>{placeById.get(stay.place_id)?.label ?? stay.place_id}</strong>
-                    <p>{stay.starts_on} – {stay.ends_on ?? 'Current stay'} · {durationText(daysBetween(stay.starts_on, stay.ends_on ?? localDate()))}</p>
-                  </div>
-                </article>
-              ))}
+            <div className="client-places-layout">
+              <div className="client-place-list">
+                {places.length === 0 && <p className="client-empty">No places recorded for this client yet. Use Add location to pin where the client lives.</p>}
+                {places.map((place) => (
+                  <article className={`client-place-card${currentPlaceId === place.id ? ' is-current' : ''}`} key={place.id}>
+                    <div>
+                      <h3>{place.label ?? 'Place'}</h3>
+                      <p className="client-place-tags">
+                        {place.is_primary && <span className="client-tag">Primary</span>}
+                        {currentPlaceId === place.id && <span className="client-tag is-live">Lives here now</span>}
+                      </p>
+                      <p>{place.address_text || 'No landmark or directions added.'}</p>
+                      <p>Arrival radius: {place.radius_m ?? 150} m · Location: {SOURCE_LABEL[place.location_source ?? 'unknown']}</p>
+                    </div>
+                    <div className="client-place-actions">
+                      {canEditPlace && <Button variant="outline" size="compact" onClick={() => editPlace(place)}>Edit</Button>}
+                      {canMoveClient && currentPlaceId !== place.id && <Button variant="outline" size="compact" onClick={() => { setMovePlaceId(place.id); setMoveOpen(true); }}>Move client here</Button>}
+                      {canEditPlace && !place.is_primary && <Button variant="outline" size="compact" disabled={busy} onClick={() => void makePrimary(place)}>Make primary</Button>}
+                      {mapLink(place) && <Button variant="outline" size="compact" href={mapLink(place) ?? ''} target="_blank" rel="noreferrer">Open in Maps</Button>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+              <div className="client-stay-history"><h3>Where the client has stayed</h3>
+                {currentStay && <p className="client-stay-now">Currently staying at <strong>{placeById.get(currentStay.place_id)?.label ?? 'an unnamed place'}</strong>.</p>}
+                {stays.length === 0 ? <p>No stays recorded. Add a place, then choose Move client to record where the client lives.</p> : [...stays].sort((a, b) => b.starts_on.localeCompare(a.starts_on)).map((stay) => (
+                  <article className="client-stay" key={stay.id}>
+                    <span className={`client-stay-dot${stay.ends_on ? '' : ' is-current'}`} aria-hidden="true" />
+                    <div>
+                      <strong>{placeById.get(stay.place_id)?.label ?? stay.place_id}</strong>
+                      <p>{stay.starts_on} – {stay.ends_on ?? 'Current stay'} · {durationText(daysBetween(stay.starts_on, stay.ends_on ?? localDate()))}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
             </div>
           </>
         )}

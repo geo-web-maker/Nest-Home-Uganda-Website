@@ -19,9 +19,30 @@
   .editor {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .editor > :nth-child(6),
-  .editor > :nth-child(7),
+  .editor > textarea,
+  .editor > div:has(textarea),
+  .editor > .choice,
+  .editor > .note,
   .editor > .actions {
     grid-column: 1/-1;
   }
+}
+.choice {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+.choice legend {
+  padding-inline: 0.35rem;
+  font-weight: 600;
+}
+.choice [role='alert'] {
+  color: var(--danger);
+}
+.note {
+  margin: 0;
+  color: var(--mut);
+  font-size: 0.9rem;
 }

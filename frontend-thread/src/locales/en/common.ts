@@ -49,5 +49,5 @@ export type CommonCopy = typeof commonEn;
 
 // Additional labels for the Thread redesign; existing keys remain unchanged.
 Object.assign(commonEn, {
-  a11y: { ...commonEn.a11y, quickLinks: 'Helpful pages' },
+  a11y: { ...commonEn.a11y, quickLinks: 'Helpful pages', seasonGreeting: 'Seasonal greeting', seasonDismiss: 'Dismiss greeting' },
 });

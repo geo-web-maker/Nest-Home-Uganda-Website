@@ -10,6 +10,8 @@ import { apiClient } from '@shared/lib/api/client';
 import { useAuth } from '../auth/useAuth';
 import { hasScopes } from '../auth/hasScopes';
 import { SiteTextEditor } from './SiteTextEditor';
+import { HolidayThemesPanel } from './HolidayThemesPanel';
+import { readThemes } from './holidayThemes';
 import type { SettingEntry, SettingsGroup } from './types';
 import styles from './SettingsPage.module.css';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
@@ -190,6 +192,7 @@ export function SettingsPage() {
     () => Object.fromEntries((data.data ?? []).map((entry) => [entry.key, entry.value])),
     [data.data],
   );
+  const holidayThemes = useMemo(() => readThemes(byKey['theme.seasonal']), [byKey]);
   const save = useMutation({
     mutationFn: async () => {
       const body: Record<string, unknown> = {};
@@ -356,6 +359,12 @@ export function SettingsPage() {
                 )}
               </div>
             </form>
+          )}
+          {activeTab === 'theme' && (
+            <HolidayThemesPanel
+              saved={holidayThemes}
+              canWrite={canWriteActiveTab}
+            />
           )}
         </section>
       )}

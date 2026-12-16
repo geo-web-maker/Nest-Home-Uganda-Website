@@ -14,6 +14,8 @@ import styles from './JobsPage.module.css';
 const initial: JobInput = {
   title: '',
   department: 'clinical',
+  department_label: '',
+  registration_section: null,
   location: '',
   type: 'full_time',
   closes_on: null,
@@ -39,6 +41,8 @@ export function JobEditorPage() {
     select: (item) => ({
       title: item.title.en ?? 'client to supply',
       department: item.department,
+      department_label: item.department_label ?? '',
+      registration_section: item.registration_section ?? null,
       location: item.location,
       type: item.type,
       closes_on: item.closes_on,
@@ -93,6 +97,18 @@ export function JobEditorPage() {
       await query.refetch();
     },
   });
+  const isOther = form.department === 'other';
+  const sectionShown =
+    form.department === 'clinical' ||
+    form.department === 'care' ||
+    (isOther && form.registration_section === true);
+  const otherProblem = !isOther
+    ? ''
+    : !form.department_label.trim()
+      ? t('jobs.editor.otherNameRequired')
+      : form.registration_section === null
+        ? t('jobs.editor.sectionChoiceRequired')
+        : '';
   const change = <K extends keyof JobInput>(key: K, value: JobInput[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
   return (
@@ -107,7 +123,14 @@ export function JobEditorPage() {
         className={styles.editor}
         onSubmit={(event) => {
           event.preventDefault();
-          if (canWrite) save.mutate(form);
+          if (canWrite && !otherProblem) {
+            save.mutate({
+              ...form,
+              department_label: isOther ? form.department_label.trim() : '',
+              registration_section: isOther ? form.registration_section : null,
+              registration_required: sectionShown && form.registration_required,
+            });
+          }
         }}
       >
         <Field
@@ -126,12 +149,48 @@ export function JobEditorPage() {
           disabled={!canWrite}
           onChange={(event) => change('department', event.target.value as JobInput['department'])}
         >
-          {(['clinical', 'care', 'admin'] as const).map((value) => (
+          {(['clinical', 'care', 'admin', 'other'] as const).map((value) => (
             <option key={value} value={value}>
               {t(`jobs.departments.${value}`)}
             </option>
           ))}
         </Field>
+        {isOther && (
+          <>
+            <Field
+              label={t('jobs.editor.otherName')}
+              required
+              requiredLabel={t('common.required')}
+              value={form.department_label}
+              disabled={!canWrite}
+              onChange={(event) => change('department_label', event.target.value)}
+              maxLength={60}
+            />
+            <fieldset className={styles.choice}>
+              <legend>{t('jobs.editor.sectionQuestion')}</legend>
+              <Checkbox
+                label={t('jobs.editor.sectionInclude')}
+                checked={form.registration_section === true}
+                disabled={!canWrite}
+                onChange={() => change('registration_section', true)}
+              />
+              <Checkbox
+                label={t('jobs.editor.sectionExclude')}
+                checked={form.registration_section === false}
+                disabled={!canWrite}
+                onChange={() => change('registration_section', false)}
+              />
+              {otherProblem && form.department_label.trim() && (
+                <p role="alert">{otherProblem}</p>
+              )}
+            </fieldset>
+          </>
+        )}
+        {!isOther && (
+          <p className={styles.note}>
+            {sectionShown ? t('jobs.editor.sectionAuto') : t('jobs.editor.sectionAutoHidden')}
+          </p>
+        )}
         <Field
           label={t('jobs.columns.location')}
           required
@@ -179,8 +238,8 @@ export function JobEditorPage() {
         />
         <Checkbox
           label={t('jobs.editor.registrationRequired')}
-          checked={form.registration_required}
-          disabled={!canWrite}
+          checked={sectionShown && form.registration_required}
+          disabled={!canWrite || !sectionShown}
           onChange={(event) => change('registration_required', event.target.checked)}
         />
         <Checkbox
@@ -197,7 +256,7 @@ export function JobEditorPage() {
         />
         {save.isError && <p role="alert">{t('jobs.editor.saveError')}</p>}
         <div className={styles.actions}>
-          <Button type="submit" disabled={!canWrite || save.isPending}>
+          <Button type="submit" disabled={!canWrite || save.isPending || Boolean(otherProblem)}>
             {save.isPending
               ? t('jobs.editor.saving')
               : form.published

@@ -72,7 +72,10 @@ export function ApplicationForm({ jobs, selectedJobId = null, areaSuggestions = 
   const [honeypot, setHoneypot] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
   const selectedJob = jobs.find((job) => job.id === values.job_id);
-  const registrationRequired = selectedJob?.registration_required === true;
+  // Clinical and care roles show the registration section; administration roles and other
+  // departments the admin excluded do not. With no role chosen the section stays (optional).
+  const showRegistration = selectedJob?.registration_section !== false;
+  const registrationRequired = showRegistration && selectedJob?.registration_required === true;
   useEffect(() => {
     if (phase === 'success') headingRef.current?.focus();
   }, [phase]);
@@ -123,6 +126,7 @@ export function ApplicationForm({ jobs, selectedJobId = null, areaSuggestions = 
     setPhase('sending');
     const body = new FormData();
     Object.entries(values).forEach(([key, value]) => {
+      if (!showRegistration && (key === 'registration_number' || key === 'registration_expiry')) return;
       if (key === 'consent') body.append(key, value ? 'true' : 'false');
       else if (key === 'availability')
         body.append(key, shifts.length ? `${value}. Shifts: ${shifts.join(', ')}` : String(value));
@@ -133,7 +137,7 @@ export function ApplicationForm({ jobs, selectedJobId = null, areaSuggestions = 
     // The server works out total years from the experience list.
     body.append('experience_years', '0');
     appendHistory(body, education, experience);
-    if (licence) body.append('registration_file', licence);
+    if (licence && showRegistration) body.append('registration_file', licence);
     if (file) body.append('cv', file);
     try {
       const response = await fetch(
@@ -237,26 +241,30 @@ export function ApplicationForm({ jobs, selectedJobId = null, areaSuggestions = 
         onChange={setExperience}
         requiredLabel={t('careers.form.required')}
       />
-      <h4 className={styles.section}>Professional registration</h4>
-      <Field
-        label={t('careers.form.registration')}
-        {...requiredProps(registrationRequired, t('careers.form.required'))}
-        value={values.registration_number}
-        onChange={(event) => update('registration_number', event.target.value)}
-        maxLength={100}
-      />
-      <Field
-        type="date"
-        label="Licence expiry date (optional)"
-        value={values.registration_expiry}
-        onChange={(event) => update('registration_expiry', event.target.value)}
-      />
-      <Field
-        type="file"
-        label="Licence card (optional)"
-        accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-        onChange={(event) => setLicence((event.target as HTMLInputElement).files?.[0] ?? null)}
-      />
+      {showRegistration && (
+        <>
+          <h4 className={styles.section}>Professional registration</h4>
+          <Field
+            label={t('careers.form.registration')}
+            {...requiredProps(registrationRequired, t('careers.form.required'))}
+            value={values.registration_number}
+            onChange={(event) => update('registration_number', event.target.value)}
+            maxLength={100}
+          />
+          <Field
+            type="date"
+            label="Licence expiry date (optional)"
+            value={values.registration_expiry}
+            onChange={(event) => update('registration_expiry', event.target.value)}
+          />
+          <Field
+            type="file"
+            label="Licence card (optional)"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            onChange={(event) => setLicence((event.target as HTMLInputElement).files?.[0] ?? null)}
+          />
+        </>
+      )}
       <h4 className={styles.section}>{t('careers.form.availabilityHeading')}</h4>
       <Field
         kind="select"

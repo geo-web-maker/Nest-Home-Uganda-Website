@@ -30,6 +30,8 @@ Location = Annotated[str, StringConstraints(min_length=1, max_length=100, strip_
 class JobIn(BaseModel):
     title: LocalizedText
     department: JobDepartment = "clinical"
+    department_label: Annotated[str, StringConstraints(max_length=60, strip_whitespace=True)] = ""
+    registration_section: bool | None = None
     location: Location
     type: JobType = "full_time"
     description: LocalizedText = Field(default_factory=dict)
@@ -55,6 +57,8 @@ class JobIn(BaseModel):
 class JobUpdate(BaseModel):
     title: LocalizedText | None = None
     department: JobDepartment | None = None
+    department_label: Annotated[str, StringConstraints(max_length=60, strip_whitespace=True)] | None = None
+    registration_section: bool | None = None
     location: Location | None = None
     type: JobType | None = None
     description: LocalizedText | None = None
@@ -81,6 +85,8 @@ class JobAdminOut(BaseModel):
     id: str
     title: dict[str, str]
     department: JobDepartment
+    department_label: str = ""
+    registration_section: bool | None = None
     location: str
     type: JobType
     description: dict[str, str]
@@ -99,6 +105,8 @@ class JobPublicOut(BaseModel):
     id: str
     title: str
     department: JobDepartment
+    department_label: str = ""
+    registration_section: bool = True
     location: str
     type: JobType
     description: str

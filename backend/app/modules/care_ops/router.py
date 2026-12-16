@@ -1341,6 +1341,38 @@ async def run_internal_backup_test(
         )}
 
 
+@router.get("/ops/backup/drill")
+async def ops_restore_drill_status(_: Principal = Depends(require_scopes("system:manage"))):
+    """Latest automatic restore drill result for each database."""
+    from app.core.restore_drill import drill_lock, latest_drills
+
+    return {"running": drill_lock.locked(), "results": await latest_drills()}
+
+
+@router.post("/ops/backup/drill/run")
+async def run_restore_drill_now(
+    body: BackupTestBody,
+    principal: Principal = Depends(require_scopes("system:manage")),
+):
+    """Restore the latest backups into a throwaway database; live data is only read."""
+    if not body.confirm:
+        raise HTTPException(status_code=422, detail="Confirm that you want to run a restore drill.")
+    from app.core.restore_drill import drill_lock
+    from app.jobs import run_restore_drill
+
+    if drill_lock.locked():
+        raise HTTPException(status_code=409, detail="A restore drill is already running.")
+    results = await run_restore_drill("manual")
+    if not results:
+        raise HTTPException(status_code=409, detail="The drill did not run. Check the backup settings and backend logs.")
+    try:
+        await audit(principal, "care.backup.restore_drill", "backup", "drill",
+                    after={label: result["status"] for label, result in results.items()})
+    except Exception:
+        pass
+    return {"results": results}
+
+
 @router.post("/ops/backup/github/run")
 async def dispatch_github_backup_test(
     body: BackupTestBody,

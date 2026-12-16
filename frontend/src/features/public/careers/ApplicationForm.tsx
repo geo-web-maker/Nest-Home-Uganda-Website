@@ -48,7 +48,8 @@ export function ApplicationForm({ jobs, selectedJobId = null }: ApplicationFormP
   const [honeypot, setHoneypot] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
   const selectedJob = jobs.find((job) => job.id === values.job_id);
-  const registrationRequired = selectedJob?.registration_required === true;
+  const showRegistration = selectedJob?.registration_section !== false;
+  const registrationRequired = showRegistration && selectedJob?.registration_required === true;
   useEffect(() => {
     if (phase === 'success') headingRef.current?.focus();
   }, [phase]);
@@ -159,13 +160,15 @@ export function ApplicationForm({ jobs, selectedJobId = null }: ApplicationFormP
         value={values.email}
         onChange={(event) => update('email', event.target.value)}
       />
-      <Field
-        label={t('careers.form.registration')}
-        {...requiredProps(registrationRequired, t('careers.form.required'))}
-        value={values.registration_number}
-        onChange={(event) => update('registration_number', event.target.value)}
-        maxLength={100}
-      />
+      {showRegistration && (
+        <Field
+          label={t('careers.form.registration')}
+          {...requiredProps(registrationRequired, t('careers.form.required'))}
+          value={values.registration_number}
+          onChange={(event) => update('registration_number', event.target.value)}
+          maxLength={100}
+        />
+      )}
       <Field
         label={t('careers.form.qualification')}
         required

@@ -20,3 +20,21 @@
 .client-photo-permission { flex: 1 1 100%; min-width: 0; padding: 0.35rem 0; }
 .client-photo-permission label { display: flex; align-items: center; justify-content: flex-start; gap: 0.75rem; min-height: 44px; width: 100%; }
 .client-photo-permission input { flex: 0 0 auto; width: 1.2rem; height: 1.2rem; min-height: 1.2rem; margin: 0; }
+
+/* Places and stays: places on the left, the stay timeline on the right; the editor opens above them only when asked for. */
+.client-places { padding: 1rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--surf); display: grid; gap: 14px; }
+@media (min-width: 840px) { .client-places { padding: 1.25rem; } }
+.client-places .client-section-heading h2 { margin: 0; }
+.client-places-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (min-width: 1000px) { .client-places-layout { grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr); } }
+.client-place-list { display: grid; gap: 12px; }
+.client-places .client-place-card { flex-direction: column; }
+.client-place-card.is-current { border-color: var(--forest); }
+.client-place-card .client-place-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+.client-tag { padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: .78rem; font-weight: 700; }
+.client-tag.is-live { border-color: var(--forest); background: color-mix(in srgb, var(--leaf) 14%, transparent); }
+.client-place-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.client-places .client-stay-history { margin-top: 0; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
+.client-places .client-stay-history h3 { margin: 0 0 8px; }
+.client-places .client-stay:first-of-type { border-top: 0; }
+.client-empty { margin: 0; padding: 14px; border: 1px dashed var(--line); border-radius: 14px; color: var(--mut); }

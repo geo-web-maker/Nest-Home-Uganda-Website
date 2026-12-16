@@ -114,6 +114,30 @@ describe('JobEditorPage', () => {
       expect.objectContaining({ title: { en: 'Nurse' }, location: 'Kampala', published: false }),
     );
   });
+  it('needs a department name and an include or exclude answer for Other', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue(job);
+    setup('/careers/new');
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/^Job title/), 'Pharmacist');
+    await user.type(screen.getByLabelText(/^Location/), 'Kampala');
+    await user.selectOptions(screen.getByLabelText(/^Department/), 'other');
+    const save = screen.getByRole('button', { name: 'Save draft' });
+    expect(save).toBeDisabled();
+    await user.type(screen.getByLabelText(/^Department name/), 'Pharmacy');
+    expect(save).toBeDisabled();
+    await user.click(screen.getByLabelText(/leave the professional registration section out/));
+    expect(save).toBeEnabled();
+    await user.click(save);
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/admin/jobs',
+      expect.objectContaining({
+        department: 'other',
+        department_label: 'Pharmacy',
+        registration_section: false,
+        registration_required: false,
+      }),
+    );
+  });
   it('loads an existing job into the form', async () => {
     vi.mocked(apiClient.get).mockResolvedValue(job);
     setup('/careers/1');

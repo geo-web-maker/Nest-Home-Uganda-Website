@@ -8,6 +8,7 @@ from app.core.errors import NotFound, ValidationFailed
 from app.core.i18n import resolve
 from app.core.pagination import Page, PageParams
 from app.modules.audit import service as audit
+from app.modules.jobs import registration
 from app.modules.jobs import repository as repo
 from app.modules.jobs.models import Job
 from app.modules.jobs.schemas import JobAdminOut, JobIn, JobPublicOut, JobUpdate
@@ -36,12 +37,15 @@ def _public(doc: Job, lang: str) -> JobPublicOut:
         id=str(doc.id),
         title=resolve(doc.title, lang),
         department=doc.department,
+        department_label=doc.department_label,
+        registration_section=registration.section_visible(doc.department, doc.registration_section),
         location=doc.location,
         type=doc.type,
         description=resolve(doc.description, lang),
         requirements=resolve(doc.requirements, lang),
         closes_on=closes,
-        registration_required=doc.registration_required,
+        registration_required=doc.registration_required
+        and registration.section_visible(doc.department, doc.registration_section),
     )
 
 
@@ -77,6 +81,16 @@ async def create(principal: Principal, body: JobIn, ip_hash: str | None) -> JobA
     data = body.model_dump()
     # New jobs are always drafts. Publication is an explicit action in the editor.
     data["published"] = False
+    (
+        data["department_label"],
+        data["registration_section"],
+        data["registration_required"],
+    ) = registration.normalise(
+        data["department"],
+        data.get("department_label", ""),
+        data.get("registration_section"),
+        data.get("registration_required", False),
+    )
     doc = Job(**data)
     await doc.insert()
     await audit.record(
@@ -126,6 +140,16 @@ async def update(
         if value is None and key in _TEXT_FIELDS:
             value = {}
         setattr(doc, key, value)
+    (
+        doc.department_label,
+        doc.registration_section,
+        doc.registration_required,
+    ) = registration.normalise(
+        doc.department,
+        doc.department_label,
+        doc.registration_section,
+        doc.registration_required,
+    )
     # Explicitly unpublishing an expired job is permitted; a published past-deadline job
     # remains hidden from the public query regardless.
     await doc.save()

@@ -321,7 +321,7 @@ export function FeedbackEditor({ form, canWrite }: Props) {
                       onClick={() => move(index, 1)} aria-label={t('feedback.editor.moveDown')}>
                       {t('feedback.editor.moveDown')}
                     </Button>
-                    <Button type="button" variant="dangerOutline" size="compact"
+                    <Button type="button" variant="danger-outline" size="compact"
                       onClick={() => setQuestions((list) => list.filter((x) => x.key !== q.key))}>
                       {t('feedback.editor.remove')}
                     </Button>
@@ -401,7 +401,7 @@ export function FeedbackEditor({ form, canWrite }: Props) {
             {save.isPending ? t('feedback.editor.saving') : t('feedback.editor.save')}
           </Button>
           {form && !confirmDelete && (
-            <Button type="button" variant="dangerOutline" onClick={() => setConfirmDelete(true)}>
+            <Button type="button" variant="danger-outline" onClick={() => setConfirmDelete(true)}>
               {t('feedback.editor.delete')}
             </Button>
           )}

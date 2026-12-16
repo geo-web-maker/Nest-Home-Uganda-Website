@@ -71,7 +71,7 @@ export function TestClientPanel({ status, onChanged }: { status: TestClientStatu
       <div className={styles.status}>
         <span className={styles.statusLabel}>Test client</span>
         <span className={cx(styles.pill, s.enabled && styles.pillOn)}>{s.enabled ? 'On' : 'Off'}</span>
-        <Button size="compact" variant={s.enabled ? 'dangerOutline' : 'primary'} disabled={run.isPending}
+        <Button size="compact" variant={s.enabled ? 'danger-outline' : 'primary'} disabled={run.isPending}
           onClick={() => (s.enabled ? run.mutate({ path: '/disable', note: 'Test client switched off and deleted.' }) : run.mutate({ path: '/enable', body: { patient_type: patientType }, note: 'Test client switched on.' }))}>
           {s.enabled ? 'Switch off and delete' : 'Switch on'}
         </Button>

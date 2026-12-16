@@ -6,6 +6,8 @@ declare const __BUILD_ID__: string;
 
 interface ImportMetaEnv {
   readonly VITE_API_URL?: string;
+  /** Public website address, so Preview links work from the separate admin site. */
+  readonly VITE_PUBLIC_SITE_URL?: string;
   readonly VITE_MAIL_STORAGE_URL?: string;
   readonly VITE_ADMIN_URL?: string;
   readonly VITE_NURSE_APP_URL?: string;
