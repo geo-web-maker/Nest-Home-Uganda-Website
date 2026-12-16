@@ -65,7 +65,7 @@ export function SeasonalLayer({ active }: { active: SeasonalActive | null }) {
                 color: active.decor === 'confetti' ? CONFETTI[i % CONFETTI.length] : undefined,
               }}
             >
-              {GLYPH[active.decor]}
+              {GLYPH[active.decor as keyof typeof GLYPH]}
             </span>
           ))}
         </div>

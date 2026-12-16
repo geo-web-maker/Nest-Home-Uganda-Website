@@ -4,7 +4,7 @@ import { CtaBand } from '../../../components/site/CtaBand';
 import { Seo } from '../../../components/site/Seo';
 import { Button } from '../../../components/ui/Button';
 import { Reveal } from '../../../components/ui/Reveal';
-import { Arch, FillWords, Hang, HeroWords, ShapeField, Story, Tape } from '../../../components/thread/ThreadParts';
+import { FillWords, Hang, HeroWords, ShapeField, Story, Tape } from '../../../components/thread/ThreadParts';
 import { ServiceStack, StackCard } from '../../../components/thread/ServiceStack';
 import { apiClient } from '../../../lib/api/client';
 import { normaliseUgPhone } from '../../../lib/phone';
