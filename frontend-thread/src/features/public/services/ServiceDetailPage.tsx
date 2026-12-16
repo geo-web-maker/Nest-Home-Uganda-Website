@@ -59,6 +59,12 @@ export function ServiceDetailPage() {
     summary: faq.question,
     content: faq.answer,
   }));
+  const scrollToBooking = () => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    document
+      .getElementById('book-care')
+      ?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  };
   return (
     <>
       <Seo
@@ -71,6 +77,11 @@ export function ServiceDetailPage() {
         title={service.hero_headline}
         lead={service.hero_lead}
         photo={service.hero_image_url ? { src: service.hero_image_url, alt: service.name } : undefined}
+        action={
+          <Button className={styles.heroBook} onClick={scrollToBooking}>
+            {t('serviceDetail.bookingTitle')}
+          </Button>
+        }
         breadcrumb={[
           { label: tc('nav.home'), to: '/' },
           { label: tc('nav.services'), to: '/services' },
@@ -119,7 +130,7 @@ export function ServiceDetailPage() {
             <Link to="/faq">{t('serviceDetail.allFaqs')}</Link>
           </Reveal>
         </div>
-        <aside className={styles.booking} aria-label={t('serviceDetail.bookingLabel')}>
+        <aside id="book-care" className={styles.booking} aria-label={t('serviceDetail.bookingLabel')}>
           <BookingForm
             compact
             copy={{ ...bookingCopyWithSettings(bookingCopyEn, site), title: t('serviceDetail.bookingTitle') }}

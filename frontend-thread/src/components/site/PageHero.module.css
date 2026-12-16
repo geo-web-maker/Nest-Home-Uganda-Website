@@ -15,7 +15,7 @@
 .service .title { max-width: 11ch; font-size: clamp(2.6rem, 1rem + 5vw, 5.4rem); color: var(--hero-ink); }
 .lead { max-width: 32ch; margin-top: var(--space-lg); color: var(--muted); font-size: var(--text-lead); line-height: 1.5; }
 .service .lead { color: var(--hero-muted); max-width: 30ch; }
-.tw { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: block; width: 100%; height: var(--wave-h); }
+.tw { position: absolute; left: 0; right: 0; bottom: -1px; z-index: 2; display: block; width: 100%; height: var(--wave-h); }
 .tw .fill { fill: var(--wave-next, var(--paper)); stroke: none; }
 .tw .line { fill: none; stroke: var(--strong-accent); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1800; stroke-dashoffset: 1800; animation: draw 3s var(--ease-out) 0.3s forwards; }
 @keyframes draw { to { stroke-dashoffset: 0; } }

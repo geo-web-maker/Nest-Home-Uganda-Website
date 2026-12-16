@@ -1,9 +1,8 @@
 .state { max-width: 48rem; margin-inline: auto; padding: var(--space-3xl) var(--gutter); text-align: center; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3xl); max-width: var(--container); margin-inline: auto; padding: var(--space-2xl) var(--gutter) var(--section-gap); }
 .content { display: contents; }
-.block { min-width: 0; order: 3; }
-.block:nth-child(-n+2) { order: 1; }
-.booking { order: 2; min-width: 0; scroll-margin-top: 100px; }
+.block { min-width: 0; }
+.booking { min-width: 0; scroll-margin-top: 100px; }
 .block h2, .related h2 { font-size: clamp(1.8rem, 1rem + 2vw, 2.8rem); }
 .block > p { max-width: 52ch; margin-top: var(--space-md); color: var(--muted); line-height: 1.55; }
 .block a { display: inline-block; margin-top: var(--space-lg); color: var(--link); font-weight: 700; }
@@ -11,9 +10,10 @@
 .whoGrid { border-top: 1px solid var(--rule); }
 .whoGrid li { display: flex; gap: var(--space-md); align-items: flex-start; padding-block: var(--space-md); border-bottom: 1px solid var(--rule); font-size: var(--text-lead); line-height: 1.4; }
 .whoGrid li::before { content: ''; flex: none; width: 10px; height: 10px; margin-top: 0.55em; background: var(--accent); transform: rotate(45deg); }
+.heroBook { margin-top: var(--space-lg); }
 .bookLabel { color: var(--num); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .missing { padding: var(--space-lg) var(--gutter); text-align: center; color: var(--muted); }
 .related { padding-block: var(--section-gap); background: var(--paper-3); }
 .relatedGrid { gap: var(--space-lg); margin-top: var(--space-xl); }
 @media (min-width: 700px) { .relatedGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1040px) { .layout { grid-template-columns: minmax(0, 1fr) 25rem; align-items: start; } .block { grid-column: 1; } .booking { grid-column: 2; grid-row: 1 / span 4; position: sticky; top: 104px; } .relatedGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1040px) { .layout { grid-template-columns: minmax(0, 1fr) 25rem; align-items: start; } .block { grid-column: 1; } button.heroBook { display: none; } .booking { grid-column: 2; grid-row: 1 / span 4; position: sticky; top: 104px; } .relatedGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

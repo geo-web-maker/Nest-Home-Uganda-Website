@@ -21,10 +21,12 @@ type PageHeroProps = {
   variant?: 'page' | 'service';
   /** Service variant: the photo behind the hero. Empty `alt` marks it decorative. */
   photo?: { src: string; alt: string };
+  /** Optional call to action under the lead. */
+  action?: ReactNode;
 };
 
 /** Inner page header (the template's `phead`) and the service hero (`hb`). */
-export function PageHero({ rule, title, lead, breadcrumb, variant, photo }: PageHeroProps) {
+export function PageHero({ rule, title, lead, breadcrumb, variant, photo, action }: PageHeroProps) {
   const { t } = useTranslation('site');
   const service = variant === 'service' || Boolean(photo);
   return (
@@ -60,6 +62,7 @@ export function PageHero({ rule, title, lead, breadcrumb, variant, photo }: Page
         </div>
         <h1 className={styles.title}>{title}</h1>
         {lead && <p className={styles.lead}>{lead}</p>}
+        {action}
       </div>
       {service && (
         <svg className={styles.tw} viewBox="0 0 1440 46" preserveAspectRatio="none" aria-hidden="true">
