@@ -1,4 +1,7 @@
-import { applySeason, contrast, readActive, safeColours, seasonCss, type SeasonalActive } from './seasonal';
+import {
+  SEASON_CACHE_KEY, applySeason, contrast, readActive, readSeasonCache, safeColours, seasonCss, writeSeasonCache,
+  type SeasonalActive,
+} from './seasonal';
 
 const xmas: SeasonalActive = {
   id: 'christmas', name: 'Christmas', banner: 'Merry Christmas', decor: 'snow',
@@ -25,7 +28,7 @@ describe('seasonal theme', () => {
     expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 0);
   });
 
-  it('builds CSS for the light theme only and never for no theme', () => {
+  it('builds CSS for both themes and never for no theme', () => {
     expect(seasonCss(null)).toBe('');
     const css = seasonCss(xmas);
     expect(css.startsWith('html:root:not([data-theme="dark"]){')).toBe(true);
@@ -33,7 +36,19 @@ describe('seasonal theme', () => {
     expect(css).toContain('--accent:#E8A317');
     expect(css).toContain('--hero-bg:#B3202A');
     expect(css).toContain('--paper-2:#F6E6E0');
+    expect(css).toContain('html:root[data-theme="dark"]{--paper:color-mix(in srgb,#14391F 35%,#0A201E)');
     expect(seasonCss({ ...xmas, colours: {} })).toBe('');
+  });
+
+  it('caches the theme, including "no holiday", and survives damaged storage', () => {
+    writeSeasonCache(xmas);
+    expect(readSeasonCache()).toEqual(xmas);
+    writeSeasonCache(null);
+    expect(readSeasonCache()).toBeNull();
+    expect(window.localStorage.getItem(SEASON_CACHE_KEY)).toContain('"css":""');
+    window.localStorage.setItem(SEASON_CACHE_KEY, '{bad');
+    expect(readSeasonCache()).toBeNull();
+    window.localStorage.clear();
   });
 
   it('adds one style element, updates it in place and removes it', () => {

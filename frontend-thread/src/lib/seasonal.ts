@@ -36,27 +36,74 @@ export function safeColours(colours: SeasonalActive['colours'] | undefined): Sea
   return out;
 }
 
-/** CSS for the light theme only; the dark theme keeps its own tuned palette (banner and decorations still show). */
+/**
+ * Light theme: the holiday colours as chosen. Dark theme: the same colours blended into the dark palette,
+ * so surfaces stay dark and the fixed light text stays readable.
+ */
 export function seasonCss(active: SeasonalActive | null | undefined): string {
   if (!active) return '';
   const { forest, leaf, gold, mint } = safeColours(active.colours);
-  const rules: string[] = [];
+  const light: string[] = [];
+  const dark: string[] = [];
+  const mix = (colour: string, percent: number, base: string) => `color-mix(in srgb,${colour} ${percent}%,${base})`;
   if (forest) {
-    rules.push(
+    light.push(
       `--strong-bg:${forest}`, `--shape-4:${forest}`, `--cta-btn:${forest}`,
-      `--strong-surface:color-mix(in srgb,${forest} 78%,#fff)`,
-      `--cta-btn-hover:color-mix(in srgb,${forest} 78%,#fff)`,
+      `--strong-surface:${mix(forest, 78, '#fff')}`,
+      `--cta-btn-hover:${mix(forest, 78, '#fff')}`,
+    );
+    dark.push(
+      `--paper:${mix(forest, 35, '#0A201E')}`, `--paper-2:${mix(forest, 35, '#133733')}`,
+      `--card:${mix(forest, 30, '#1F4F49')}`, `--strong-bg:${mix(forest, 45, '#030C0B')}`,
+      `--strong-surface:${mix(forest, 50, '#12332F')}`, `--cta-bg:${mix(forest, 60, '#1A4F48')}`,
     );
   }
-  if (leaf) rules.push(`--hero-bg:${leaf}`, `--door-leaf:${leaf}`);
+  if (leaf) {
+    light.push(`--hero-bg:${leaf}`, `--door-leaf:${leaf}`);
+    dark.push(`--hero-bg:${mix(leaf, 70, '#030C0B')}`, `--door-leaf:${leaf}`);
+  }
   if (gold) {
-    rules.push(
-      `--accent:${gold}`, `--cta-bg:${gold}`, `--shape-2:${gold}`,
-      `--accent-hover:color-mix(in srgb,${gold} 80%,#fff)`,
+    const accent = [`--accent:${gold}`, `--shape-2:${gold}`, `--accent-hover:${mix(gold, 80, '#fff')}`];
+    light.push(...accent, `--cta-bg:${gold}`);
+    // In the dark theme the gold button is --cta-btn, and gold is also used as text on dark surfaces.
+    dark.push(
+      ...accent, `--cta-btn:${gold}`, `--cta-btn-hover:${mix(gold, 80, '#fff')}`,
+      `--accent-text:${mix(gold, 75, '#fff')}`, `--strong-accent:${mix(gold, 75, '#fff')}`,
     );
   }
-  if (mint) rules.push(`--paper-2:${mint}`);
-  return rules.length ? `html:root:not([data-theme="dark"]){${rules.join(';')}}` : '';
+  if (mint) light.push(`--paper-2:${mint}`);
+  const rule = (selector: string, declarations: string[]) =>
+    declarations.length ? `${selector}{${declarations.join(';')}}` : '';
+  return rule('html:root:not([data-theme="dark"])', light) + rule('html:root[data-theme="dark"]', dark);
+}
+
+export const SEASON_CACHE_KEY = 'nest-season';
+
+/** The last holiday theme the server sent, so a returning visitor sees it from the first paint. */
+export function readSeasonCache(): SeasonalActive | null {
+  try {
+    const raw = window.localStorage.getItem(SEASON_CACHE_KEY);
+    return raw ? readActive((JSON.parse(raw) as { active?: unknown }).active) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** "No holiday" is saved too, so ordinary days do not show the loading screen again. */
+export function writeSeasonCache(active: SeasonalActive | null): void {
+  try {
+    window.localStorage.setItem(
+      SEASON_CACHE_KEY,
+      JSON.stringify({ at: Date.now(), active, css: seasonCss(active) }),
+    );
+  } catch {
+    /* Storage can be blocked; the theme still applies once the server answers. */
+  }
+}
+
+/** Lifts the first-visit loading screen that index.html puts up. */
+export function finishSeasonBoot(doc: Document = document): void {
+  doc.documentElement.removeAttribute('data-season-boot');
 }
 
 /** Adds or removes one <style> element. Safe to call repeatedly. */
