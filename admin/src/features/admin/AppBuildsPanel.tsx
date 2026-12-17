@@ -128,7 +128,7 @@ export function AppBuildsPanel() {
           the site code is pushed. A build that fails does not use its number up.
         </p>
         {versions.isError ? <p role="alert">Current versions could not be loaded: {friendlyError(versions.error, 'the server did not answer')}. You can still choose a build; the server works out the number.</p> : null}
-        <div className={styles.formGrid}>
+        <div className={styles.bulkActions}>
           <Button type="button" variant="outline" onClick={() => both('web')}>Web update for both</Button>
           <Button type="button" variant="outline" onClick={() => both('apk')}>Android app for both</Button>
           <Button type="button" variant="outline" onClick={() => both('none')}>Clear</Button>

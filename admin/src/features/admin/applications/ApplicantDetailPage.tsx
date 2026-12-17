@@ -35,6 +35,8 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   timeStyle: 'short',
   timeZone: 'Africa/Kampala',
 });
+/** Applicant email always comes from the shared careers mailbox (the server sends automatic messages from it too). */
+const CAREER_FROM = 'career';
 export function ApplicantDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -42,6 +44,7 @@ export function ApplicantDetailPage() {
   const client = useQueryClient();
   const { user } = useAuth();
   const canWrite = hasScopes(user, ['applications:write']);
+  const canMail = hasScopes(user, ['mail:use']);
   const [stage, setStage] = useState<ApplicationStage | null>(null);
   const [send, setSend] = useState(true);
   const [draft, setDraft] = useState<string | null>(null);
@@ -184,6 +187,29 @@ export function ApplicantDetailPage() {
           >
             {cv.isPending ? t('applications.detail.loadingCv') : t('applications.detail.viewCv')}
           </Button>
+          {application.email && canMail ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                navigate('/mail', {
+                  state: {
+                    compose: {
+                      to: [application.email],
+                      subject: t('applications.detail.emailSubject', { role: application.job_title }),
+                      body: t('applications.detail.emailGreeting', {
+                        first: application.name.trim().split(/\s+/)[0] || t('applications.detail.emailThere'),
+                      }),
+                      fromAddress: CAREER_FROM,
+                      letterhead: true,
+                    },
+                  },
+                })
+              }
+            >
+              {t('applications.detail.emailApplicant')}
+            </Button>
+          ) : null}
           {cv.isError && <p role="alert">{t('applications.detail.cvError')}</p>}
         </section>
         <section className={styles.panel}>

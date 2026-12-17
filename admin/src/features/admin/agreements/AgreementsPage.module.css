@@ -7,7 +7,7 @@
 .selected { outline: 2px solid var(--leaf); }
 .rowMain small, .rowMain span { color: var(--mut); }
 .empty { padding: 28px 12px; text-align: center; color: var(--mut); }
-.empty h2 { color: var(--ink); }
+.empty h2 { color: var(--ink); font-size: 1.25rem; }
 .editorHeading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .editorHeading h2 { margin: 0; font-size: 20px; }
 .editorHeading p { margin: 5px 0 12px; color: var(--mut); }

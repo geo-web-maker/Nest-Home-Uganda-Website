@@ -108,3 +108,5 @@
 .runList li > div { display: grid; gap: 3px; min-width: 0; }
 .runList li span { color: var(--mut); font-size: .82rem; }
 @media (max-width: 640px) { .healthCheck, .markerCard { padding: 12px; } .secretList li, .runList li { align-items: flex-start; } }
+.bulkActions { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 14px; }
+@media (max-width: 600px) { .bulkActions > * { flex: 1 1 100%; } }

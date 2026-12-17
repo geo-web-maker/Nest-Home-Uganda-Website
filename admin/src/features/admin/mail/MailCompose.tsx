@@ -26,6 +26,8 @@ const LazyMailRichEditor = lazy(() => import('../../../shared/mail-rich/react/Ma
 type Upload = MailAttachment & { filename: string; size_bytes: number };
 interface Props {
   mailboxId: string;
+  /** The address this message is sent from, shown read-only above the recipients. */
+  fromAddress?: string;
   seed: ComposeSeed;
   onClose: () => void;
   onDone: (outcome: 'sent' | 'saved' | 'deleted') => void;
@@ -53,7 +55,7 @@ function asMailAttachment(upload: NonNullable<ComposeSeed['attachments']>[number
 }
 
 /** Shared rich composer. Drafts are autosaved server-side; uploads, quote data and send guards share one draft id. */
-export function MailCompose({ mailboxId, seed, onClose, onDone, onSendLater }: Props) {
+export function MailCompose({ mailboxId, fromAddress, seed, onClose, onDone, onSendLater }: Props) {
   const { t } = useTranslation('admin');
   const uploadClient = useMemo(() => ({ post: <T,>(path: string, body: unknown) => apiClient.post<T>(path, body) }), []);
   const uploader = useAttachmentUploader(uploadClient);
@@ -254,6 +256,7 @@ export function MailCompose({ mailboxId, seed, onClose, onDone, onSendLater }: P
   return <AdminMailUiProvider><Modal id="mail-compose-title" title={t('mail.compose')} onClose={requestClose} closeLabel={t('mail.close')}>
     <div className={styles.composeForm}>
       {editorNotice ? <Notice tone="info">{editorNotice}</Notice> : null}
+      {fromAddress ? <Field label={t('mail.from')} value={fromAddress} readOnly /> : null}
       <RecipientInput label={t('mail.to')} value={to} onChange={setTo} placeholder={t('mail.toHint')} error={recipientError} exclude={[...ccList, ...bccList]} />
       {showCc ? <>
         <RecipientInput label={t('mail.cc')} value={cc} onChange={setCc} exclude={[...toList, ...bccList]} />

@@ -53,18 +53,60 @@
   list-style: none;
 }
 .theme {
-  display: grid;
-  gap: 0.8rem;
-  padding: 1rem;
   border: 1px solid var(--line);
   border-radius: 0.9rem;
   background: var(--bg, transparent);
 }
-.themeHead {
+.themeDetails > summary {
+  list-style: none;
+}
+.themeDetails > summary::-webkit-details-marker {
+  display: none;
+}
+.themeSummary {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 0.4rem 0.6rem;
   align-items: center;
+  min-height: 44px;
+  padding: 0.7rem 2.6rem 0.7rem 1rem;
+  position: relative;
+  cursor: pointer;
+}
+.themeSummary::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 1rem;
+  inset-block-start: 50%;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 0.15s;
+}
+.themeDetails[open] > .themeSummary::after {
+  transform: translateY(-30%) rotate(-135deg);
+}
+.themeName {
+  flex: 1 1 auto;
+  font-weight: 700;
+}
+.status {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
+}
+.dots {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+.dots i {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  border: 1px solid var(--line);
 }
 .live {
   padding: 0.15rem 0.6rem;
@@ -74,10 +116,90 @@
   font-size: 0.8rem;
   font-weight: 700;
 }
-.themeGrid {
+.themeBody {
   display: grid;
+  gap: 0.9rem;
+  padding: 0 1rem 1rem;
+}
+.modeSet {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.modeSet legend {
+  padding: 0;
+  margin-block-end: 0.35rem;
+  font-weight: 600;
+}
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.segment {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.segment input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.segment:has(input:checked) {
+  background: var(--forest, #0b2e2a);
+  color: #fff;
+  font-weight: 700;
+}
+.segment:has(input:focus-visible) {
+  outline: 2px solid var(--gold, #f8991e);
+  outline-offset: -2px;
+}
+.dateRow {
+  display: grid;
+  gap: 0.7rem;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.8rem;
+}
+@media (min-width: 480px) {
+  .dateRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dateRow > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+}
+.swatches {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.swatch {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+  text-align: center;
+  font-size: 0.75rem;
+}
+.swatch input {
+  width: 100%;
+  min-width: 44px;
+  height: 44px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: transparent;
+  cursor: pointer;
+}
+.themeFoot {
+  display: flex;
+  justify-content: flex-end;
 }
 .problem {
   color: var(--danger);
@@ -109,9 +231,6 @@
   align-items: end;
 }
 @media (min-width: 700px) {
-  .themeGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .addRow {
     grid-template-columns: minmax(0, 1fr) auto;
   }

@@ -169,11 +169,26 @@ export function MailPage() {
   // Opened from elsewhere (for example an enquiry's "Email client" button) with a ready-made
   // recipient and subject. Consumed once, then cleared so a refresh does not reopen it.
   useEffect(() => {
-    const handoff = (location.state as { compose?: { to?: string[]; subject?: string } } | null)?.compose;
-    if (!handoff || !mailboxId) return;
-    setSeed({ ...EMPTY_SEED, to: handoff.to ?? [], subject: handoff.subject ?? '' });
+    const handoff = (location.state as {
+      compose?: { to?: string[]; subject?: string; body?: string; fromAddress?: string; letterhead?: boolean };
+    } | null)?.compose;
+    if (!handoff || !boxes.data || !mailboxes.length) return;
+    // "career" or a full address: pick the matching mailbox the person can use, else keep their current one.
+    const wanted = (handoff.fromAddress ?? '').trim().toLowerCase();
+    const match = wanted
+      ? mailboxes.find((box) => box.address.toLowerCase() === wanted || box.address.toLowerCase().split('@')[0] === wanted)
+      : undefined;
+    if (match) setMailboxChoice(match.id);
+    else if (wanted) setNotice({ tone: 'error', text: t('mail.senderUnavailable', { sender: wanted }) });
+    setSeed({
+      ...EMPTY_SEED,
+      to: handoff.to ?? [],
+      subject: handoff.subject ?? '',
+      body: handoff.body ?? '',
+      letterhead: handoff.letterhead ?? false,
+    });
     navigate(location.pathname, { replace: true, state: null });
-  }, [location.state, location.pathname, mailboxId, navigate]);
+  }, [location.state, location.pathname, boxes.data, mailboxes, navigate, t]);
   const seedFor = (kind: SeedKind) => {
     if (!shown || !mailbox) return;
     const seed = buildSeed(kind, shown, {
@@ -185,6 +200,7 @@ export function MailPage() {
     const quoteKind = kind === 'replyAll' ? 'reply_all' : kind;
     compose({
       ...seed,
+      letterhead: mailbox.address.toLowerCase().startsWith('career@') ? true : seed.letterhead,
       quote: { kind: quoteKind, source_id: shown.mailbox_message_id, include_attachments: true },
     });
   };
@@ -476,7 +492,7 @@ export function MailPage() {
         </div>
       ) : null}
       {seed && mailboxId ? (
-        <MailCompose mailboxId={mailboxId} seed={seed} onClose={() => setSeed(null)} onDone={onDone} onSendLater={startSend} />
+        <MailCompose mailboxId={mailboxId} fromAddress={mailbox?.address} seed={seed} onClose={() => setSeed(null)} onDone={onDone} onSendLater={startSend} />
       ) : null}
     </section>
   );
