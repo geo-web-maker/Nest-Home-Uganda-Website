@@ -202,3 +202,8 @@
 /* App Center: every block is full width with the same space before its button, and every button the same width. */
 .care-form > .app-center-block { flex-basis: 100%; display: grid; gap: 0.75rem; }
 .care-form > .app-center-block > :is(h3, p) { margin: 0; }
+
+/* Desktop: a button in a form row lines up with the bottom of the fields, not their labels. */
+@media (min-width: 840px) {
+  .care-form > :is(button, a) { align-self: flex-end; }
+}

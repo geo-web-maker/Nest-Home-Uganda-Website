@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { Button } from '@shared/components/ui/Button';
 import styles from './InstallHint.module.css';
 
 function WebInstallHint() {
@@ -11,7 +12,7 @@ function WebInstallHint() {
     return (
       <aside role="status" aria-label="Offline readiness" className={styles.prompt}>
         <span>Admin is ready to work offline.</span>
-        <div className={styles.actions}><button type="button" onClick={() => setOfflineReady(false)}>Dismiss</button></div>
+        <div className={styles.actions}><Button size="compact" variant="outline" onClick={() => setOfflineReady(false)}>Dismiss</Button></div>
       </aside>
     );
   }
@@ -20,8 +21,8 @@ function WebInstallHint() {
     <aside role="status" aria-label="App update available" className={styles.prompt}>
       <span>A new version of the admin app is available.</span>
       <div className={styles.actions}>
-        <button type="button" onClick={() => void updateServiceWorker(true)}>Update now</button>
-        <button type="button" onClick={() => setNeedRefresh(false)}>Later</button>
+        <Button size="compact" variant="forest" onClick={() => void updateServiceWorker(true)}>Update now</Button>
+        <Button size="compact" variant="outline" onClick={() => setNeedRefresh(false)}>Later</Button>
       </div>
     </aside>
   );

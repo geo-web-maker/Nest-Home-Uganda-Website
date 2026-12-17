@@ -145,7 +145,6 @@ export function BookingForm({
         </h2>
         <Button
           variant="whatsapp"
-          fullWidth
           href={result.whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
@@ -166,7 +165,6 @@ export function BookingForm({
       <h2 className={styles.title}>{copy.title}</h2>
       <Button
         variant="whatsapp"
-        fullWidth
         href={plainWhatsappUrl(whatsappDigits)}
         target="_blank"
         rel="noopener noreferrer"
@@ -344,7 +342,7 @@ export function BookingForm({
       ) : null}
 
       {security.widget}
-      <Button type="submit" fullWidth disabled={busy || security.blocked} aria-busy={busy}>
+      <Button type="submit" disabled={busy || security.blocked} aria-busy={busy}>
         {busy ? copy.sending : copy.send}
       </Button>
     </form>

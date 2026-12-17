@@ -10,3 +10,8 @@
 @media (prefers-reduced-motion: reduce) { .card[data-state='success'] { animation: none; } }
 .service { margin: 0; padding: 10px 14px; border-radius: var(--radius-field); background: color-mix(in srgb, var(--gold) 14%, var(--card)); font-weight: 600; }
 .more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+
+/* Desktop: the divider text lines up with the buttons and fields. */
+@media (min-width: 700px) {
+  .or { text-align: start; }
+}

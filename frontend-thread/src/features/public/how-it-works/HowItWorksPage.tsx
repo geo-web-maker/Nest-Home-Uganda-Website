@@ -9,6 +9,7 @@ import { apiClient } from '../../../lib/api/client';
 import type { PricingBlockPublic } from './types';
 import { Reveal } from '../../../components/ui/Reveal';
 import { useSiteSettings } from '../../../lib/queries/site';
+import { Button } from '../../../components/ui/Button';
 import styles from './HowItWorksPage.module.css';
 
 export function HowItWorksPage() {
@@ -69,9 +70,9 @@ export function HowItWorksPage() {
           {pricing.isError ? (
             <div role="alert">
               <p>{t('howItWorks.error')}</p>
-              <button type="button" className={styles.retry} onClick={() => void pricing.refetch()}>
+              <Button variant="outline" size="control" onClick={() => void pricing.refetch()}>
                 {tc('actions.retry')}
-              </button>
+              </Button>
             </div>
           ) : pricing.data ? (
             <Reveal className={styles.cards}>

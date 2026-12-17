@@ -81,3 +81,9 @@
 .list { grid-column: 1 / -1; display: grid; gap: 0.85rem; min-width: 0; }
 .entry { display: grid; gap: 0.75rem; min-width: 0; margin: 0; padding: 0.85rem; border: 1px solid var(--line); border-radius: 1rem; }
 .entry legend { padding: 0 0.4rem; font-weight: 600; }
+
+/* Desktop: Add starts the list, Remove sits at the far end of the entry it removes. */
+@media (min-width: 700px) {
+  .list > button { justify-self: start; }
+  .entry > button { justify-self: end; }
+}

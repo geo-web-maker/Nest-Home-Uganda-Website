@@ -30,7 +30,7 @@
   .fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .fields > :nth-child(n + 4) {
+  .fields > :nth-child(n + 4):not(.actions) {
     grid-column: span 1;
   }
 }

@@ -110,3 +110,9 @@
   .arrow { width: 34px; height: 34px; }
   .header .arrow { width: 26px; height: 26px; }
 }
+
+/* Desktop: a button is as wide as its label, even inside a grid or column. `fullWidth` opts out.
+   :where keeps specificity at zero so a page can still override it. */
+@media (min-width: 700px) {
+  :where(.button:not(.full)) { width: fit-content; }
+}

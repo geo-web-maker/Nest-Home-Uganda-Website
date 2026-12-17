@@ -45,3 +45,9 @@
   .button.danger:not(:disabled):hover { background: var(--danger, #B3261E); border-color: var(--danger, #B3261E); color: var(--paper); }
 }
 .button.add:focus-visible, .button.danger:focus-visible { outline: 3px solid var(--focus, currentColor); outline-offset: 2px; }
+
+/* Desktop: a button is as wide as its label, even inside a grid or column. `fullWidth` opts out.
+   :where keeps specificity at zero so a page can still override it. */
+@media (min-width: 700px) {
+  :where(.button:not(.full)) { width: fit-content; }
+}

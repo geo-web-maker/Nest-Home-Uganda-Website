@@ -194,3 +194,8 @@
 .recordsPanel { min-width: 0; }
 .page.detailMode > :first-child { display: none; }
 .page.detailMode > .recordsPanel { display: none; }
+
+/* Desktop: the tick box sits beside its words, level with the inputs. */
+@media (min-width: 700px) {
+  form label.practiceFilter { display: flex; flex-direction: row; align-items: center; gap: 8px; align-self: end; min-height: 48px; flex-wrap: nowrap; }
+}

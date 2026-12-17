@@ -916,7 +916,7 @@ html[data-theme="dark"] .mk-timesheet-total { background: var(--mk-dark-timeshee
 }
 .mk-install-hint__dismiss:hover:not(:disabled) { background: var(--mint); color: var(--ink); }
 @media (min-width: 700px) {
-  .mk-install-hint { width: min(calc(100% - 3rem), 1120px); margin-top: 14px; padding: 14px 16px; }
+  .mk-install-hint { width: min(calc(100% - 5.5rem), calc(1440px - 5.5rem)); margin-top: 14px; padding: 14px 16px; }
   .mk-install-hint__content > strong { font-size: 13px; }
   .mk-install-hint__content > p { font-size: 12px; }
 }
@@ -1270,3 +1270,10 @@ button .mk-spinner, .mk-banner .mk-spinner { vertical-align: -0.12em; margin-inl
 .mail-more { margin-top: 0.35rem; }
 .mail-more__toggle { min-height: 44px; padding: 0 0.25rem; border: 0; background: transparent; color: inherit; font: inherit; font-size: 0.85rem; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .mail-more__detail { max-height: 12rem; margin: 0.25rem 0 0; padding: 0.6rem 0.75rem; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, 0.18); font: 0.78rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+
+/* Desktop: buttons are as wide as their label. `mk-btn--full` opts out. */
+@media (min-width: 700px) {
+  .mk-btn:not(.mk-btn--full) { width: fit-content; }
+  .theme-choice .mk-btn--full, .mk-profile-logout .mk-btn--full { width: fit-content; }
+  .theme-choice .mk-btn { flex: 0 0 auto; }
+}

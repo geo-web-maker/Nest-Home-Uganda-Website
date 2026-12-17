@@ -152,9 +152,9 @@
 .now { color: var(--leaf, #1f8a5b); }
 
 /* Export / import */
-.actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.6rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .actions > * { justify-content: center; min-height: 48px; }
-.actions .fileButton { border-radius: 999px; border: 2px solid var(--gold); background: var(--gold); color: var(--on-gold); font-weight: 600; }
+.actions .fileButton { justify-content: center; border-radius: 999px; border: 2px solid var(--gold); background: var(--gold); color: var(--on-gold); font-weight: 600; }
 .fileButton[aria-disabled='true'] { opacity: 0.6; cursor: not-allowed; }
 .fileButton:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
 
@@ -204,3 +204,5 @@
 .reviewTools { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
 .blocker { padding: 0.8rem 1rem; border: 1px solid var(--danger); border-radius: 0.6rem; }
 .preview .blocker { color: var(--danger); }
+
+@media (max-width: 600px) { .actions > * { flex: 1 1 100%; } }

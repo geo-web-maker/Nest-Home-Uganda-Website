@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { Button } from '@shared/components/ui/Button';
 import styles from '../pwa/InstallHint.module.css';
 import { NativeUpdater } from './nativeUpdater';
 import { friendlyError } from './connection';
@@ -56,8 +57,8 @@ export function ApkUpdateBanner() {
           : `A new version of the admin app (${latest.version}) is ready to install.`}
       </span>
       <div className={styles.actions}>
-        {(phase.kind === 'idle' || phase.kind === 'error') && <button type="button" onClick={() => void install()}>{phase.kind === 'error' ? 'Try again' : 'Update app'}</button>}
-        {phase.kind === 'idle' && <button type="button" onClick={() => setLatest(null)}>Later</button>}
+        {(phase.kind === 'idle' || phase.kind === 'error') && <Button size="compact" variant="forest" onClick={() => void install()}>{phase.kind === 'error' ? 'Try again' : 'Update app'}</Button>}
+        {phase.kind === 'idle' && <Button size="compact" variant="outline" onClick={() => setLatest(null)}>Later</Button>}
       </div>
     </aside>
   );
