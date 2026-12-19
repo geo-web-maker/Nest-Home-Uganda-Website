@@ -270,9 +270,32 @@ export function MapPicker({ tileUrl, lat, lng, radius, onChange, markers = NO_MA
         : 'Location permission was not given. Allow location access in your browser, or search or tap the map instead.');
     };
     if (Capacitor.isNativePlatform()) {
-      void Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 })
-        .then((position) => applyPosition(position.coords.latitude, position.coords.longitude, position.coords.accuracy))
-        .catch(denied);
+      void (async () => {
+        try {
+          // Ask Android for the permission first, so the system prompt appears and a refusal is told apart from a missing GPS fix.
+          try {
+            let status = await Geolocation.checkPermissions();
+            if (status.location !== 'granted' && status.coarseLocation !== 'granted') {
+              status = await Geolocation.requestPermissions({ permissions: ['location', 'coarseLocation'] });
+            }
+            if (status.location !== 'granted' && status.coarseLocation !== 'granted') {
+              denied();
+              return;
+            }
+          } catch {
+            /* The permission call itself failed; the position request below reports what went wrong. */
+          }
+          const position = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 });
+          applyPosition(position.coords.latitude, position.coords.longitude, position.coords.accuracy);
+        } catch (reason) {
+          if (/permission|denied/i.test(reason instanceof Error ? reason.message : String(reason))) {
+            denied();
+            return;
+          }
+          setLocating(false);
+          setMessage('Could not get a location fix. Turn on Location (GPS) in the phone quick settings, move to open sky and try again. You can still search or tap the map.');
+        }
+      })();
       return;
     }
     navigator.geolocation.getCurrentPosition(

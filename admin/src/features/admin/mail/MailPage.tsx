@@ -14,8 +14,6 @@ import { Field } from '@shared/components/ui/Field';
 import { apiClient } from '@shared/lib/api/client';
 import { MailCompose } from './MailCompose';
 import { MAIL_CHANGED_EVENT } from './useMailUnread';
-import { BrowserNotifications } from './BrowserNotifications';
-import { useMailPush } from './useMailPush';
 import { buildSeed, type SeedKind } from './recipients';
 import { FOLDERS, type ComposeSeed, type Folder, type MailDetail, type MailItem, type Mailbox } from './types';
 import { MailMessageView } from '../../../shared/mail-rich/react/MailMessageView';
@@ -316,7 +314,6 @@ export function MailPage() {
     sendErrorMessage: t('mail.sendError'),
   });
 
-  const push = useMailPush(true);
   const loadFailed = boxes.isError || list.isError;
   const noMailbox = boxes.isSuccess && mailboxes.length === 0;
   const inTrash = folder === 'trash' || folder === 'spam';
@@ -336,7 +333,6 @@ export function MailPage() {
           </ButtonGroup>
         }
       />
-      <BrowserNotifications push={push} />
       {loadFailed ? <Notice tone="error">{t('mail.error')}</Notice> : null}
       {noMailbox ? <Notice tone="info">{t('mail.noMailbox')}</Notice> : null}
       {notice ? <Notice tone={notice.tone} floating onDismiss={() => setNotice(null)}>{notice.text}<MoreDetails detail={notice.detail} /></Notice> : null}

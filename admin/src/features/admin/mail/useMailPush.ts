@@ -69,7 +69,7 @@ export function useMailPush(enabled: boolean): MailPush {
     if (!enabled) return;
     if (native) {
       if (!PUSH_ENABLED) {
-        setNote('Native push is not configured in this Android build. Install a build with Firebase push enabled to receive notifications.');
+        setNote('Push notifications are not enabled in this Android build, so this device cannot register for them. Install a build made with Firebase push enabled.');
         return;
       }
       let alive = true;

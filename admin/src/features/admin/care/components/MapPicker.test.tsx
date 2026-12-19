@@ -13,6 +13,7 @@ const fake = vi.hoisted(() => {
     tileHandlers: {} as Record<string, () => void>,
     native: false,
     getCurrentPosition: vi.fn(),
+    permission: { location: 'granted', coarseLocation: 'granted' } as Record<string, string>,
   };
   const L = {
     map: () => ({
@@ -62,11 +63,12 @@ const fake = vi.hoisted(() => {
 vi.mock('leaflet', () => ({ default: fake.L, ...fake.L }));
 vi.mock('leaflet/dist/leaflet.css', () => ({}));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => fake.state.native } }));
-vi.mock('@capacitor/geolocation', () => ({ Geolocation: { getCurrentPosition: (...args: unknown[]) => fake.state.getCurrentPosition(...args) } }));
+vi.mock('@capacitor/geolocation', () => ({ Geolocation: { getCurrentPosition: (...args: unknown[]) => fake.state.getCurrentPosition(...args), checkPermissions: async () => fake.state.permission, requestPermissions: async () => fake.state.permission } }));
 
 import { MapPicker } from './MapPicker';
 
 beforeEach(() => {
+  fake.state.permission = { location: 'granted', coarseLocation: 'granted' };
   fake.state.handlers = {};
   fake.state.pin = null;
   fake.state.ring = null;
@@ -139,6 +141,16 @@ describe('MapPicker', () => {
     await ready();
     fireEvent.click(screen.getByRole('button', { name: 'Use my current location' }));
     expect(await screen.findByText(/Allow Location for Bloomwell Home Care Uganda Admin in Android Settings/)).toBeInTheDocument();
+  });
+
+  it('does not ask for a position when Android location permission is refused', async () => {
+    fake.state.native = true;
+    fake.state.permission = { location: 'denied', coarseLocation: 'denied' };
+    render(<MapPicker lat="" lng="" radius="150" onChange={vi.fn()} />);
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Use my current location' }));
+    expect(await screen.findByText(/Allow Location for Bloomwell Home Care Uganda Admin in Android Settings/)).toBeInTheDocument();
+    expect(fake.state.getCurrentPosition).not.toHaveBeenCalled();
   });
 
   it('does not treat blank or out-of-range coordinates as a point', async () => {

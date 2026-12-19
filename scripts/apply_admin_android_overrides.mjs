@@ -41,6 +41,9 @@ if (!manifest.includes('.fileprovider')) {
 const adminPackage = process.env.CAP_APP_ID_ADMIN ?? 'ug.nesthomecare.admin';
 const nursePackage = process.env.CAP_APP_ID_NURSE ?? 'ug.nesthomecare.nurse';
 manifest = patchCrossAppManifest(manifest, adminPackage, nursePackage, 'nhc-admin');
+for (const name of ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS']) {
+  if (!manifest.includes(`android.permission.${name}`)) throw new Error(`Admin AndroidManifest.xml is missing android.permission.${name}; refusing to build an APK that cannot ask for it.`);
+}
 fs.writeFileSync(manifestPath, manifest);
 
 fs.mkdirSync(path.join(main, 'res', 'xml'), { recursive: true });

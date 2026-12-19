@@ -99,7 +99,7 @@ export function ProfilePage() {
     </article>}
     <article className="care-form">
       <h2>Notifications</h2>
-      <p>Get visit, timesheet, safety and mail alerts on this device, even when the app is closed.</p>
+      <p>Get visit, timesheet, safety and mail alerts on this device, even when the app is closed. This setting belongs to this device only.</p>
       <BrowserNotifications push={push} />
     </article>
     <article className="care-form">
