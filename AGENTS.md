@@ -22,6 +22,8 @@ Read this file first, then `docs/REPO_MAP.md`. Both are short on purpose.
 - **Never write source inputs.** Leave `reference/` and `design/` as they are.
 - **One commit per job.**
 
+Public website work goes in `frontend-thread/` (the live site). `frontend/` is phased out but still feeds `admin/src/_shared`. Read `docs/FRONTEND_THREAD.md` before touching either.
+
 ## 3. UI rules in short
 
 One primary action per view. No more than three buttons together: put the rest under `MoreActions` (`admin/src/components/admin/MoreActions.tsx`), with destructive actions last and in the danger style. Use the shared `Button` and `ButtonGroup`. Touch targets are at least 44 px. Full rules: `docs/UI_RULES.md`. Check with `node scripts/audit-button-clusters.mjs`.

@@ -2,6 +2,7 @@ import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNo
 import { Link } from 'react-router-dom';
 import { cx } from '../../lib/cx';
 import styles from './ThreadParts.module.css';
+import { mediaSrc } from '../../lib/media';
 
 /* ---------------------------------------------------------------------------------------------
  * Rail: sideways scroll of cards. Native scroll and snap. Mouse drag, arrow buttons, arrow keys,
@@ -166,7 +167,7 @@ export function RailCard({
         <p>{summary}</p>
       </div>
       <span className={cx(styles.mini, !photo && styles.miniNone)} aria-hidden="true">
-        {photo && <img src={photo} alt="" loading="lazy" decoding="async" draggable={false} />}
+        {photo && <img src={mediaSrc(photo, 640)} alt="" loading="lazy" decoding="async" draggable={false} />}
       </span>
     </li>
   );

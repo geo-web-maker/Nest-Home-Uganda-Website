@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { cx } from '../../lib/cx';
 import { ShapeField } from '../thread/ThreadParts';
 import styles from './PageHero.module.css';
+import { mediaSrc, mediaSrcSet } from '../../lib/media';
 
 export type Crumb = { label: string; to?: string };
 
@@ -33,7 +34,13 @@ export function PageHero({ rule, title, lead, breadcrumb, variant, photo, action
     <section className={cx(styles.hero, service ? cx(styles.service, 'on-hero', !photo && styles.noPhoto) : styles.page)}>
       {service && photo && (
         <div className={styles.bg} aria-hidden={photo.alt ? undefined : 'true'}>
-          <img src={photo.src} alt={photo.alt} decoding="async" />
+          <img
+            src={mediaSrc(photo.src, 1024)}
+            srcSet={mediaSrcSet(photo.src)}
+            sizes="100vw"
+            alt={photo.alt}
+            decoding="async"
+          />
         </div>
       )}
       {!photo && <ShapeField variant={service ? 'service' : 'page'} />}

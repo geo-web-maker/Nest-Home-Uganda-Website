@@ -1,5 +1,5 @@
-// Same-origin API proxy for admin.bhcug.com.
-// The browser calls https://admin.bhcug.com/api/... and this Worker forwards it to the real backend, so
+// Same-origin API proxy for bhcug.com.
+// The browser calls https://bhcug.com/api/... and this Worker forwards it to the real backend, so
 // a client's network, DNS or content blocker never sees a second (blockable) hostname, and CORS
 // is not involved. Everything else is served from the static build (env.ASSETS).
 //
@@ -8,10 +8,13 @@
 
 const RETRY_STATUS = new Set([502, 503, 504, 520, 521, 522, 523, 524]);
 const SAFE_METHODS = new Set(['GET', 'HEAD']);
-// A sleeping free-tier backend needs 30 to 60 seconds to wake. Each safe attempt waits up to 30 seconds,
-// so a cold start is absorbed here instead of reaching the phone as an error. Writes are never retried.
-const ATTEMPT_TIMEOUT_MS = 30_000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// Public images are immutable (an upload always gets a new id), so they are the one API response
+// that may be cached. Everything else under /api/* stays no-store.
+// `?w=640` picks a smaller copy of the same image, so the width is part of the cache key.
+const MEDIA_PATH = /^\/api\/v1\/public\/media\/[0-9a-f]{24}$/;
+const MEDIA_QUERY = /^(\?w=\d{2,4})?$/;
+const MEDIA_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
 function problem(status, code, message) {
   return new Response(JSON.stringify({ error: { code, message } }), {
@@ -32,7 +35,13 @@ function rewriteCookies(upstream, mountPrefix, headers) {
   }
 }
 
-async function proxy(request, env, url) {
+async function proxy(request, env, url, ctx) {
+  const cacheable = request.method === 'GET' && MEDIA_PATH.test(url.pathname) && MEDIA_QUERY.test(url.search);
+  const cacheKey = cacheable ? new Request(url.origin + url.pathname + url.search, { method: 'GET' }) : null;
+  if (cacheKey) {
+    const hit = await caches.default.match(cacheKey);
+    if (hit) return hit;
+  }
   if (!env.BACKEND_URL) return problem(503, 'proxy_not_configured', 'The API address is not configured on the website.');
   let base;
   try { base = new URL(env.BACKEND_URL); } catch { return problem(503, 'proxy_not_configured', 'The API address is not valid.'); }
@@ -40,7 +49,7 @@ async function proxy(request, env, url) {
   const target = `${base.origin}${mountPrefix}${url.pathname}${url.search}`;
 
   const headers = new Headers(request.headers);
-  // The browser's Host (admin.bhcug.com) must not travel to the backend: its Cloudflare edge answers
+  // The browser's Host (bhcug.com) must not travel to the backend: its Cloudflare edge answers
   // "Direct IP access not allowed" (error 1003) when Host and the address being called disagree.
   // Dropping it makes fetch() send the backend's own hostname. cf-* headers belong to this request only.
   headers.delete('host');
@@ -57,8 +66,7 @@ async function proxy(request, env, url) {
   let upstream = null;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
-      const signal = SAFE_METHODS.has(request.method) ? AbortSignal.timeout(ATTEMPT_TIMEOUT_MS) : undefined;
-      upstream = await fetch(target, { method: request.method, headers, body, redirect: 'manual', signal });
+      upstream = await fetch(target, { method: request.method, headers, body, redirect: 'manual' });
       if (!RETRY_STATUS.has(upstream.status) || attempt === attempts - 1) break;
     } catch {
       upstream = null;
@@ -68,34 +76,18 @@ async function proxy(request, env, url) {
   if (!upstream) return problem(503, 'upstream_unreachable', 'Bloomwell is starting up. Please try again in a moment.');
 
   const out = new Headers(upstream.headers);
-  out.set('cache-control', 'no-store');
+  const storeAtEdge = cacheKey !== null && upstream.status === 200;
+  out.set('cache-control', storeAtEdge ? MEDIA_CACHE_CONTROL : 'no-store');
   rewriteCookies(upstream, mountPrefix, out);
-  return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: out });
-}
-
-/** Answers from the edge without calling the backend. The app uses it to tell "this network cannot reach
- *  Bloomwell" apart from "Bloomwell is reachable but the backend is asleep or slow". */
-function edgePing(request) {
-  return new Response(JSON.stringify({ ok: true, edge: true, colo: request.cf?.colo ?? null, at: Date.now() }), {
-    status: 200,
-    headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' },
-  });
+  const response = new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: out });
+  if (storeAtEdge) ctx.waitUntil(caches.default.put(cacheKey, response.clone()));
+  return response;
 }
 
 export default {
-  /** Cron trigger (see wrangler.jsonc): a light call to the backend health route keeps a free-tier host awake. */
-  async scheduled(_event, env) {
-    if (!env.BACKEND_URL) return;
-    try {
-      const base = new URL(env.BACKEND_URL);
-      await fetch(`${base.origin}${base.pathname.replace(/\/$/, '')}/api/v1/health`, { signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS) });
-    } catch { /* the next tick tries again */ }
-  },
-
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/edge-ping') return edgePing(request);
-    if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return proxy(request, env, url);
+    if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return proxy(request, env, url, ctx);
     return env.ASSETS.fetch(request);
   },
 };

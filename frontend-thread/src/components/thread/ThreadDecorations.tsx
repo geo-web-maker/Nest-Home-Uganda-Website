@@ -3,6 +3,7 @@ import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { useScrollVars } from '../../hooks/useScrollVars';
 import { cx } from '../../lib/cx';
 import styles from './ThreadParts.module.css';
+import { mediaSrc } from '../../lib/media';
 
 /* ---------------------------------------------------------------------------------------------
  * Arch: the door-shaped photo frame. With no photo it is the striped arch with a gold diamond.
@@ -24,7 +25,7 @@ export function Arch({
   const none = !src || placeholder;
   return (
     <span className={cx(styles.arch, className)} style={{ aspectRatio: ratio }} data-placeholder={none ? 'true' : undefined} aria-hidden={none ? 'true' : undefined}>
-      {!none && <img src={src} alt={alt} loading="lazy" decoding="async" />}
+      {!none && <img src={mediaSrc(src, 1024)} alt={alt} loading="lazy" decoding="async" />}
     </span>
   );
 }

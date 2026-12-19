@@ -122,3 +122,96 @@ async def test_private_links_are_short_lived() -> None:
     url = await storage.signed_url(Bucket.PRIVATE, "cv/a.pdf", 86400)
     assert url.endswith(f"expires={MAX_SIGNED_URL_SECONDS}")
     assert (await storage.signed_url(Bucket.PRIVATE, "cv/a.pdf", 60)).endswith("expires=60")
+
+
+def _real_jpeg(width: int = 2400, height: int = 1600) -> bytes:
+    from io import BytesIO
+
+    from PIL import Image
+
+    out = BytesIO()
+    Image.effect_noise((width, height), 40).convert("RGB").save(out, format="JPEG", quality=92)
+    return out.getvalue()
+
+
+async def test_a_real_photo_is_served_as_a_small_webp_by_width(
+    mongo: object, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    storage = MemoryStorage()
+    monkeypatch.setattr(service, "get_storage", lambda: storage)
+    original = _real_jpeg()
+    response = await client.post(
+        ADMIN, files={"file": ("p.jpg", original, "image/jpeg")}, headers=writer()
+    )
+    assert response.status_code == 201
+    item = response.json()
+    assert (item["width"], item["height"]) == (2400, 1600)
+    assert sorted(item["variants"]) == ["1024", "1600", "320", "640"]
+
+    thumb = await client.get(f"{item['public_url']}?w=300")
+    assert thumb.status_code == 200
+    assert thumb.headers["content-type"] == "image/webp"
+    assert len(thumb.content) < len(original) / 10
+    default = await client.get(item["public_url"])
+    assert default.headers["content-type"] == "image/webp"
+    assert len(default.content) < len(original)
+    assert default.headers["cache-control"] == "public, max-age=31536000, immutable"
+    assert (await client.get(f"{item['public_url']}?w=5")).status_code == 422
+
+    removed = await client.delete(f"{ADMIN}/{item['id']}", headers=writer())
+    assert removed.status_code == 204
+    assert storage.objects == {}
+
+
+class _StubDoc:
+    """A media record from before optimisation existed: original only, no copies."""
+
+    id = "stub"
+    mime = "image/jpeg"
+    storage_key = "media/old.jpg"
+
+    def __init__(self) -> None:
+        self.variants: dict[str, str] = {}
+        self.width: int | None = None
+        self.height: int | None = None
+        self.saved = 0
+
+    async def save(self) -> None:
+        self.saved += 1
+
+
+async def test_an_old_upload_is_optimised_on_first_request_and_remembered(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    storage = MemoryStorage()
+    monkeypatch.setattr(service, "get_storage", lambda: storage)
+    original = _real_jpeg(1800, 1200)
+    await storage.put(Bucket.PUBLIC, "media/old.jpg", original, "image/jpeg")
+    doc = _StubDoc()
+
+    async def get(_: str) -> _StubDoc:
+        return doc
+
+    monkeypatch.setattr(service.repo, "get", get)
+    data, mime = await service.public_image("stub", 320)
+    assert mime == "image/webp" and len(data) < len(original) / 10
+    assert doc.saved == 1 and sorted(doc.variants) == ["1024", "1600", "320", "640"]
+    assert (doc.width, doc.height) == (1800, 1200)
+    await service.public_image("stub", 640)
+    assert doc.saved == 1  # not optimised twice
+
+
+async def test_an_image_that_cannot_be_decoded_is_still_served_as_uploaded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    storage = MemoryStorage()
+    monkeypatch.setattr(service, "get_storage", lambda: storage)
+    await storage.put(Bucket.PUBLIC, "media/old.jpg", JPEG, "image/jpeg")
+    doc = _StubDoc()
+
+    async def get(_: str) -> _StubDoc:
+        return doc
+
+    monkeypatch.setattr(service.repo, "get", get)
+    assert await service.public_image("stub", 320) == (JPEG, "image/jpeg")
+    assert doc.saved == 0

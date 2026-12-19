@@ -10,7 +10,7 @@ Now the browser only talks to `bhcug.com`. A Worker (`frontend/worker/index.js`)
    `BACKEND_URL` set to the same value, or the next deploy from this file overwrites it.
 2. Build variable `VITE_API_URL` must be EMPTY (set it to nothing, or delete it). Rebuild the frontend.
 3. Deploy with `wrangler deploy` (or your Cloudflare Git build). Make sure bhcug.com is attached to this Worker as a custom domain.
-4. Cloudflare dashboard: cache rule "Bypass cache" for `/api/*`, `/a/*`, `/agreement/*`; purge cache once.
+4. Cloudflare dashboard: cache rule "Bypass cache" for `/api/*`, `/a/*`, `/agreement/*`; purge cache once. (The Worker's own image cache uses the Workers Cache API, which this rule does not affect. Do not add a WAF challenge for `/api/v1/public/media/*`.)
 5. If a WAF or bot rule is active, do not challenge `/api/*` (a challenge cannot be solved by an API call).
 
 ## What the Worker does
@@ -19,7 +19,7 @@ Now the browser only talks to `bhcug.com`. A Worker (`frontend/worker/index.js`)
 - If the backend cannot be reached it answers a JSON 503 (`upstream_unreachable`), so the client sees
   "Something went wrong on our side" (N3), not a misleading connection message.
 - Removes the backend's mount prefix and Domain from `Set-Cookie`, so login and agreement session cookies work on bhcug.com.
-- Marks every API response `Cache-Control: no-store`.
+- Marks every API response `Cache-Control: no-store`, except public images (`GET /api/v1/public/media/<id>`, with or without `?w=<pixels>`), which are cached for one year in the browser and in the Cloudflare edge cache (Workers Cache API). Image ids never change. To remove a deleted image from the edge at once, purge its URL in Cloudflare.
 
 ## Admin and nurse apps use the same Worker
 

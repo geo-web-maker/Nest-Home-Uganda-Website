@@ -4,6 +4,7 @@ import type { ServicePublic } from '../../types';
 import { cx } from '../../lib/cx';
 import styles from './ServiceCard.module.css';
 import { serviceIcon } from './serviceIcons';
+import { mediaSrc, mediaSrcSet } from '../../lib/media';
 
 type ServiceCardProps = {
   service: ServicePublic;
@@ -25,7 +26,15 @@ export function ServiceCard({ service, photoUrl, ask, compact = false }: Service
     <div className={cx(styles.card, compact && styles.compact, !photoUrl && styles.noPhoto)}>
       <span className={styles.thumb} aria-hidden={photoUrl ? undefined : 'true'}>
         {photoUrl ? (
-          <img className={styles.photo} src={photoUrl} alt="" loading="lazy" decoding="async" />
+          <img
+            className={styles.photo}
+            src={mediaSrc(photoUrl, 320)}
+            srcSet={mediaSrcSet(photoUrl)}
+            sizes="(max-width: 479px) 88px, 150px"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
         ) : (
           <span className={styles.tile} data-testid="service-tile" aria-hidden="true">
             {icon ?? <span className={styles.diamond}>{service.number}</span>}

@@ -1,4 +1,5 @@
 import styles from './TeamCard.module.css';
+import { mediaSrc, mediaSrcSet } from '../../lib/media';
 
 type TeamCardProps = {
   name: string;
@@ -17,7 +18,9 @@ export function TeamCard({ name, role, bio, photoUrl, photoAlt, placeholderLabel
         {photoUrl ? (
           <img
             className={styles.photo}
-            src={photoUrl}
+            src={mediaSrc(photoUrl, 640)}
+            srcSet={mediaSrcSet(photoUrl)}
+            sizes="(min-width: 900px) 260px, 45vw"
             alt={photoAlt ?? `${name}, ${role}`}
             loading="lazy"
             decoding="async"

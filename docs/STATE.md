@@ -1,10 +1,17 @@
 # STATE (single page ledger; update at the end of every session; commit it)
 
-Last updated: 2026-12-16 by Claude (application history and uploads, application retention, short contact form, privacy export)
+Last updated: 2026-12-19 by Claude (About page fix, image cache in Worker, frontend-thread docs)
 Branch: unavailable (source ZIP extraction; no `.git` metadata)   Last known CI: not run for these changes   Last commit: unavailable (no Git history in supplied archive)
 
 ## Next action (exactly one)
-Deploy the backend, then frontend-thread and admin, and run the tests, typecheck and lint: none were run for this change. The first 03:05 run after deploy deletes applications already past 12 months.
+Apply this updated source tree to the working repository, then complete phone/tablet/desktop acceptance checks when device access is available. This archive extraction has no Git metadata. Tests, lint, typecheck, builds and device checks were intentionally NOT RUN for this task.
+## 2026-12-19 session
+- About page (frontend-thread): 404 from `/public/pages/about_*` is now an empty state, editor HTML renders through `RichText` (was shown as raw text), credentials section hides when empty. Added `dompurify@3.5.1` to frontend-thread (package-lock.json updated; pnpm-lock.yaml NOT regenerated). 6 About tests, RichText tests, tsc and eslint pass for the touched files. Full suite, build, Playwright NOT RUN.
+- Worker (all four apps, identical): public media cached one year; other API responses stay no-store. Worker drift test passes.
+- Docs: new docs/FRONTEND_THREAD.md (frontend-thread is the live site; what still depends on frontend/; image pipeline gaps). README, AGENTS, repo-map updated.
+- Image optimisation (backend, BOTH copies): WebP copies at 320/640/1024/1600 on upload, `?w=` serving, backfill of old uploads, delete removes copies, `pillow==12.2.0` pinned. Frontend `lib/media.ts` + srcset in service cards, service stack, team cards, hero. Worker cache key includes `?w=`. Optimiser, service and backfill tests pass without a database; 3 MongoDB-backed media tests, real storage and device timing NOT RUN. See docs/MEDIA_OPTIMISATION.md.
+- About page reordered: story with credentials card, promise, team band, call band.
+- Open: publish `about_story` and `about_credentials` in Admin; CI job for frontend-thread.
 
 ## Steps S0 to S6
 | Step | Status (TODO, IN PROGRESS, DONE) | Commit | Notes |

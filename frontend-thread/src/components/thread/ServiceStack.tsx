@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './ServiceStack.module.css';
+import { mediaSrc, mediaSrcSet } from '../../lib/media';
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -89,7 +90,16 @@ export function StackCard({
   return (
     <li className={cx(styles.card, styles[`tone-${tone}`])} style={{ ['--i' as string]: index, ['--row' as string]: Math.floor(index / 2) }}>
       <span className={cx(styles.photo, !photo && styles.photoNone)} aria-hidden="true">
-        {photo && <img src={photo} alt="" loading="lazy" decoding="async" />}
+        {photo && (
+          <img
+            src={mediaSrc(photo, 320)}
+            srcSet={mediaSrcSet(photo)}
+            sizes="150px"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+        )}
       </span>
       <div className={styles.text}>
         <h3>

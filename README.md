@@ -1,6 +1,6 @@
 # Bloomwell Home Care Uganda
 
-Monorepo: `frontend/` (public React 18 + Vite + TypeScript), `frontend-thread/` (public redesign), `admin/` (standalone staff PWA), `nurse/` (standalone nurse PWA), `backend/` (FastAPI + Beanie on PyMongo async + MongoDB), `docs/` (spec, instructions, state ledger), `reference/` (HTML previews).
+Monorepo: `frontend-thread/` (the live public website, React 18 + Vite + TypeScript; see `docs/FRONTEND_THREAD.md`), `frontend/` (previous public site; phased out, but still the source of admin shared code), `admin/` (standalone staff PWA), `nurse/` (standalone nurse PWA), `backend/` (FastAPI + Beanie on PyMongo async + MongoDB), `docs/` (spec, instructions, state ledger), `reference/` (HTML previews).
 
 Start here: `docs/STATE.md` (what is done, what is next) and `docs/BUILDER_INSTRUCTIONS.md` (rules, pinned versions, scope model, SMS).
 
@@ -28,10 +28,10 @@ Database migrations run automatically before the backend accepts traffic. See [`
 ## Everyday commands
 | What | Command (from the folder shown) |
 | --- | --- |
-| Public frontend dev server | `frontend`: `npm run dev` (port 5173) |
-| Thread frontend dev server | `frontend-thread`: `npm run dev` (port 5174) |
+| Public website dev server | `frontend-thread`: `npm run dev` (port 5174) |
+| Previous public site dev server (phased out) | `frontend`: `npm run dev` (port 5173) |
 | Admin dev server | `admin`: `npm run dev` (port 5175) |
-| Public frontend checks | `frontend`: `npm run lint && npm run typecheck && npm run test && npm run build` |
+| Public website checks | `frontend-thread`: `npm run lint && npm run typecheck && npm run test && npm run build` |
 | Admin checks | `admin`: `npm run lint && npm run typecheck && npm run test && npm run build` |
 | Backend dev server | `backend`: `uvicorn app.main:app --reload` |
 | Backend checks | `backend`: `ruff check . && ruff format --check . && pytest -q` |

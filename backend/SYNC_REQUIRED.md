@@ -83,5 +83,4 @@ Nest repo only: regenerated frontend types; new frontend RichText + admin RichTe
 
 2026-12-15: in-process nightly database backup (core/db_backup.py, jobs.py run_db_backup, config backup_* settings, care_ops /ops/status last_backup) and test_db_backup.py applied to both copies; GitHub fallback .github/workflows/backup.yml (Nest repo only) skips when B2 marker latest.json is fresh; parity check passes ("In sync.").
 
-2026-12-16: application education/experience lists, certificate and licence uploads, admin document links, and the `X-Turnstile-Token` CORS header applied to both copies (tests written, not run).
-2026-12-16 (later): application retention job, short contact enquiry and privacy export section applied to both copies (tests written, not run).
+2026-12-19: media optimisation (WebP copies at 320/640/1024/1600, `?w=` on `GET /public/media/<id>`, backfill of old uploads, `optimize.py`, `pillow==12.2.0`) applied to both copies; test_media_optimize.py added to both; media files are identical apart from the import prefix. The wider parity check still lists other files that differ between the two zips supplied on this date; those differences were there before this change.

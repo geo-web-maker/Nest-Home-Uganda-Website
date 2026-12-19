@@ -3,6 +3,7 @@ import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { useScrollVars } from '../../hooks/useScrollVars';
 import { cx } from '../../lib/cx';
 import styles from './ThreadParts.module.css';
+import { mediaSrc } from '../../lib/media';
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
@@ -129,7 +130,7 @@ export function Story({
               <ul>{planItems.map((item) => <li key={item}>{item}</li>)}</ul>
             </div>
             <figure className={cx(styles.layer, styles.l3)} aria-hidden="true">
-              {photo ? <img src={photo} alt={photoAlt ?? ''} loading="lazy" decoding="async" /> : <span className={styles.l3none} />}
+              {photo ? <img src={mediaSrc(photo, 640)} alt={photoAlt ?? ''} loading="lazy" decoding="async" /> : <span className={styles.l3none} />}
               <figcaption>{caption}</figcaption>
             </figure>
           </div>

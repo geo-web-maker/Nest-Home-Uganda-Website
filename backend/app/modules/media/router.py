@@ -52,8 +52,11 @@ async def admin_delete(media_id: str, principal: CanWrite, request: Request) -> 
 
 
 @public_router.get("/{media_id}")
-async def public_image(media_id: str) -> Response:
-    data, mime = await service.public_image(media_id)
+async def public_image(
+    media_id: str,
+    w: Annotated[int | None, Query(ge=16, le=4000, description="Wanted width in pixels")] = None,
+) -> Response:
+    data, mime = await service.public_image(media_id, w)
     return Response(
         content=data,
         media_type=mime,
