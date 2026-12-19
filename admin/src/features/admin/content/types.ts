@@ -13,6 +13,6 @@ export type ContentList =
   ContentRecord[] | { items: ContentRecord[]; total: number; page: number; page_size: number };
 export type ContentField = {
   key: string;
-  kind: 'text' | 'textarea' | 'boolean' | 'number' | 'localized' | 'rich' | 'lines' | 'image-id' | 'image-url';
+  kind: 'text' | 'textarea' | 'boolean' | 'number' | 'localized' | 'rich' | 'rich-inline' | 'lines' | 'image-id' | 'image-url';
   required?: boolean;
 };

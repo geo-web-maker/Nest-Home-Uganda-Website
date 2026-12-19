@@ -1,4 +1,5 @@
 import { ContentTransferPanel } from './ContentTransferPanel';
+import { InlineTextEditor } from '../../../components/admin/InlineTextEditor';
 import { RichTextEditor } from '../../../components/admin/RichTextEditor';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type ChangeEvent } from 'react';
@@ -140,7 +141,7 @@ function buildBody(
     if (value === undefined) continue;
     if (value === '' && (field.kind === 'image-id' || field.kind === 'image-url')) { body[field.key] = null; continue; }
     if (value === '') continue;
-    if (field.kind === 'localized' || field.kind === 'rich') body[field.key] = { en: String(value) };
+    if (field.kind === 'localized' || field.kind === 'rich' || field.kind === 'rich-inline') body[field.key] = { en: String(value) };
     else if (field.kind === 'boolean') body[field.key] = Boolean(value);
     else if (field.kind === 'number') body[field.key] = Number(value);
     else if (field.kind === 'lines') {
@@ -447,6 +448,14 @@ export function ContentPage() {
                 />
               ) : field.kind === 'rich' ? (
                 <RichTextEditor
+                  key={`${selected?.id ?? 'new'}-${field.key}`}
+                  label={t(`content.fields.${field.key}`)}
+                  value={String(form[field.key] ?? '')}
+                  disabled={!canWrite}
+                  onChange={(html) => setForm((current) => ({ ...current, [field.key]: html }))}
+                />
+              ) : field.kind === 'rich-inline' ? (
+                <InlineTextEditor
                   key={`${selected?.id ?? 'new'}-${field.key}`}
                   label={t(`content.fields.${field.key}`)}
                   value={String(form[field.key] ?? '')}

@@ -22,7 +22,8 @@ describe('RichTextEditor', () => {
     render(<RichTextEditor label="Body" value="" onChange={onChange} />);
     for (const name of ['Bold', 'Italic', 'Underline', 'Link', 'Bulleted list', 'Align centre', 'Clear formatting'])
       expect(await screen.findByRole('button', { name })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Text colour' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Text colour' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Text style' })).toBeInTheDocument();
     const box = await screen.findByRole('textbox', { name: 'Body' });
     await userEvent.type(box, 'Hello');
     expect(onChange).toHaveBeenLastCalledWith('<p>Hello</p>');
