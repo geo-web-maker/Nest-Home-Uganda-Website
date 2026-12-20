@@ -192,3 +192,27 @@ async def latest_drills() -> dict[str, dict | None]:
     rows = db.get_database()[RESULTS]
     return {label: await rows.find_one({"label": label}, {"_id": 0}, sort=[("ran_at", -1)])
             for label in LABELS}
+
+
+RECENT_PASS_SECONDS = 3 * 24 * 3600
+
+
+def drills_all_passed(drills: dict[str, dict | None], now: datetime | None = None) -> bool:
+    """True when every label has a passed drill that ran in the last three days.
+
+    The nightly job runs the drill, so a pass older than that means the job has stopped.
+    """
+    moment = now or datetime.now(UTC)
+    for label in LABELS:
+        row = drills.get(label)
+        if not row or row.get("status") != "passed":
+            return False
+        try:
+            ran = datetime.fromisoformat(str(row["ran_at"]))
+        except (KeyError, ValueError):
+            return False
+        if ran.tzinfo is None:
+            ran = ran.replace(tzinfo=UTC)
+        if (moment - ran).total_seconds() > RECENT_PASS_SECONDS:
+            return False
+    return True

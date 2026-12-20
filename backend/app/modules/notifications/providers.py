@@ -141,7 +141,10 @@ def _parse_send(response: httpx.Response) -> SendResult:
 class EmailProvider(Protocol):
     name: str
 
-    async def send(self, to: list[str], subject: str, html: str, text: str) -> SendResult: ...
+    async def send(
+        self, to: list[str], subject: str, html: str, text: str, *, from_address: str | None = None,
+        from_name: str | None = None,
+    ) -> SendResult: ...
 
 
 class ConsoleEmailProvider:
@@ -149,7 +152,10 @@ class ConsoleEmailProvider:
 
     name = "console"
 
-    async def send(self, to: list[str], subject: str, html: str, text: str) -> SendResult:
+    async def send(
+        self, to: list[str], subject: str, html: str, text: str, *, from_address: str | None = None,
+        from_name: str | None = None,
+    ) -> SendResult:
         log.info("EMAIL (console) to=%d recipient(s) subject=%r", len(to), subject)
         return SendResult(ok=True)
 

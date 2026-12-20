@@ -51,7 +51,21 @@ def _principal(user: User) -> Principal:
     return Principal(str(user.id), frozenset(user.scopes) | frozenset({"mail:use"}), user.is_superadmin)
 
 
-async def _issue_session(user: User, user_agent: str | None, now: datetime) -> Session:
+def hash_device(device_id: str | None) -> str | None:
+    """The server keeps only a hash of the device id. A missing or malformed id means "not bound"."""
+    value = (device_id or "").strip()
+    if not 16 <= len(value) <= 128:
+        return None
+    return hash_token("device:" + value)
+
+
+async def _issue_session(
+    user: User,
+    user_agent: str | None,
+    now: datetime,
+    device_hash: str | None = None,
+    family_id: str | None = None,
+) -> Session:
     access, expires_in = create_access_token(str(user.id), sorted(set(user.scopes) | {"mail:use"}), user.is_superadmin, now)
     raw = new_opaque_token()
     await RefreshToken(
@@ -59,12 +73,19 @@ async def _issue_session(user: User, user_agent: str | None, now: datetime) -> S
         token_hash=hash_token(raw),
         expires_at=now + timedelta(days=get_settings().refresh_token_days),
         user_agent=(user_agent or "")[:200] or None,
+        family_id=family_id or new_opaque_token()[:24],
+        device_hash=device_hash,
     ).insert()
     return Session(access, expires_in, raw, new_opaque_token(), user)
 
 
 async def login(
-    email: str, password: str, ip_hash: str, user_agent: str | None, now: datetime | None = None
+    email: str,
+    password: str,
+    ip_hash: str,
+    user_agent: str | None,
+    now: datetime | None = None,
+    device_id: str | None = None,
 ) -> Session | PasswordChangeRequired:
     now = now or datetime.now(UTC)
     from app.core.phone import normalise_e164
@@ -148,10 +169,36 @@ async def login(
     await audit.record(
         _principal(user), "auth.login", "user", str(user.id), user.email, ip_hash=ip_hash
     )
-    return await _issue_session(user, user_agent, now)
+    return await _issue_session(user, user_agent, now, device_hash=hash_device(device_id))
 
 
-async def refresh(raw_token: str, user_agent: str | None, now: datetime | None = None) -> Session:
+async def _end_sign_in(stored, now: datetime) -> None:
+    """A token that must not be used ends its own sign-in. Old tokens without a family still end every session."""
+    family = getattr(stored, "family_id", None)
+    if family:
+        await repo.revoke_family(stored.user_id, family, now)
+    else:
+        await repo.revoke_all_for_user(stored.user_id, now)
+
+
+async def _recover_lost_reply(stored, now: datetime) -> bool:
+    """The same device presents a token it already rotated, and nothing used the replacement yet.
+
+    That is a refresh reply that never arrived (a dropped connection, the app closed mid-refresh), not theft.
+    The unused replacement is retired and the device gets a fresh session.
+    """
+    successor_hash = getattr(stored, "replaced_by", None)
+    if not getattr(stored, "device_hash", None) or not successor_hash or stored.expires_at <= now:
+        return False
+    successor = await repo.refresh_token_by_hash(successor_hash)
+    if successor is None or successor.revoked_at is not None or successor.expires_at <= now:
+        return False
+    return await repo.revoke_if_active(successor_hash, now)
+
+
+async def refresh(
+    raw_token: str, user_agent: str | None, now: datetime | None = None, device_id: str | None = None
+) -> Session:
     """Rotate: the old token is revoked, a new one issued, scopes re-read from the database.
 
     Presenting an already-revoked token means it may have been stolen, so every
@@ -163,6 +210,12 @@ async def refresh(raw_token: str, user_agent: str | None, now: datetime | None =
     if stored is None:
         raise Unauthorised()
     cfg = get_settings()
+    device_hash = hash_device(device_id)
+    bound = getattr(stored, "device_hash", None)
+    if bound and bound != device_hash:
+        # A token only works on the device that signed in. Anywhere else it is refused and that sign-in ends.
+        await _end_sign_in(stored, now)
+        raise Unauthorised()
     rotated = stored.revoked_at is None and await repo.rotate_if_active(token_hash, now)
     if not rotated:
         # A token rotated a moment ago is usually a lost reply or a parallel request, not theft.
@@ -170,8 +223,8 @@ async def refresh(raw_token: str, user_agent: str | None, now: datetime | None =
         graced = stored.expires_at > now and await repo.claim_grace_reuse(
             token_hash, now, cfg.refresh_grace_seconds, cfg.refresh_grace_max_reuses
         )
-        if not graced:
-            await repo.revoke_all_for_user(stored.user_id, now)
+        if not graced and not await _recover_lost_reply(stored, now):
+            await _end_sign_in(stored, now)
             raise Unauthorised()
     if stored.expires_at <= now:
         raise Unauthorised()
@@ -179,7 +232,13 @@ async def refresh(raw_token: str, user_agent: str | None, now: datetime | None =
     if user is None or not user.is_active:
         await repo.revoke_all_for_user(stored.user_id, now)
         raise Unauthorised()
-    return await _issue_session(user, user_agent, now)
+    if device_hash and not bound:
+        await repo.bind_device(token_hash, device_hash)
+    session = await _issue_session(
+        user, user_agent, now, device_hash=device_hash or bound, family_id=getattr(stored, "family_id", None)
+    )
+    await repo.link_successor(token_hash, hash_token(session.refresh_token))
+    return session
 
 
 async def logout(raw_token: str | None) -> None:

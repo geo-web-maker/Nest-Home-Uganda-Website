@@ -151,17 +151,29 @@ async def _send_sms_link(user: User, raw_token: str, *, invite: bool, minutes: i
 
 
 async def _deliver(
-    user: User, channels: list[str], *, invite: bool, minutes: int
+    user: User,
+    channels: list[str],
+    *,
+    invite: bool,
+    minutes: int,
+    issued: dict[str, str] | None = None,
 ) -> tuple[str | None, dict[str, str]]:
-    """Run the chosen channels. Returns the temporary password (shown once) and each outcome."""
+    """Run the chosen channels. Returns the temporary password (shown once) and each outcome.
+
+    When "link" is chosen the set-password link is written to `issued["link"]` so the admin can
+    copy it. It is shown once and never stored in readable form."""
     if user.is_test:
         raise ValidationFailed(TEST_ACCOUNT_NO_ACCESS, {"user": "test account"})
     chosen = set(channels)
     now = datetime.now(UTC)
     result: dict[str, str] = {}
     temp: str | None = None
-    if chosen & {"email", "sms"}:
+    if chosen & {"email", "sms", "link"}:
         raw = await _issue_link(user, now, minutes, purpose="invite" if invite else "reset")
+        if "link" in chosen:
+            if issued is not None:
+                issued["link"] = _link(raw, purpose="invite" if invite else "reset")
+            result["link"] = "shown"
         if "email" in chosen:
             result["email"] = (
                 "sent" if await _send_link(user, raw, invite=invite, minutes=minutes) else "failed"
@@ -287,12 +299,17 @@ async def invite(principal: Principal, body: UserInvite, ip_hash: str | None) ->
         await ensure_default_mailbox_if_configured(user)
     except Exception:
         log.warning("default mailbox creation deferred for invited user %s", str(user.id))
-    temp, delivered = await _deliver(user, body.delivery, invite=True, minutes=INVITE_DAYS * 1440)
+    issued: dict[str, str] = {}
+    temp, delivered = await _deliver(
+        user, body.delivery, invite=True, minutes=INVITE_DAYS * 1440, issued=issued
+    )
     await audit.record(
         principal, "user.invite", ITEM_TYPE, str(user.id), user.email,
         after={"scopes": sorted(user.scopes), "delivery": sorted(body.delivery)}, ip_hash=ip_hash,
     )  # fmt: skip
-    return InviteOut(**to_out(user).model_dump(), temp_password=temp, delivered=delivered)
+    return InviteOut(
+        **to_out(user).model_dump(), temp_password=temp, link=issued.get("link"), delivered=delivered
+    )
 
 
 async def update(
@@ -427,12 +444,13 @@ async def reset_password(
     await auth_service.sign_out_user(user)
     # A temporary password lasts as long as an invite; a link-only reset keeps its short window.
     minutes = INVITE_DAYS * 1440 if "temp_password" in channels else RESET_MINUTES
-    temp, delivered = await _deliver(user, channels, invite=False, minutes=minutes)
+    issued: dict[str, str] = {}
+    temp, delivered = await _deliver(user, channels, invite=False, minutes=minutes, issued=issued)
     await audit.record(
         principal, "user.reset_password", ITEM_TYPE, str(user.id), user.email,
         after={"delivery": sorted(channels)}, ip_hash=ip_hash,
     )  # fmt: skip
-    return ResetOut(status="sent", temp_password=temp, delivered=delivered)
+    return ResetOut(status="sent", temp_password=temp, link=issued.get("link"), delivered=delivered)
 
 
 async def sign_out(principal: Principal, user_id: str, ip_hash: str | None) -> Done:

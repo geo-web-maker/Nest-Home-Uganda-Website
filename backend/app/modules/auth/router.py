@@ -94,6 +94,7 @@ async def login(
         body.password,
         hash_ip(client_ip(request)),
         request.headers.get("user-agent"),
+        device_id=request.headers.get("x-device-id"),
     )
     if isinstance(session, service.PasswordChangeRequired):
         return _must_change(session)
@@ -114,7 +115,11 @@ async def native_login(
     if x_client != "native":
         raise HTTPException(400, detail="Native client header required")
     session = await service.login(
-        body.email, body.password, hash_ip(client_ip(request)), request.headers.get("user-agent")
+        body.email,
+        body.password,
+        hash_ip(client_ip(request)),
+        request.headers.get("user-agent"),
+        device_id=request.headers.get("x-device-id"),
     )
     if isinstance(session, service.PasswordChangeRequired):
         return _must_change(session)
@@ -138,7 +143,9 @@ async def native_refresh(
 ) -> NativeLoginResponse:
     if x_client != "native":
         raise HTTPException(400, detail="Native client header required")
-    session = await service.refresh(body.refresh_token, request.headers.get("user-agent"))
+    session = await service.refresh(
+        body.refresh_token, request.headers.get("user-agent"), device_id=request.headers.get("x-device-id")
+    )
     return NativeLoginResponse(
         access_token=session.access_token,
         refresh_token=session.refresh_token,
@@ -169,7 +176,9 @@ async def refresh(
     if not refresh_cookie:
         raise Unauthorised()
     try:
-        session = await service.refresh(refresh_cookie, request.headers.get("user-agent"))
+        session = await service.refresh(
+            refresh_cookie, request.headers.get("user-agent"), device_id=request.headers.get("x-device-id")
+        )
     except Unauthorised:
         _clear_cookies(response)
         raise

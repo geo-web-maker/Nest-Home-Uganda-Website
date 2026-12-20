@@ -42,6 +42,9 @@ class RefreshToken(TimestampedDocument):
     rotated_at: datetime | None = None  # set only when revoked by a normal rotation (not logout or force sign-out)
     grace_uses: int = 0
     user_agent: str | None = None
+    family_id: str | None = None  # every token of one sign-in shares it, so a replay ends that sign-in only
+    device_hash: str | None = None  # hash of the device id sent at sign-in; the token is refused from any other device
+    replaced_by: str | None = None  # hash of the token issued when this one was rotated
 
     class Settings:
         name = "refresh_tokens"

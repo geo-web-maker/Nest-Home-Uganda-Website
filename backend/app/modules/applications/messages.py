@@ -11,6 +11,11 @@ from app.modules.settings.service import public_site
 
 log = logging.getLogger(__name__)
 
+# Every applicant email (automatic stage messages and custom ones written in the admin) is sent from
+# this shared mailbox on the company domain, so staff see the sent copies and replies in one place.
+CAREER_MAILBOX = "career"
+CAREER_NAME = "Bloomwell Careers"
+
 SUBJECTS: dict[str, str] = {
     "received": "We have your application",
     "shortlisted": "You have been shortlisted",
@@ -28,6 +33,18 @@ _SMS: dict[str, str] = {
     "hired": "welcome to the team! Check your email for your next steps.",
     "declined": "thank you for applying for {role}. We will not be taking your application further.",
 }
+
+
+async def sender_address() -> str:
+    """The address applicants see, for the admin preview. Empty when system mail is off."""
+    try:
+        from app.modules.mail.settings_service import get_value
+
+        domain = str(await get_value("mail.domain") or "").strip().lower()
+    except Exception:
+        log.warning("could not read the mail domain", exc_info=True)
+        return ""
+    return f"{CAREER_MAILBOX}@{domain}" if domain else ""
 
 
 async def contacts() -> tuple[str, str]:
@@ -94,7 +111,9 @@ async def notify(doc: Application, stage: Stage, *, message: str = "", location:
             paragraphs=f"Hello {first},\n{body}\n{reply}",
             footer_reason="You received this because you applied to work with Bloomwell Home Care.",
         )
-        result = await get_email_provider().send([doc.email], SUBJECTS[stage], html, text)
+        result = await get_email_provider().send(
+            [doc.email], SUBJECTS[stage], html, text, from_address=CAREER_MAILBOX, from_name=CAREER_NAME,
+        )
         emailed = result.ok
     except Exception:
         log.exception("application email failed")

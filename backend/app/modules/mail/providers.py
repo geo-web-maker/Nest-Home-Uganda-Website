@@ -335,6 +335,21 @@ async def get_provider() -> MailProvider:
     return MailProvider()
 
 
+def _sender_local_part(from_address: str | None, domain: str) -> str:
+    """The mailbox name a system email is sent from. Falls back to no-reply.
+
+    Accepts "career" or "career@<mail.domain>". An address on any other domain, or one with odd
+    characters, is ignored so the email still goes out from no-reply.
+    """
+    raw = str(from_address or "").strip().lower()
+    if not raw:
+        return "no-reply"
+    local, _, host = raw.partition("@")
+    if host and host != domain:
+        return "no-reply"
+    return local if re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", local) else "no-reply"
+
+
 class SystemMailOutboxAdapter(MailProvider):
     """Compatibility adapter for legacy invite/reset/alert callers."""
 
@@ -377,18 +392,25 @@ class SystemMailOutboxAdapter(MailProvider):
             pool = db.get_pool()
             async with pool.acquire() as conn:
                 async with conn.transaction():
+                    # A caller may ask for another shared sender (for example career@). Only the
+                    # local part is used: the domain always comes from mail.domain, so a caller
+                    # cannot send as an address outside the company domain.
+                    local = _sender_local_part(from_address, domain)
                     box = await conn.fetchrow(
-                        "SELECT id FROM mailbox WHERE local_part='no-reply'"
+                        "SELECT id FROM mailbox WHERE local_part=$1", local
                     )
                     if not box:
                         box = await conn.fetchrow(
                             "INSERT INTO mailbox(local_part,kind,display_name) "
-                            "VALUES('no-reply','shared','Bloomwell Home Care Uganda') RETURNING id"
+                            "VALUES($1,'shared',$2) ON CONFLICT (local_part) DO UPDATE "
+                            "SET local_part=EXCLUDED.local_part RETURNING id",
+                            local,
+                            from_name or "Bloomwell Home Care Uganda",
                         )
                     message_id = await conn.fetchval(
                         "INSERT INTO message(from_address,from_name,subject,body_text,body_html,origin) "
                         "VALUES($1,$2,$3,$4,$5,'outbound') RETURNING id",
-                        f"no-reply@{domain}",
+                        f"{local}@{domain}",
                         from_name or await get_value("mail.from_name"),
                         subject,
                         text,
@@ -425,7 +447,7 @@ class SystemMailOutboxAdapter(MailProvider):
                         to,
                         idempotency_key or f"system:{message_id}",
                     )
-                    # File a Sent copy so members of the shared no-reply mailbox can see it.
+                    # File a Sent copy so members of the shared sender mailbox (no-reply, career) can see it.
                     await conn.execute(
                         "INSERT INTO mailbox_message(mailbox_id,message_id,folder,is_read) "
                         "VALUES($1,$2,'sent',true) ON CONFLICT DO NOTHING",

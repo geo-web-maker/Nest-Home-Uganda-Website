@@ -60,6 +60,26 @@ async def claim_grace_reuse(token_hash: str, now: datetime, grace_seconds: int, 
     return result.modified_count == 1
 
 
+async def revoke_family(user_id: PydanticObjectId, family_id: str, now: datetime) -> None:
+    """End one sign-in (all tokens that descend from it). Other devices and apps keep their sessions."""
+    await RefreshToken.get_pymongo_collection().update_many(
+        {"user_id": user_id, "family_id": family_id, "revoked_at": None}, {"$set": {"revoked_at": now}}
+    )
+
+
+async def link_successor(token_hash: str, successor_hash: str) -> None:
+    await RefreshToken.get_pymongo_collection().update_one(
+        {"token_hash": token_hash}, {"$set": {"replaced_by": successor_hash}}
+    )
+
+
+async def bind_device(token_hash: str, device_hash: str) -> None:
+    """Tokens issued before device binding get bound the first time a device id is presented."""
+    await RefreshToken.get_pymongo_collection().update_one(
+        {"token_hash": token_hash, "device_hash": None}, {"$set": {"device_hash": device_hash}}
+    )
+
+
 async def revoke_all_for_user(user_id: PydanticObjectId, now: datetime) -> None:
     await RefreshToken.get_pymongo_collection().update_many(
         {"user_id": user_id, "revoked_at": None}, {"$set": {"revoked_at": now}}

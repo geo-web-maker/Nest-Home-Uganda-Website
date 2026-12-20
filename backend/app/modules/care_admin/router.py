@@ -146,10 +146,21 @@ async def _visit_reachable(visit, ctx):
     )
 
 
+async def _restore_check_passed() -> bool:
+    """The automatic nightly restore check counts as the restore test. No manual tick is needed."""
+    from app.core.restore_drill import drills_all_passed, latest_drills
+
+    try:
+        return drills_all_passed(await latest_drills())
+    except Exception:  # the readiness list must still load when the drill store is unreachable
+        return False
+
+
 @router.get("/readiness")
 async def readiness(_: Principal = Depends(require_scopes("carecfg:read"))):
     values = await care_values()
     sos, reason = resolve_sos_enabled(values)
+    restore_checked = await _restore_check_passed()
     checks = []
     for key, spec in CARE_SETTINGS.items():
         if not spec.required_before_go_live:
@@ -162,6 +173,8 @@ async def readiness(_: Principal = Depends(require_scopes("carecfg:read"))):
         )
         if key.startswith("sos.") and key == "sos.enabled" and not sos:
             status = "missing"
+        if key == "ops.restore_test_passed" and restore_checked:
+            status = "set"
         checks.append(
             {
                 "id": key,

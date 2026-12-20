@@ -274,6 +274,7 @@ async def preview_message(application_id: str, stage: Stage, location: str, when
         subject=messages.SUBJECTS[stage],
         message=messages.default_message(doc, stage, location, when),
         sms=await messages.sms_text(doc, stage, location, when),
+        sender=await messages.sender_address(),
     )
 
 

@@ -347,7 +347,12 @@ async def redeem_handoff(
     user.last_failed_at = None
     user.locked_until = None
     await user.save()
-    session = await auth_service._issue_session(user, request.headers.get("user-agent"), now)
+    session = await auth_service._issue_session(
+        user,
+        request.headers.get("user-agent"),
+        now,
+        device_hash=auth_service.hash_device(request.headers.get("x-device-id")),
+    )
     await audit.record(
         auth_service._principal(user),
         "auth.handoff.redeem",

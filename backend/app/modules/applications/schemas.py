@@ -150,6 +150,7 @@ class MessagePreview(BaseModel):
     subject: str
     message: str
     sms: str
+    sender: str = ""
 
 
 class NoteIn(BaseModel):

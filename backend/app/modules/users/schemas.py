@@ -26,7 +26,7 @@ class AdminUserOut(BaseModel):
     reach: str = "all"
 
 
-Delivery = Literal["email", "sms", "temp_password"]
+Delivery = Literal["email", "sms", "temp_password", "link"]
 
 
 class UserInvite(BaseModel):
@@ -40,17 +40,18 @@ class UserInvite(BaseModel):
     reach: Literal["own", "team", "all"] = "all"
     phone: Clean | None = Field(default=None, max_length=32)
     # How the person is told: emailed link, texted link, and/or a temporary password shown to you.
-    delivery: list[Delivery] = Field(default_factory=lambda: ["email"], min_length=1, max_length=3)
+    delivery: list[Delivery] = Field(default_factory=lambda: ["email"], min_length=1, max_length=4)
 
 
 class ResetIn(BaseModel):
-    delivery: list[Delivery] = Field(default_factory=lambda: ["email"], min_length=1, max_length=3)
+    delivery: list[Delivery] = Field(default_factory=lambda: ["email"], min_length=1, max_length=4)
 
 
 class InviteOut(AdminUserOut):
     """The temporary password is returned once, here, and never stored in readable form."""
 
     temp_password: str | None = None
+    link: str | None = None
     delivered: dict[str, str] = Field(default_factory=dict)
 
 
@@ -90,4 +91,5 @@ class Done(BaseModel):
 
 class ResetOut(Done):
     temp_password: str | None = None
+    link: str | None = None
     delivered: dict[str, str] = Field(default_factory=dict)
