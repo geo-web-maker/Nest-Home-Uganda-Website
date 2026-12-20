@@ -13,6 +13,7 @@ import { CLIENT_BUILD } from '../lib/clientBuild';
 import { fetchAppAccess, type AppAccess } from '../platform/appSwitch';
 import { apiRequest } from '../lib/api/client';
 import { OtherAppSuggestion } from '../features/careforms/OtherAppSuggestion';
+import { ButtonRow } from '../ui/ButtonRow';
 
 const CHANNEL_LABEL = { native: 'Android app', pwa: 'Installed web app', browser: 'Web browser' } as const;
 
@@ -59,27 +60,27 @@ export function AppCenterScreen() {
       <div className="mk-profile-section__heading"><h3>Version {stagedBundle} is ready</h3><Chip kind="new">Quick update</Chip></div>
       <p>It is already downloaded. Restart to start using it. Saved work stays on this phone. Otherwise it starts the next time you open the app.</p>
       {restart === 'failed' && <Banner tone="bad" role="alert">Could not restart the app. Close it and open it again.</Banner>}
-      <PillButton tone="gold" disabled={busy || restart === 'working'} onClick={() => void restartNow()}>{restart === 'working' ? 'Restarting…' : 'Restart now'}</PillButton>
+      <ButtonRow><PillButton tone="gold" disabled={busy || restart === 'working'} onClick={() => void restartNow()}>{restart === 'working' ? 'Restarting…' : 'Restart now'}</PillButton></ButtonRow>
     </Card>}
 
     {channel === 'native' && bundle && <Card>
       <div className="mk-profile-section__heading"><h3>Latest screens {bundle.version}</h3><Chip kind="new">Quick update</Chip></div>
       <p>{bundle.release_notes || 'Improvements to the screens. No reinstall needed.'}</p>
       <p className="mk-hint">{formatSize(bundle.size_bytes)}</p>
-      <PillButton tone="gold" disabled={busy} onClick={() => void installBundle()}>Update now</PillButton>
+      <ButtonRow><PillButton tone="gold" disabled={busy} onClick={() => void installBundle()}>Update now</PillButton></ButtonRow>
     </Card>}
 
     {channel === 'native' && apkIsNewer && apk && <Card>
       <div className="mk-profile-section__heading"><h3>App version {apk.version}</h3><Chip kind="new">New app</Chip></div>
       <p>{apk.release_notes || 'A new version of the app is ready to install.'}</p>
       <p className="mk-hint">{formatSize(apk.size_bytes)} · Android will ask you to confirm the install.</p>
-      <PillButton tone="gold" disabled={busy} onClick={() => void installApk()}>Download and install</PillButton>
+      <ButtonRow><PillButton tone="gold" disabled={busy} onClick={() => void installApk()}>Download and install</PillButton></ButtonRow>
     </Card>}
 
     {channel !== 'native' && pwa.updateReady && <Card>
       <div className="mk-profile-section__heading"><h3>{webLatest ? `Version ${webLatest} is ready` : 'A new version is ready'}</h3><Chip kind="new">Web update</Chip></div>
       <p>Saved work stays on this phone. The app reloads once.</p>
-      <PillButton tone="gold" disabled={busy} onClick={() => void updatePwa()}>Update now</PillButton>
+      <ButtonRow><PillButton tone="gold" disabled={busy} onClick={() => void updatePwa()}>Update now</PillButton></ButtonRow>
     </Card>}
 
     {channel !== 'native' && !pwa.updateReady && webIsNewer && <Card>

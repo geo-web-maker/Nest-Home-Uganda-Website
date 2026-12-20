@@ -6,6 +6,7 @@ import { Button } from '../../../components/ui/Button';
 import { Checkbox } from '../../../components/ui/Checkbox';
 import type { JobPublic } from './types';
 import styles from './ApplicationForm.module.css';
+import { ButtonGroup } from '../../../components/dialogs/ButtonGroup';
 
 type ApplicationValues = {
   job_id: string;
@@ -262,9 +263,9 @@ export function ApplicationForm({ jobs, selectedJobId = null }: ApplicationFormP
           {t('careers.form.failed')}
         </p>
       )}
-      <Button type="submit" loading={phase === 'sending'}>
+      <ButtonGroup flush><Button type="submit" loading={phase === 'sending'}>
         {phase === 'sending' ? t('careers.form.sending') : t('careers.form.submit')}
-      </Button>
+      </Button></ButtonGroup>
     </form>
   );
 }

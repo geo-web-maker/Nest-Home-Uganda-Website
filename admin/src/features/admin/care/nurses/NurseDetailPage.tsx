@@ -13,6 +13,7 @@ import { Notice } from '@shared/components/dialogs/Notice';
 import { MIN_PASSWORD_LENGTH, isWeakPassword } from '@shared/lib/passwordStrength';
 import { LoadingNote } from '../../../../components/admin/LoadingNote';
 import { friendlyError } from '../../../../admin-native/connection';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 type NurseDetails = {
   person: { name?: string | null; email?: string | null; phone_e164?: string | null; is_active?: boolean; dual_account?: boolean };
@@ -86,7 +87,7 @@ export function NurseDetailPage() {
   }
 
   if (loading) return <section className="admin-page"><LoadingNote>Loading nurse details…</LoadingNote></section>;
-  if (!details) return <section className="admin-page"><p role="alert">{error || 'Nurse not found.'}</p><BackButton onClick={() => navigate('/care/nurses')} label="Back to nurses" /></section>;
+  if (!details) return <section className="admin-page"><p role="alert">{error || 'Nurse not found.'}</p><ButtonGroup><BackButton onClick={() => navigate('/care/nurses')} label="Back to nurses" /></ButtonGroup></section>;
 
   const nurse = details.profile;
   const licenceExpiry = nurse.unmc_licence_expiry;
@@ -120,13 +121,13 @@ export function NurseDetailPage() {
             <div><dt>App version</dt><dd>{nurse.app_version ?? 'Not reported'}</dd></div>
             <div><dt>Battery</dt><dd>{nurse.battery_pct == null ? 'Not reported' : `${nurse.battery_pct}%`}</dd></div>
           </dl>
-          {canWriteNurse && <Button type="button" variant="outline" disabled={busy} onClick={() => void runAction(() => apiClient.patch(`/admin/care/nurses/${encodeURIComponent(userId)}`, { active: !nurse.active }), nurse.active ? 'Nurse access deactivated.' : 'Nurse access activated.')}>{nurse.active ? 'Deactivate nurse access' : 'Activate nurse access'}</Button>}
+          {canWriteNurse && <ButtonGroup flush><Button type="button" variant="outline" disabled={busy} onClick={() => void runAction(() => apiClient.patch(`/admin/care/nurses/${encodeURIComponent(userId)}`, { active: !nurse.active }), nurse.active ? 'Nurse access deactivated.' : 'Nurse access activated.')}>{nurse.active ? 'Deactivate nurse access' : 'Activate nurse access'}</Button></ButtonGroup>}
           {canWriteNurse && <form className="care-form nurse-supervisor-form" onSubmit={saveStaffNumber}><h3>Staff number</h3><Field label="Staff number" value={staffNumber} onChange={(event) => setStaffNumber(event.target.value)} maxLength={40} /><Button type="submit" loading={busy} disabled={staffNumber.trim().length < 2 || staffNumber.trim() === nurse.staff_number}>Save staff number</Button></form>}
           {canWriteNurse && <form className="care-form nurse-supervisor-form" onSubmit={saveSupervisor}>
             <h3>Supervisor assignment</h3>
             <Field label="Supervisor user ID" value={supervisorId} onChange={(event) => setSupervisorId(event.target.value)} maxLength={160} />
             <p>Use the account ID of an active supervisor. Leave blank only when your operational policy allows an unassigned nurse.</p>
-            <Button type="submit" loading={busy}>Save supervisor</Button>
+            <ButtonGroup flush><Button type="submit" loading={busy}>Save supervisor</Button></ButtonGroup>
           </form>}
         </article>
 
@@ -150,7 +151,7 @@ export function NurseDetailPage() {
           <div><dt>Verification status</dt><dd>{nurse.unmc_verified_by ? `Verified · ${dateTime(nurse.unmc_verified_at)}` : nurse.unmc_number ? 'Self-declared — not verified' : 'Incomplete'}</dd></div>
           {nurse.unmc_verified_by && <div><dt>Verified by account</dt><dd>{nurse.unmc_verified_by}</dd></div>}
         </dl>
-        {canVerifyUnmc && <Button type="button" disabled={busy} onClick={() => void runAction(() => apiClient.post(`/admin/care/nurses/${encodeURIComponent(userId)}/unmc/verify`, {}), 'UNMC details verified and recorded.')}>Verify registration details</Button>}
+        {canVerifyUnmc && <ButtonGroup flush><Button type="button" disabled={busy} onClick={() => void runAction(() => apiClient.post(`/admin/care/nurses/${encodeURIComponent(userId)}/unmc/verify`, {}), 'UNMC details verified and recorded.')}>Verify registration details</Button></ButtonGroup>}
         {nurse.unmc_verified_by && <p>Any subsequent nurse edit clears this verification and returns the details to self-declared status.</p>}
         {(!nurse.unmc_number || !licenceCurrent) && <p>The nurse must enter a UNMC number and a current licence expiry date in the nurse app profile before an administrator can verify these details.</p>}
         {canWriteNurse && nurse.unmc_number && !nurse.unmc_verified_by && user?.id === userId && <p>You cannot verify your own registration details.</p>}

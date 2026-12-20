@@ -2,6 +2,7 @@ import { Field } from '@shared/components/ui/Field';
 import type { FormEvent, Dispatch, SetStateAction } from 'react';
 import { Button } from '@shared/components/ui/Button';
 import { LoadingNote } from '../../../../components/admin/LoadingNote';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 type Row = Record<string, unknown>;
 type VisitReview = { visit?: Row; events?: Row[]; track?: Row[]; notes?: Row[]; flags?: Row[]; photos?: Row[]; annotations?: Row[]; audit?: Row[]; audit_locked?: boolean };
 type Props = {
@@ -60,7 +61,7 @@ export function VisitReviewPanel(props: Props) {
         </li>)}</ul> : <p>No flags are recorded.</p>}
       </section>
       <section aria-labelledby="visit-photos-title"><h3 id="visit-photos-title">Photos</h3>
-        <Button type="button" variant="outline" aria-expanded={props.photoPanelOpen} onClick={() => props.setPhotoPanelOpen((open) => !open)}>{props.photoPanelOpen ? 'Hide photo records' : 'Open photo records'} ({review.photos?.length ?? 0})</Button>
+        <ButtonGroup><Button type="button" variant="outline" aria-expanded={props.photoPanelOpen} onClick={() => props.setPhotoPanelOpen((open) => !open)}>{props.photoPanelOpen ? 'Hide photo records' : 'Open photo records'} ({review.photos?.length ?? 0})</Button></ButtonGroup>
         {props.photoPanelOpen && <div className="care-photo-records">{(review.photos ?? []).length ? review.photos?.map((photo, index) => <article key={String(photo.id ?? index)}>
           <strong>Photo record {String(photo.id ?? index + 1)}</strong><p>Status: {printable(photo.status)}</p><p>Added: {printable(photo.created_at)}</p>
           <p>Image preview is unavailable until the audited private image endpoint is implemented.</p>

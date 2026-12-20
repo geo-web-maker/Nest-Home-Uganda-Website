@@ -11,6 +11,7 @@ import { apiRequest } from '../../lib/api/client';
 import { copy } from '../../copy';
 import { isNativeAppSwitchAvailable, isOtherAppInstalled, launchOtherApp } from '../../platform/nativeAppSwitch';
 import { OtherAppSuggestion } from './OtherAppSuggestion';
+import { ButtonRow } from '../../ui/ButtonRow';
 
 /** Profile: clinical registration (UNMC, nurse-only, self-declared until a different admin verifies) and the switch-app card. */
 export function ProfileCareSection({ profile, suppressSuggestion = false }: { profile: FieldProfile | null; suppressSuggestion?: boolean }) {
@@ -62,10 +63,10 @@ export function ProfileCareSection({ profile, suppressSuggestion = false }: { pr
       <label>Practising licence valid to<input type="date" value={f.unmc_licence_expiry} onChange={(e) => setF({ ...f, unmc_licence_expiry: e.target.value })} /></label>
       {problem && <Banner tone="warn">{problem.message}</Banner>}
       {msg && <Banner tone="info">{msg}</Banner>}
-      <PillButton tone="gold" disabled={busy || !care.online} onClick={() => void save()}>{busy ? 'Saving…' : 'Save registration'}</PillButton>
+      <ButtonRow flush><PillButton tone="gold" disabled={busy || !care.online} onClick={() => void save()}>{busy ? 'Saving…' : 'Save registration'}</PillButton></ButtonRow>
       {!care.online && <p className="cf-hint">Connect to the internet to save.</p>}
     </Card>
     {!suppressSuggestion && profile?.user_id && appAccess && <OtherAppSuggestion userId={profile.user_id} access={appAccess} />}
-    {((appAccess?.admin.allowed && appAccess.admin.url) || (!appAccess && profile?.can_switch_app && profile.admin_app_url)) && <Card className="mk-profile-section"><h3>Switch app</h3><p>{copy.appSwitch.intro}</p><PillButton tone="gold" disabled={appSwitchBusy} onClick={() => void openAdminApp()}>{appSwitchBusy ? 'Opening…' : copy.appSwitch.openAdmin}</PillButton></Card>}
+    {((appAccess?.admin.allowed && appAccess.admin.url) || (!appAccess && profile?.can_switch_app && profile.admin_app_url)) && <Card className="mk-profile-section"><h3>Switch app</h3><p>{copy.appSwitch.intro}</p><ButtonRow flush><PillButton tone="gold" disabled={appSwitchBusy} onClick={() => void openAdminApp()}>{appSwitchBusy ? 'Opening…' : copy.appSwitch.openAdmin}</PillButton></ButtonRow></Card>}
   </>;
 }

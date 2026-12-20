@@ -8,6 +8,7 @@ import { DataTable } from '../../components/admin/DataTable';
 import styles from './GovernancePages.module.css';
 import { LoadingNote } from '../../components/admin/LoadingNote';
 import { friendlyError } from '../../admin-native/connection';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 export type BuildTarget = 'nurse-apk' | 'admin-apk' | 'nurse-web' | 'admin-web';
 export type BuildState = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
@@ -162,9 +163,9 @@ export function AppBuildsPanel() {
             {item.ok ? `Build started for ${item.tag}. Progress appears below.` : `${item.tag} could not start: ${item.error}`}
           </p>
         ))}
-        <Button type="submit" className={styles.buildSubmit} disabled={start.isPending || selected.length === 0 || blocked}>
+        <ButtonGroup flush><Button type="submit" className={styles.buildSubmit} disabled={start.isPending || selected.length === 0 || blocked}>
           {start.isPending ? 'Starting…' : selected.length > 1 ? `Start ${selected.length} builds` : 'Start build'}
-        </Button>
+        </Button></ButtonGroup>
       </form>
       <div className={styles.card}>
         <h2>Recent builds</h2>
@@ -172,7 +173,7 @@ export function AppBuildsPanel() {
         {builds.isError ? (
           <div role="alert">
             <p>{friendlyError(builds.error, 'Builds could not be loaded.')}</p>
-            <Button variant="outline" onClick={() => void builds.refetch()}>Retry</Button>
+            <ButtonGroup><Button variant="outline" onClick={() => void builds.refetch()}>Retry</Button></ButtonGroup>
           </div>
         ) : null}
         {builds.data && builds.data.items.length === 0 ? <p>No builds yet. Start one above.</p> : null}

@@ -3,6 +3,7 @@ import { Banner } from '../../ui/Banner';
 import { PillButton } from '../../ui/PillButton';
 import { Sheet } from '../../ui/Sheet';
 import { MailUiKitProvider, type MailLabels, type MailUiKit } from '../../shared/mail-rich/react/MailUiKit';
+import { ButtonRow } from '../../ui/ButtonRow';
 
 
 function NurseMailDialog({ id, title, closeLabel, onClose, children, actions, urgent, className }: {
@@ -29,7 +30,7 @@ function NurseMailDialog({ id, title, closeLabel, onClose, children, actions, ur
   }, []);
   return <div ref={root}><Sheet labelledBy={id} role={urgent ? 'alertdialog' : 'dialog'} placement="center" className={className} tabIndex={-1}>
     <h2 id={id}>{title}</h2>{children}{actions}
-    <PillButton type="button" tone="ghost" showArrow={false} onClick={onClose}>{closeLabel}</PillButton>
+    <ButtonRow><PillButton type="button" tone="ghost" showArrow={false} onClick={onClose}>{closeLabel}</PillButton></ButtonRow>
   </Sheet></div>;
 }
 

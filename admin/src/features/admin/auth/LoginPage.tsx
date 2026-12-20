@@ -18,6 +18,7 @@ import { startPull } from '../../../admin-native/appSwitch';
 import { isNativeAppSwitchAvailable, requestOtherAppHandoff } from '../../../admin-native/nativeAppSwitch';
 import { NURSE_NATIVE_APP_ID } from '../../../admin-native/identity';
 import { friendlyError } from '../../../admin-native/connection';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 const DEFAULT_LANDING = '/';
 
@@ -153,10 +154,12 @@ export function LoginPage() {
             {formError}
           </p>
         )}
+        <ButtonGroup flush>
         <Button type="submit" fullWidth arrow disabled={isSubmitting}>
           {isSubmitting ? t('login.submitting') : t('login.submit')}
         </Button>
         {showPull && <Button type="button" fullWidth variant="outline" onClick={() => void continueWithNurseApp()}>{t('login.continueWithNurseApp')}</Button>}
+        </ButtonGroup>
         <p className={styles.forgot}>
           <span>{t('login.forgot')}</span>
           <small>{t('login.forgotHelp')}</small>

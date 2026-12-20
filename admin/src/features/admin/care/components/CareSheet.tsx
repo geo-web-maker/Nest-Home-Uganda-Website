@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { Button } from '@shared/components/ui/Button';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 /** Consistent side-sheet wrapper for record details and secondary workflows. */
 export function CareSheet({
@@ -16,9 +17,9 @@ export function CareSheet({
     <aside className="care-detail" aria-labelledby={headingId}>
       <header className="care-sheet-header">
         <h2 id={headingId}>{title}</h2>
-        <Button variant="outline" onClick={onClose}>
+        <ButtonGroup><Button variant="outline" onClick={onClose}>
           Close
-        </Button>
+        </Button></ButtonGroup>
       </header>
       {children}
     </aside>

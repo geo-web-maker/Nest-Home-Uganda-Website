@@ -92,18 +92,18 @@ describe('Backups and hosting health', () => {
     expect(screen.getByText('BACKUP_SOURCE_URI_PRIMARY')).toBeInTheDocument();
     expect(screen.getByText(/GitHub only returns secret names, never their values/i)).toBeInTheDocument();
     expect(screen.getByText(/does not read Render or Vercel billing/i)).toBeInTheDocument();
-    expect(screen.getByText(/Owner-recorded restore drill/i)).toBeInTheDocument();
-    expect(screen.getByText(/does not connect to MongoDB or restore data/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Owner-recorded restore drill/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('A restore test worked')).not.toBeInTheDocument();
     expect(screen.queryByText(/does not depend on your database plan/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Privacy notice text')).not.toBeInTheDocument();
   });
 
-  it('records a manual owner confirmation without presenting it as live restore evidence', async () => {
+  it('has no manual restore checklist: the automatic restore check is the only restore evidence', async () => {
     renderPage(<BackupsHealthPage />);
-    const card = (await screen.findByText('A restore test worked')).closest('li')!;
-    await userEvent.click(card.querySelector('input[type="checkbox"]')!);
-    await userEvent.click(card.querySelector('button[type="submit"]')!);
-    await waitFor(() => expect(apiClient.put).toHaveBeenCalledWith('/admin/care/settings/ops.restore_test_passed', { value: true }));
+    await screen.findByText('Live database connections');
+    expect(screen.queryByRole('checkbox', { name: /I restored a backup and the data was complete/i })).not.toBeInTheDocument();
+    expect(vi.mocked(apiClient.put)).not.toHaveBeenCalled();
+    expect(vi.mocked(apiClient.get).mock.calls.some(([path]) => path === '/admin/care/readiness')).toBe(false);
   });
 
   it('runs an internal backup only after the explicit confirmation', async () => {
@@ -162,10 +162,9 @@ describe('Backups and hosting health', () => {
 
   it('has the standard icon Refresh in the header', async () => {
     renderPage(<BackupsHealthPage />);
-    await screen.findByText('A restore test worked');
+    await screen.findByText('Live database connections');
     await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
-    await waitFor(() => expect(vi.mocked(apiClient.get).mock.calls.filter(([p]) => p === '/admin/care/readiness').length).toBeGreaterThan(1));
-    expect(vi.mocked(apiClient.get).mock.calls.filter(([p]) => p === '/admin/care/ops/backup/health').length).toBeGreaterThan(1);
+    await waitFor(() => expect(vi.mocked(apiClient.get).mock.calls.filter(([p]) => p === '/admin/care/ops/backup/health').length).toBeGreaterThan(1));
   });
 });
 

@@ -7,6 +7,7 @@ import { Modal } from '../dialogs/Modal';
 import { apiClient } from '../../lib/api/client';
 import { registerTotpPrompt } from '../../lib/totpPrompt';
 import styles from './TotpGate.module.css';
+import { ButtonGroup } from '../dialogs/ButtonGroup';
 
 type Status = { enabled: boolean; verified: boolean };
 
@@ -89,14 +90,14 @@ export function TotpPromptHost() {
           <>
             <Notice tone="success"><strong>Authenticator enabled.</strong> Save these one-time recovery codes now. They are not shown again.</Notice>
             <ul className={styles.codes}>{recovery.map((item) => <li key={item}><code>{item}</code></li>)}</ul>
-            <Button onClick={() => finish(true)}>I have saved them, continue</Button>
+            <ButtonGroup flush><Button onClick={() => finish(true)}>I have saved them, continue</Button></ButtonGroup>
           </>
         ) : null}
 
         {status && !enrolled && !secret && recovery.length === 0 ? (
           <>
             <p>No authenticator is set up on this account yet.</p>
-            <Button onClick={() => void enrol()} disabled={busy}>{busy ? 'Starting setup…' : 'Set up authenticator'}</Button>
+            <ButtonGroup flush><Button onClick={() => void enrol()} disabled={busy}>{busy ? 'Starting setup…' : 'Set up authenticator'}</Button></ButtonGroup>
           </>
         ) : null}
 

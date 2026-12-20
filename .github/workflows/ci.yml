@@ -14,6 +14,8 @@ jobs:
         run: node scripts/generate-repo-map.mjs --check
       - name: No new groups of more than three buttons (docs/UI_RULES.md)
         run: node scripts/audit-button-clusters.mjs --check docs/button-clusters.baseline.json
+      - name: No bare buttons under text (use ButtonGroup or ButtonRow)
+        run: node scripts/audit-button-clusters.mjs --check-bare docs/bare-buttons.baseline.json
       - name: Script tests
         run: node --test scripts/__tests__/*.test.mjs
       - name: No .env or dependency folders tracked

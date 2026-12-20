@@ -259,7 +259,7 @@ export function UsersPage() {
       {users.isError || scopes.isError || presets.isError ? (
         <div role="alert">
           <p>{t('users.error')}</p>
-          <Button
+          <ButtonGroup><Button
             variant="outline"
             onClick={() => {
               void users.refetch();
@@ -268,7 +268,7 @@ export function UsersPage() {
             }}
           >
             {t('common.retry')}
-          </Button>
+          </Button></ButtonGroup>
         </div>
       ) : !users.data || !scopes.data || !presets.data ? (
         <LoadingNote>{t('users.loading')}</LoadingNote>

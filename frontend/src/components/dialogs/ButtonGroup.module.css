@@ -8,6 +8,22 @@
 .end {
   justify-content: flex-end;
 }
+/* Space above, but only when something comes before the row, so a row that starts a container is not pushed down. */
+.space:not(:first-child) {
+  margin-top: var(--button-group-space, 16px);
+}
+.flush {
+  margin-top: 0;
+}
 .spaced {
-  margin-top: 16px;
+  margin-top: var(--button-group-space, 16px);
+}
+@media (max-width: 600px) {
+  .stack {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .stack > * {
+    width: 100%;
+  }
 }

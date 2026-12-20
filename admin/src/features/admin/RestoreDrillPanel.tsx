@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@shared/components/ui/Button';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { StatusBadge } from '@shared/components/ui/Badge';
 import { apiClient } from '@shared/lib/api/client';
 import { friendlyError } from '../../admin-native/connection';
@@ -57,9 +58,11 @@ export function RestoreDrillPanel() {
         })}
       </div>
       {run.isError ? <p role="alert" className={styles.formError}>{friendlyError(run.error, 'The restore check did not run.')}</p> : null}
-      <Button variant="outline" loading={running} disabled={running} onClick={() => run.mutate()}>
-        {running ? 'Checking restore…' : 'Run restore check now'}
-      </Button>
+      <ButtonGroup>
+        <Button variant="outline" loading={running} disabled={running} onClick={() => run.mutate()}>
+          {running ? 'Checking restore…' : 'Run restore check now'}
+        </Button>
+      </ButtonGroup>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { ApiError, apiClient, setAuthHooks, type ApiClient } from '@shared/lib/a
 import type { TokenResponse } from '@shared/types';
 import type { SessionBody } from '../../../admin-native/appSwitch';
 import { authStore } from './authStore';
+import { DEVICE_HEADER, deviceId } from '../../../admin-native/deviceId';
 
 let inFlight: Promise<boolean> | null = null;
 const SESSION_REFRESH_TIMEOUT_MS = 8_000;
@@ -124,7 +125,7 @@ export function refreshSession(client: ApiClient = apiClient): Promise<boolean> 
         const session = await withRefreshTimeout((signal) => client.post<NativeSession>(
           '/auth/native/refresh',
           { refresh_token: refreshToken },
-          { retryOn401: false, headers: { 'X-Client': 'native' }, signal },
+          { retryOn401: false, headers: { 'X-Client': 'native', [DEVICE_HEADER]: deviceId() }, signal },
         ));
         await saveNativeRefreshToken(session.refresh_token);
         authStore.setSession({
@@ -151,7 +152,7 @@ export function refreshSession(client: ApiClient = apiClient): Promise<boolean> 
     try {
       const session = await withRefreshTimeout((signal) => client.post<TokenResponse>('/auth/refresh', undefined, {
         retryOn401: false,
-        headers: { 'X-CSRF-Token': csrf },
+        headers: { 'X-CSRF-Token': csrf, [DEVICE_HEADER]: deviceId() },
         signal,
       }));
       authStore.setSession(session);
@@ -220,7 +221,7 @@ export async function login(
     const session = await client.post<NativeSession | PasswordChangeRequired>(
       '/auth/native/login',
       { email, password },
-      { retryOn401: false, headers: { 'X-Client': 'native' } },
+      { retryOn401: false, headers: { 'X-Client': 'native', [DEVICE_HEADER]: deviceId() } },
     );
     if (isPasswordChange(session))
       throw new PasswordChangeRequiredError(session.set_password_token, session.purpose);
@@ -235,7 +236,7 @@ export async function login(
   const session = await client.post<TokenResponse | PasswordChangeRequired>(
     '/auth/login',
     { email, password },
-    { retryOn401: false },
+    { retryOn401: false, headers: { [DEVICE_HEADER]: deviceId() } },
   );
   if (isPasswordChange(session))
     throw new PasswordChangeRequiredError(session.set_password_token, session.purpose);

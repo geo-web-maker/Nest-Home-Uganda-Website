@@ -5,6 +5,7 @@ import type { LocationSnapshot } from '../../platform/location';
 import { Banner } from '../../ui/Banner';
 import { PillButton } from '../../ui/PillButton';
 import { Sheet, SheetActions } from '../../ui/Sheet';
+import { ButtonRow } from '../../ui/ButtonRow';
 
 export type SosSendResult = { caseId?: string | null; serverConfirmed: boolean };
 export type LiveFollowStartResult = { until: string; intervalSeconds: number };
@@ -252,11 +253,11 @@ export function SosControl({
             {sent && liveFollowEnabled && confirmedServerCase && !safeConfirmed && !follow && onStartFollow && <section className="live-follow-panel">
               <h3>{copy.safety.liveFollowTitle}</h3>
               <p>{copy.safety.liveFollowStart} {liveFollowMinutes} {copy.safety.liveFollowMinutes}. {copy.safety.liveFollowDisclosure}</p>
-              <PillButton type="button" tone="gold" size="full" onClick={() => void startFollow()} disabled={startingFollow}>{startingFollow ? copy.safety.liveFollowStarting : copy.safety.liveFollowStartButton}</PillButton>
+              <ButtonRow><PillButton type="button" tone="gold" size="full" onClick={() => void startFollow()} disabled={startingFollow}>{startingFollow ? copy.safety.liveFollowStarting : copy.safety.liveFollowStartButton}</PillButton></ButtonRow>
             </section>}
             {follow && <section className="live-follow-panel" aria-live="polite"><h3>{copy.safety.liveFollowTitle}</h3><p>{copy.safety.liveFollowActive}</p><p>{copy.safety.liveFollowDeadlineLabel}: {new Date(follow.untilMs).toLocaleString()}</p></section>}
             {followMessage && <p role="status">{followMessage}</p>}
-            {sent && confirmedServerCase && onSafeNow && !safeConfirmed && <PillButton type="button" tone="ghost" size="full" showArrow={false} onClick={() => void reportSafeNow()} disabled={safeSubmitting}>{safeSubmitting ? copy.safety.safeSubmitting : copy.safety.safeNow}</PillButton>}
+            {sent && confirmedServerCase && onSafeNow && !safeConfirmed && <ButtonRow><PillButton type="button" tone="ghost" size="full" showArrow={false} onClick={() => void reportSafeNow()} disabled={safeSubmitting}>{safeSubmitting ? copy.safety.safeSubmitting : copy.safety.safeNow}</PillButton></ButtonRow>}
             {safeConfirmed && <p role="status">{copy.safety.liveFollowStopped}</p>}
             {!sent && <SheetActions><PillButton type="button" tone="ghost" size="full" showArrow={false} onClick={close}>{copy.safety.cancel}</PillButton></SheetActions>}
             {sent && !sendResult?.serverConfirmed && <SheetActions><PillButton type="button" tone="ghost" size="full" showArrow={false} onClick={close}>{copy.safety.closeDetails}</PillButton><a href={smsHref}>{copy.safety.sms}</a></SheetActions>}

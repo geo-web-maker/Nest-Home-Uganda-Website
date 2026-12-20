@@ -7,6 +7,7 @@ import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
 import { PillButton } from '../ui/PillButton';
 import { statusKind } from '../ui/statusChip';
+import { ButtonRow } from '../ui/ButtonRow';
 
 type Props = { history: CachedHistoryVisit[]; loading: boolean; hasMore: boolean; onLoadMore: () => void; pendingVisitIds?: string[] };
 
@@ -62,7 +63,7 @@ export function HistoryScreen({ history, loading, hasMore, onLoadMore, pendingVi
               <div><dt>{copy.history.past}</dt><dd>{label}</dd></div>
               <div><dt>{copy.history.reference}</dt><dd>{item.id}</dd></div>
             </dl>
-            <PillButton type="button" tone="ghost" size="sm" showArrow={false} onClick={() => setExpandedVisitId(null)}>{copy.history.hideDetails}</PillButton>
+            <ButtonRow><PillButton type="button" tone="ghost" size="sm" showArrow={false} onClick={() => setExpandedVisitId(null)}>{copy.history.hideDetails}</PillButton></ButtonRow>
           </section>}
         </Card>;
       })}</div>

@@ -13,6 +13,7 @@ import { TotpGate } from '@shared/components/security/TotpGate';
 import type { ExportFormat, ExportType, ReportsSummary } from './types';
 import styles from './ReportsPage.module.css';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 export function ReportsPage() {
   const { t } = useTranslation('admin');
   const { user } = useAuth();
@@ -72,9 +73,9 @@ export function ReportsPage() {
       {report.isError ? (
         <div role="alert">
           <p>{t('reports.error')}</p>
-          <Button variant="outline" onClick={() => void report.refetch()}>
+          <ButtonGroup><Button variant="outline" onClick={() => void report.refetch()}>
             {t('common.retry')}
-          </Button>
+          </Button></ButtonGroup>
         </div>
       ) : !report.data ? (
         <LoadingNote>{t('reports.loading')}</LoadingNote>

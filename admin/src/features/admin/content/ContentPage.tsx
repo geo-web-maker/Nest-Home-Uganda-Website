@@ -23,6 +23,7 @@ import { hasScopes } from '../auth/hasScopes';
 import type { ContentField, ContentKind, ContentList, ContentRecord } from './types';
 import styles from './ContentPage.module.css';
 import { cx } from '@shared/lib/cx';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 const tabs: ContentKind[] = [
   'services',
@@ -374,9 +375,9 @@ export function ContentPage() {
       {itemsQuery.isError ? (
         <div role="alert">
           <p>{t('content.error')}</p>
-          <Button variant="outline" onClick={() => void itemsQuery.refetch()}>
+          <ButtonGroup><Button variant="outline" onClick={() => void itemsQuery.refetch()}>
             {t('common.retry')}
-          </Button>
+          </Button></ButtonGroup>
         </div>
       ) : (
         <DataTable

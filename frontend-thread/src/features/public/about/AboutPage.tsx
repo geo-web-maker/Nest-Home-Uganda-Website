@@ -11,6 +11,7 @@ import { ApiError, apiClient } from '../../../lib/api/client';
 import { useSiteSettings } from '../../../lib/queries/site';
 import type { PublicPageContent } from './types';
 import styles from './AboutPage.module.css';
+import { ButtonGroup } from '../../../components/ui/ButtonGroup';
 
 /**
  * One editable block (`about_story`, `about_credentials`). The API answers 404 while a page is
@@ -45,9 +46,9 @@ function BlockError({
   return (
     <div role="alert">
       <p>{message}</p>
-      <Button variant="outline" onClick={onRetry}>
+      <ButtonGroup><Button variant="outline" onClick={onRetry}>
         {retryLabel}
-      </Button>
+      </Button></ButtonGroup>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import {
 } from './history';
 import type { Education, Experience } from './history';
 import styles from './ApplicationForm.module.css';
+import { ButtonGroup } from '../../../components/ui/ButtonGroup';
 
 const FILE_TYPES = '.pdf,.doc,.docx,.jpg,.jpeg,.png';
 
@@ -101,9 +102,9 @@ export function EducationFields({ entries, onChange, requiredLabel }: ListProps<
         </fieldset>
       ))}
       {entries.length < MAX_ENTRIES && (
-        <Button variant="add" onClick={() => onChange([...entries, newEducation()])}>
+        <ButtonGroup flush><Button variant="add" onClick={() => onChange([...entries, newEducation()])}>
           Add qualification
-        </Button>
+        </Button></ButtonGroup>
       )}
     </div>
   );
@@ -169,9 +170,9 @@ export function ExperienceFields({ entries, onChange, requiredLabel }: ListProps
         </fieldset>
       ))}
       {entries.length < MAX_ENTRIES && (
-        <Button variant="add" onClick={() => onChange([...entries, newExperience()])}>
+        <ButtonGroup flush><Button variant="add" onClick={() => onChange([...entries, newExperience()])}>
           Add experience
-        </Button>
+        </Button></ButtonGroup>
       )}
     </div>
   );

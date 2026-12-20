@@ -9,6 +9,7 @@ import { apiClient } from '../../../lib/api/client';
 import type { AreaPublic } from './types';
 import { Reveal } from '../../../components/ui/Reveal';
 import styles from './AreasPage.module.css';
+import { ButtonGroup } from '../../../components/dialogs/ButtonGroup';
 
 export function AreasPage() {
   const { t } = useTranslation('site');
@@ -32,9 +33,9 @@ export function AreasPage() {
           {areas.isError ? (
             <div role="alert">
               <p>{t('areas.error')}</p>
-              <Button variant="outline" onClick={() => void areas.refetch()}>
+              <ButtonGroup><Button variant="outline" onClick={() => void areas.refetch()}>
                 {tc('actions.retry')}
-              </Button>
+              </Button></ButtonGroup>
             </div>
           ) : areas.data ? (
             areas.data.length ? (

@@ -10,6 +10,7 @@ import type { PricingBlockPublic } from './types';
 import { Reveal } from '../../../components/ui/Reveal';
 import { useSiteSettings } from '../../../lib/queries/site';
 import styles from './HowItWorksPage.module.css';
+import { ButtonGroup } from '../../../components/dialogs/ButtonGroup';
 
 export function HowItWorksPage() {
   const { t } = useTranslation('site');
@@ -69,9 +70,9 @@ export function HowItWorksPage() {
           {pricing.isError ? (
             <div role="alert">
               <p>{t('howItWorks.error')}</p>
-              <button type="button" className={styles.retry} onClick={() => void pricing.refetch()}>
+              <ButtonGroup><button type="button" className={styles.retry} onClick={() => void pricing.refetch()}>
                 {tc('actions.retry')}
-              </button>
+              </button></ButtonGroup>
             </div>
           ) : pricing.data ? (
             <Reveal className={styles.cards}>

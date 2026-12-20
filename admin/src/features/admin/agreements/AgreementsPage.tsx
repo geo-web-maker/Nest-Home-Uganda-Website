@@ -449,9 +449,9 @@ export function AgreementsPage() {
                 Clients complete and sign in their browser.
               </p>
               {canWrite && (
-                <Button onClick={() => void create()} variant="outline">
+                <ButtonGroup><Button onClick={() => void create()} variant="outline">
                   Create first agreement
-                </Button>
+                </Button></ButtonGroup>
               )}
             </div>
           ) : (

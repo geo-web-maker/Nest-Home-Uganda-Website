@@ -60,4 +60,44 @@ describe('ButtonGroup', () => {
     const group = container.firstElementChild as HTMLElement;
     expect(Array.from(group.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['One', 'Two']);
   });
+  describe('space above', () => {
+    const group = (container: HTMLElement) => container.querySelector('[data-button-group]') as HTMLElement;
+
+    it('has space above by default', () => {
+      const { container } = wrap(
+        <ButtonGroup>
+          <Button>Save</Button>
+        </ButtonGroup>,
+      );
+      expect(group(container).className).toMatch(/space/);
+      expect(group(container).className).not.toMatch(/flush/);
+    });
+
+    it('can opt out with flush when the parent already provides the gap', () => {
+      const { container } = wrap(
+        <ButtonGroup flush>
+          <Button>Save</Button>
+        </ButtonGroup>,
+      );
+      expect(group(container).className).toMatch(/flush/);
+      expect(group(container).className).not.toMatch(/\bspace\b/);
+    });
+
+    it('stacks full width on a phone only when asked', () => {
+      const { container, rerender } = wrap(
+        <ButtonGroup>
+          <Button>Save</Button>
+        </ButtonGroup>,
+      );
+      expect(group(container).className).not.toMatch(/stack/);
+      rerender(
+        <MemoryRouter>
+          <ButtonGroup stack>
+            <Button>Save</Button>
+          </ButtonGroup>
+        </MemoryRouter>,
+      );
+      expect(group(container).className).toMatch(/stack/);
+    });
+  });
 });

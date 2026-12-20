@@ -16,6 +16,8 @@ import { PillButton } from '../ui/PillButton';
 import { Chip } from '../ui/Chip';
 import { initials } from '../ui/greeting';
 import { friendlyError } from '../lib/friendlyError';
+import { ButtonRow } from '../ui/ButtonRow';
+import { openSection } from './openSection';
 
 type MailLogEntry = {
   id: string;
@@ -25,6 +27,13 @@ type MailLogEntry = {
   sent_at: string;
   error?: string | null;
 };
+
+/** A shortcut that opens its section and scrolls to it. Without script it still jumps to the #id. */
+function SectionShortcut({ target, icon, children }: { target: string; icon: 'user' | 'doc'; children: React.ReactNode }) {
+  return <a href={`#${target}`} onClick={(event) => { if (openSection(target)) event.preventDefault(); }}>
+    <Icon name={icon} /><span>{children}</span><Icon name="arrow-up-right" />
+  </a>;
+}
 
 function MailLogsDisclosure() {
   const [open, setOpen] = useState(false);
@@ -123,9 +132,9 @@ export function ProfileScreen(props: Props) {
 
     <nav className="mk-profile-shortcuts" aria-label={copy.profile.quickSettings}>
       <Link to="/sync"><Icon name="sync" /><span>{copy.profile.syncTitle}</span><Icon name="arrow-up-right" /></Link>
-      <a href="#profile-permissions"><Icon name="user" /><span>{copy.profile.permissionsHelp}</span><Icon name="arrow-up-right" /></a>
+      <SectionShortcut target="profile-permissions" icon="user">{copy.profile.permissionsHelp}</SectionShortcut>
       <Link to="/app-center"><Icon name="check" /><span>App Center</span><Icon name="arrow-up-right" /></Link>
-      <a href="#profile-device"><Icon name="doc" /><span>{copy.profile.appVersion} {props.appVersion}</span><Icon name="arrow-up-right" /></a>
+      <SectionShortcut target="profile-device" icon="doc">{copy.profile.appVersion} {props.appVersion}</SectionShortcut>
     </nav>
 
     <Card className="mk-profile-section" id="profile-update">
@@ -161,7 +170,9 @@ export function ProfileScreen(props: Props) {
     </Card>
 
     <Card className="mk-profile-section"><h3>{copy.profile.reminders}</h3><p>{copy.profile.reminderPrivacy}</p>
-      {props.remindersEnabled ? <PillButton tone="ghost" onClick={props.onDisableReminders}>{copy.profile.disableReminders}</PillButton> : <PillButton onClick={props.onEnableReminders}>{copy.profile.enableReminders}</PillButton>}
+      <ButtonRow flush>
+        {props.remindersEnabled ? <PillButton tone="ghost" onClick={props.onDisableReminders}>{copy.profile.disableReminders}</PillButton> : <PillButton onClick={props.onEnableReminders}>{copy.profile.enableReminders}</PillButton>}
+      </ButtonRow>
     </Card>
 
     <Card className="mk-profile-section" id="profile-permissions">
@@ -212,6 +223,6 @@ export function ProfileScreen(props: Props) {
     <ProfileCareSection profile={props.profile} suppressSuggestion={activeVisits > 0} />
     <ThemeSwitch />
     {props.sosEnabled === false && <Card className="mk-profile-section"><h3>{copy.shell.safetyAlert}</h3><p>{copy.shell.sosDisabled}</p></Card>}
-    <Card className="mk-profile-section mk-profile-logout"><h3>{copy.profile.signOutHeading}</h3><p>{copy.profile.signOutHint}</p><PillButton tone="ghost" size="full" onClick={props.onLogout} showArrow={false}>{copy.profile.signOut}</PillButton></Card>
+    <Card className="mk-profile-section mk-profile-logout"><h3>{copy.profile.signOutHeading}</h3><p>{copy.profile.signOutHint}</p><ButtonRow flush><PillButton tone="ghost" size="full" onClick={props.onLogout} showArrow={false}>{copy.profile.signOut}</PillButton></ButtonRow></Card>
   </section>;
 }

@@ -12,6 +12,7 @@ import { MIN_PASSWORD_LENGTH, isWeakPassword, passwordStrength } from '@shared/l
 import { loadWithRetry } from './linkFailure';
 import { cleanToken, describeSetPasswordFailure, problemForState, type SetPasswordProblem } from './setPasswordLink';
 import styles from './LoginPage.module.css';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 type Values = { password: string; confirm: string };
 
@@ -152,9 +153,9 @@ export function SetPasswordPage() {
               {formError}
             </p>
           )}
-          <Button type="submit" fullWidth disabled={isSubmitting}>
+          <ButtonGroup flush><Button type="submit" fullWidth disabled={isSubmitting}>
             {isSubmitting ? t('setPassword.submitting') : t('setPassword.submit')}
-          </Button>
+          </Button></ButtonGroup>
         </form>
       )}
     </main>

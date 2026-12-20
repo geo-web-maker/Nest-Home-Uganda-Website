@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react';
 import { Button } from '@shared/components/ui/Button';
 import { Field } from '@shared/components/ui/Field';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 type Row = Record<string, unknown>;
 type Props = {
@@ -50,7 +51,7 @@ export function PlacesPanel(props: Props) {
         <h3>Existing places</h3>
         {props.places.map((place) => <article className="visit-card" key={String(place.id)}>
           <strong>{String(place.label ?? 'Place')}</strong><p>{String(place.address_text ?? '')}</p><p>Place ID: {String(place.id)}</p>
-          <Button variant="outline" type="button" onClick={() => props.setStayPlaceId(String(place.id))}>Use for new stay</Button>
+          <ButtonGroup><Button variant="outline" type="button" onClick={() => props.setStayPlaceId(String(place.id))}>Use for new stay</Button></ButtonGroup>
         </article>)}
         <form onSubmit={props.onMoveClient} className="care-form">
           <h3>Move client</h3>

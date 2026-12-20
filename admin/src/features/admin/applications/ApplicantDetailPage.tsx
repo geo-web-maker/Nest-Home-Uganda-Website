@@ -19,6 +19,7 @@ import styles from './ApplicationsPage.module.css';
 import { useAuth } from '../auth/useAuth';
 import { hasScopes } from '../auth/hasScopes';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 const stageValues: ApplicationStage[] = [
   'received',
   'shortlisted',
@@ -108,9 +109,9 @@ export function ApplicantDetailPage() {
     return (
       <div role="alert">
         <p>{t('applications.detail.error')}</p>
-        <Button variant="outline" onClick={() => void item.refetch()}>
+        <ButtonGroup><Button variant="outline" onClick={() => void item.refetch()}>
           {t('common.retry')}
-        </Button>
+        </Button></ButtonGroup>
       </div>
     );
   if (!item.data) return <LoadingNote>{t('applications.detail.loading')}</LoadingNote>;
@@ -144,7 +145,7 @@ export function ApplicantDetailPage() {
           ))}
         </ol>
         {nextStage && canWrite && (
-          <Button
+          <ButtonGroup flush><Button
             type="button"
             disabled={update.isPending}
             onClick={() => {
@@ -154,7 +155,7 @@ export function ApplicantDetailPage() {
             }}
           >
             Move to {t(`applications.stages.${nextStage}`)}
-          </Button>
+          </Button></ButtonGroup>
         )}
       </section>
       <div className={styles.detailGrid}>
@@ -180,6 +181,7 @@ export function ApplicantDetailPage() {
               </div>
             ))}
           </dl>
+          <ButtonGroup>
           <Button
             type="button"
             onClick={() => cv.mutate()}
@@ -210,6 +212,7 @@ export function ApplicantDetailPage() {
               {t('applications.detail.emailApplicant')}
             </Button>
           ) : null}
+          </ButtonGroup>
           {cv.isError && <p role="alert">{t('applications.detail.cvError')}</p>}
         </section>
         <section className={styles.panel}>
@@ -228,14 +231,14 @@ export function ApplicantDetailPage() {
                 {entry.result && <p>Result: {entry.result}</p>}
                 {entry.subjects && <p>Subjects: {entry.subjects}</p>}
                 {entry.file_available && (
-                  <Button
+                  <ButtonGroup><Button
                     type="button"
                     variant="outline"
                     disabled={file.isPending}
                     onClick={() => file.mutate(entry.id)}
                   >
                     Open {entry.file_name}
-                  </Button>
+                  </Button></ButtonGroup>
                 )}
               </li>
             ))}
@@ -259,14 +262,14 @@ export function ApplicantDetailPage() {
             <p>Licence expires: {application.registration_expiry}</p>
           )}
           {application.registration_file_available && (
-            <Button
+            <ButtonGroup flush><Button
               type="button"
               variant="outline"
               disabled={file.isPending}
               onClick={() => file.mutate('registration')}
             >
               Open licence card
-            </Button>
+            </Button></ButtonGroup>
           )}
           {file.isError && <p role="alert">We could not open that file.</p>}
         </section>
@@ -366,14 +369,14 @@ export function ApplicantDetailPage() {
               </>
             )}
             {update.isError && <p role="alert">{t('applications.detail.updateError')}</p>}
-            <Button
+            <ButtonGroup flush><Button
               type="submit"
               disabled={
                 !canWrite || update.isPending || (selectedStage === 'declined' && !reason.trim())
               }
             >
               {t('applications.detail.save')}
-            </Button>
+            </Button></ButtonGroup>
           </form>
         </section>
         <section className={styles.panel}>

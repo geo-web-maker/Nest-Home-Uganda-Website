@@ -13,6 +13,7 @@ import { useSiteSettings } from '../../../lib/queries/site';
 import { realText } from '../../../lib/siteText';
 import { RichText } from '../../../components/ui/RichText';
 import styles from './AboutPage.module.css';
+import { ButtonGroup } from '../../../components/dialogs/ButtonGroup';
 
 export function AboutPage() {
   const { t } = useTranslation('site');
@@ -66,9 +67,9 @@ export function AboutPage() {
             {story.isError ? (
               <div role="alert">
                 <p>{t('about.error')}</p>
-                <Button variant="outline" onClick={() => void story.refetch()}>
+                <ButtonGroup><Button variant="outline" onClick={() => void story.refetch()}>
                   {tc('actions.retry')}
-                </Button>
+                </Button></ButtonGroup>
               </div>
             ) : storyParagraphs.length ? (
               <RichText text={story.data?.body ?? ''} />
@@ -83,7 +84,7 @@ export function AboutPage() {
             <div className={styles.teamLink}>
               <h3>{t('about.teamHeading')}</h3>
               <p>{t('about.teamLead')}</p>
-              <Button href="/team" variant="outline">{t('about.teamCta')}</Button>
+              <ButtonGroup><Button href="/team" variant="outline">{t('about.teamCta')}</Button></ButtonGroup>
             </div>
           </Reveal>
         </div>
@@ -136,9 +137,9 @@ export function AboutPage() {
           {credentials.isError ? (
             <div role="alert">
               <p>{t('about.error')}</p>
-              <Button variant="outline" onClick={() => void credentials.refetch()}>
+              <ButtonGroup><Button variant="outline" onClick={() => void credentials.refetch()}>
                 {tc('actions.retry')}
-              </Button>
+              </Button></ButtonGroup>
             </div>
           ) : credentialParagraphs.length ? (
             <RichText text={credentials.data?.body ?? ''} />

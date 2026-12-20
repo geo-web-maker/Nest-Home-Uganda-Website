@@ -14,6 +14,18 @@ Short rules for anyone, human or AI, who adds or changes buttons. They sit besid
 8. **Choices are not actions.** Four options for one setting (draw, fingerprint, password, thumbprint) are a segmented control or radio group. They are not counted by the three-button rule.
 9. **Show only what applies.** Hide or disable actions that are not possible in the current state, and say why when it is not obvious.
 
+## Space above a row of buttons
+
+Paragraphs and headings have no margin, so a bare button placed under text touches it. Never place a bare `Button` or `PillButton` straight under text, a list or a fieldset. Put it in the one shared row:
+
+- Admin, shared dialogs and the public site: `ButtonGroup` (`frontend/src/components/dialogs/ButtonGroup.tsx`). It adds space above whenever something comes before it.
+- Nurse: `ButtonRow` (`nurse/src/ui/ButtonRow.tsx`), same rule for `PillButton`.
+- If the parent already spaces its children with a `gap`, pass `flush` so the two never add up.
+- `stack` makes the buttons full width on a phone (`ButtonRow` does this by default).
+- `spaced` on `ButtonGroup` is deprecated. Space above is now the default.
+
+`node scripts/audit-button-clusters.mjs --check-bare docs/bare-buttons.baseline.json` fails CI when a button sits under text outside a row. The baseline is empty. Do not add to it; wrap the button instead.
+
 ## Refresh
 
 Refresh is an icon-only button, the last item at the top right of the page header. Pages pass `onRefresh` (and `refreshing`) to `PageHeader`; inside a card or section use `RefreshButton`. Never draw a text "Refresh" button. `page-contract.test.ts` fails if one appears.

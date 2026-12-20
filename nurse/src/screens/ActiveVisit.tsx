@@ -9,6 +9,7 @@ import { Icon } from '../ui/Icon';
 import { Timer } from '../ui/Timer';
 import { statusKind, statusText } from '../ui/statusChip';
 import { CareFormsCard } from '../features/careforms/CareFormsCard';
+import { ButtonRow } from '../ui/ButtonRow';
 
 type Props = { visit: CachedVisit; onNote: (visit: CachedVisit) => void; onPhoto: (visit: CachedVisit) => void; onLeave: (visit: CachedVisit) => void; photosEnabled: boolean; embedded?: boolean };
 export function ActiveVisit({ visit, onNote, onPhoto, onLeave, photosEnabled, embedded = false }: Props) {
@@ -36,8 +37,8 @@ export function ActiveVisit({ visit, onNote, onPhoto, onLeave, photosEnabled, em
     <CareFormsCard visit={visit} />
     <Card className="active-section mk-active-section">
       <p className="eyebrow">{copy.active.quickNoteTitle}</p>
-      <button type="button" className="quick-note-input mk-quick-note" onClick={() => onNote(visit)}>{copy.active.quickNotePlaceholder}</button>
-      <PillButton tone="ghost" showArrow={false} onClick={() => onNote(visit)}>{copy.active.addNote}</PillButton>
+      <ButtonRow><button type="button" className="quick-note-input mk-quick-note" onClick={() => onNote(visit)}>{copy.active.quickNotePlaceholder}</button>
+      <PillButton tone="ghost" showArrow={false} onClick={() => onNote(visit)}>{copy.active.addNote}</PillButton></ButtonRow>
     </Card>
     <div className="detail-primary-action mk-detail-actions"><PillButton tone="gold" onClick={() => onLeave(visit)}>{copy.active.leave}</PillButton></div>
     {embedded

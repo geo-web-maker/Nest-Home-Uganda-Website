@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { apiClient, takeQueuedFlag } from '@shared/lib/api/client';
 import { useCachedGet, savedLabel } from '../../../admin-native/cachedGet';
 import { friendlyError } from '../../../admin-native/connection';
+import { apiAssetUrl } from '../../../admin-native/apiAssetUrl';
 import { CareTable } from './components/CareTable';
 import { CareSheet } from './components/CareSheet';
 import { buildCareScreenColumns } from './components/CareScreenColumns';
@@ -342,7 +343,7 @@ function CareScreenContent({ screen }: { screen: ScreenKey }) {
         <CareSheet title={`${titles[screen]} details`} onClose={() => setSelected(null)}>
           {screen === 'photos' && selected.original_path?.path && (
             <img
-              src={selected.original_path.path}
+              src={apiAssetUrl(selected.original_path.path)}
               alt="Private visit photo"
               loading="lazy"
               className="care-private-photo"

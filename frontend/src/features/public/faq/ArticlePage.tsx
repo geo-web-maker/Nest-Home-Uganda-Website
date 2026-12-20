@@ -9,6 +9,7 @@ import { apiClient } from '../../../lib/api/client';
 import type { ArticlePublic } from './types';
 import { RichText } from '../../../components/ui/RichText';
 import styles from './ArticlePage.module.css';
+import { ButtonGroup } from '../../../components/dialogs/ButtonGroup';
 
 export function ArticlePage() {
   const { slug = '' } = useParams();
@@ -26,9 +27,9 @@ export function ArticlePage() {
     return (
       <section className={styles.state} role="alert">
         <p>{t('faq.articleError')}</p>
-        <Button variant="outline" onClick={() => void article.refetch()}>
+        <ButtonGroup flush><Button variant="outline" onClick={() => void article.refetch()}>
           {tc('actions.retry')}
-        </Button>
+        </Button></ButtonGroup>
       </section>
     );
   }

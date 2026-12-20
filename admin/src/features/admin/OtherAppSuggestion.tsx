@@ -10,6 +10,7 @@ import { detectChannel, formatSize, type ApkOffer } from '../../admin-native/app
 import { NativeUpdater } from '../../admin-native/nativeUpdater';
 import { isNativeAppSwitchAvailable, isOtherAppInstalled, launchOtherApp } from '../../admin-native/nativeAppSwitch';
 import { friendlyError } from '../../admin-native/connection';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 type Props = { userId?: string; access: AppAccess | null; visibleOnThisPage?: boolean; permanent?: boolean };
 
@@ -143,7 +144,7 @@ export function OtherAppSuggestion({ userId, access, visibleOnThisPage = false, 
         <h3>{t('appSwitch.installTitle')}</h3>
         {offerLoading && <p role="status">{t('appSwitch.checkingApk')}</p>}
         {offer && <><p>{t('appSwitch.version')} {offer.version} · {formatSize(offer.size_bytes) || t('appSwitch.sizeUnknown')}</p><p>{t('appSwitch.androidInstallPermission')}</p>
-          <Button variant="forest" type="button" disabled={installing} onClick={() => void installOtherApp()}>{installing ? t('appSwitch.installing') : t('appSwitch.downloadInstall')}</Button>
+          <ButtonGroup><Button variant="forest" type="button" disabled={installing} onClick={() => void installOtherApp()}>{installing ? t('appSwitch.installing') : t('appSwitch.downloadInstall')}</Button></ButtonGroup>
         </>}
         {progress !== null && <progress value={progress} max={100} aria-label={t('appSwitch.downloadProgress')} />}
         <Button variant="outline" type="button" disabled={installing} onClick={() => { setInstallOpen(false); setOffer(null); setProgress(null); }}>{t('appSwitch.close')}</Button>

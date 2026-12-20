@@ -19,6 +19,7 @@ import {
   newEducation,
 } from './history';
 import type { Experience } from './history';
+import { ButtonGroup } from '../../../components/ui/ButtonGroup';
 
 type ApplicationValues = {
   job_id: string;
@@ -357,9 +358,9 @@ export function ApplicationForm({ jobs, selectedJobId = null, areaSuggestions = 
         </p>
       )}
       {security.widget}
-      <Button type="submit" disabled={phase === 'sending' || security.blocked} aria-busy={phase === 'sending'}>
+      <ButtonGroup flush><Button type="submit" disabled={phase === 'sending' || security.blocked} aria-busy={phase === 'sending'}>
         {phase === 'sending' ? t('careers.form.sending') : t('careers.form.submit')}
-      </Button>
+      </Button></ButtonGroup>
     </form>
   );
 }

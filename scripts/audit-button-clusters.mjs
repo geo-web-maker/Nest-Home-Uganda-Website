@@ -13,6 +13,9 @@
  *   node scripts/audit-button-clusters.mjs --check docs/button-clusters.baseline.json
  *                                                             exit 1 if a cluster is not in the baseline
  *   node scripts/audit-button-clusters.mjs --write-baseline docs/button-clusters.baseline.json
+ *   node scripts/audit-button-clusters.mjs --check-bare docs/bare-buttons.baseline.json
+ *                                                             exit 1 if a button sits under text outside ButtonGroup / ButtonRow
+ *   node scripts/audit-button-clusters.mjs --write-bare-baseline docs/bare-buttons.baseline.json
  *
  * It is a heuristic reader, not a compiler: it understands JSX, conditionals (`&&`, `?:`) and
  * `.map()` well enough to count siblings, and it reports what it cannot be sure of ("conditional",
@@ -155,7 +158,7 @@ class Reader {
   parseElement() {
     const { s } = this;
     const start = this.i;
-    const node = { name: '', line: this.lineOf(start), attrs: '', children: [], text: '', exprs: [], selfClosing: false, cond: false, mapped: false };
+    const node = { name: '', start, end: start, line: this.lineOf(start), attrs: '', children: [], text: '', exprs: [], selfClosing: false, cond: false, mapped: false };
     this.i += 1;
     const nameMatch = /[A-Za-z_$][\w$.:-]*/y;
     nameMatch.lastIndex = this.i;
@@ -179,7 +182,7 @@ class Reader {
     while (this.i < s.length) {
       const c = s[this.i];
       if (/\s/.test(c)) { this.i += 1; continue; }
-      if (c === '/' && s[this.i + 1] === '>') { this.i += 2; node.selfClosing = true; return node; }
+      if (c === '/' && s[this.i + 1] === '>') { this.i += 2; node.selfClosing = true; node.end = this.i; return node; }
       if (c === '>') { this.i += 1; break; }
       if (c === '{') {
         this.i += 1;
@@ -203,7 +206,7 @@ class Reader {
     while (this.i < s.length) {
       const c = s[this.i];
       if (c === '<') {
-        if (s[this.i + 1] === '/') { const end = s.indexOf('>', this.i); this.i = end < 0 ? s.length : end + 1; return node; }
+        if (s[this.i + 1] === '/') { node.closeStart = this.i; const end = s.indexOf('>', this.i); this.i = end < 0 ? s.length : end + 1; node.end = this.i; return node; }
         const child = this.parseElement();
         if (child) { node.children.push(child); continue; }
         node.text += c;
@@ -344,6 +347,59 @@ export function clusterKey(cluster) {
   return `${cluster.file}::${cluster.parent}::${cluster.labels.join('|')}`;
 }
 
+
+/* ------------------------------------------------------------- bare buttons */
+
+/** Components that are a row of buttons and add their own space above. */
+export const BUTTON_ROWS = new Set(['ButtonGroup', 'ButtonRow']);
+const TEXT_BLOCKS = new Set(['p', 'h2', 'h3', 'h4', 'h5', 'h6', 'fieldset', 'ul', 'ol', 'dl', 'pre', 'small', 'table', 'Banner', 'Checkbox']);
+
+/**
+ * Buttons placed straight after a block of text, a list or a fieldset, outside a ButtonGroup / ButtonRow.
+ * Paragraphs have no margin, so such a button touches the text above it. Use ButtonGroup (admin, public site)
+ * or ButtonRow (nurse), which add the space themselves. Returns one entry per run of adjacent buttons.
+ */
+export function scanBare(source, file = '<memory>') {
+  const { roots } = parseJsx(source);
+  const found = [];
+  const visit = (node) => {
+    if (BUTTON_ROWS.has(node.name)) return; // buttons in a row are spaced by the row; nested rows are checked as their own parents below
+    const kids = effectiveChildren(node);
+    for (let i = 1; i < kids.length; i += 1) {
+      if (!isButtonLike(kids[i].name) || !TEXT_BLOCKS.has(kids[i - 1].name)) continue;
+      let last = i;
+      while (last + 1 < kids.length && isButtonLike(kids[last + 1].name)) last += 1;
+      found.push({
+        file, line: kids[i].line, parent: node.name || 'Fragment', after: kids[i - 1].name,
+        labels: kids.slice(i, last + 1).map(labelOf), start: kids[i].start, end: kids[last].end, parentAttrs: node.attrs,
+      });
+      i = last;
+    }
+    kids.forEach(visit);
+  };
+  roots.forEach(visit);
+  return found;
+}
+
+export function bareKey(site) {
+  return `${site.file}::${site.parent}::${site.after}::${site.labels.join('|')}`;
+}
+
+export function scanRepoBare(root) {
+  const found = [];
+  for (const dir of SOURCE_DIRS) {
+    const full = path.join(root, dir);
+    if (fs.existsSync(full)) walk(full, found);
+  }
+  const sites = [];
+  for (const file of found.sort()) {
+    const rel = path.relative(root, file).split(path.sep).join('/');
+    if (MIRRORS.some((mirror) => rel.startsWith(`${mirror}/`))) continue;
+    sites.push(...scanBare(fs.readFileSync(file, 'utf8'), rel));
+  }
+  return sites;
+}
+
 /* --------------------------------------------------------------------- files */
 
 function walk(dir, out) {
@@ -380,6 +436,25 @@ function main(argv) {
   const value = (name) => { const at = argv.indexOf(name); return at >= 0 ? argv[at + 1] : undefined; };
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const max = Number(value('--max') ?? 3);
+  const bareBaseline = value('--check-bare');
+  const writeBare = value('--write-bare-baseline');
+  if (bareBaseline || writeBare) {
+    const sites = scanRepoBare(root);
+    if (writeBare) {
+      fs.writeFileSync(path.resolve(root, writeBare), `${JSON.stringify({ keys: sites.map(bareKey).sort() }, null, 2)}\n`);
+      console.log(`Wrote ${sites.length} known bare buttons to ${writeBare}`);
+      return 0;
+    }
+    const known = new Set(JSON.parse(fs.readFileSync(path.resolve(root, bareBaseline), 'utf8')).keys);
+    const fresh = sites.filter((site) => !known.has(bareKey(site)));
+    if (fresh.length === 0) {
+      console.log(`OK: no new bare buttons under text (${sites.length} known).`);
+      return 0;
+    }
+    console.error(`FAIL: ${fresh.length} button(s) sit straight under text, a list or a fieldset outside a button row. Wrap them in ButtonGroup (admin, public site) or ButtonRow (nurse), see docs/UI_RULES.md.`);
+    for (const site of fresh) console.error(`  ${site.file}:${site.line}  <${site.parent}> after <${site.after}>  ${site.labels.join(' | ')}`);
+    return 1;
+  }
   const { filesScanned, clusters } = scanRepo(root, max);
 
   const writeTo = value('--write-baseline');

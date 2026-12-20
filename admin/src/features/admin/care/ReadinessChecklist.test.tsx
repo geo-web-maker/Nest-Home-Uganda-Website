@@ -82,10 +82,12 @@ describe('ReadinessChecklist', () => {
     expect(await within(card).findByRole('alert')).toHaveTextContent('Value out of range');
   });
 
-  it('shows what to do for hosting checks and links team items to the page that fixes them', () => {
+  it('links the restore test to Backups, with nothing to tick, and links team items to the page that fixes them', () => {
     setup();
     const restore = screen.getByText('A restore test worked').closest('li')!;
-    expect(within(restore).getAllByRole('listitem').length).toBeGreaterThanOrEqual(3);
+    expect(within(restore).getByRole('link', { name: 'Open backups' })).toHaveAttribute('href', '/backups');
+    expect(within(restore).queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(within(restore).getByText(/checked automatically after each nightly backup/i)).toBeInTheDocument();
     expect(within(screen.getByText('A supervisor with at least one nurse').closest('li')!).getByRole('link', { name: 'Open nurses' })).toHaveAttribute('href', '/care/nurses');
   });
 

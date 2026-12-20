@@ -2,6 +2,8 @@ import { Button } from '@shared/components/ui/Button';
 import { Field } from '@shared/components/ui/Field';
 import { FilterBar } from '../../../components/admin/FilterBar';
 import type { AuditFilters } from './careScreenTypes';
+import { apiAssetUrl } from '../../../admin-native/apiAssetUrl';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 export function NurseAccountActions({
   canInvite,
@@ -18,13 +20,15 @@ export function NurseAccountActions({
     <div className="care-form">
       <h2>Nurse accounts</h2>
       <p>Open a nurse profile to review assignments, registered devices, and consent records.</p>
-      {canInvite ? (
-        <Button type="button" onClick={onInvite}>Invite nurse</Button>
-      ) : null}
-      {isSuperadmin ? (
-        <Button type="button" variant="outline" onClick={onCreate}>
-          Create nurse with password
-        </Button>
+      {canInvite || isSuperadmin ? (
+        <ButtonGroup>
+          {canInvite ? <Button type="button" onClick={onInvite}>Invite nurse</Button> : null}
+          {isSuperadmin ? (
+            <Button type="button" variant="outline" onClick={onCreate}>
+              Create nurse with password
+            </Button>
+          ) : null}
+        </ButtonGroup>
       ) : null}
     </div>
   );
@@ -105,7 +109,7 @@ export function VisitReportFilters({
                   if (clientId) query.set('client', clientId);
                   if (from) query.set('from', from);
                   if (to) query.set('to', to);
-                  window.location.assign(`/api/v1/admin/care/reports/visits?${query.toString()}`);
+                  window.location.assign(apiAssetUrl(`/api/v1/admin/care/reports/visits?${query.toString()}`));
                 }}
               >
                 Download CSV

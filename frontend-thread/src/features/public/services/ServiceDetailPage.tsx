@@ -22,6 +22,7 @@ import type { ServicePublicDetail } from '../../../types';
 import type { FaqPublic } from '../faq/types';
 import { Reveal } from '../../../components/ui/Reveal';
 import styles from './ServiceDetailPage.module.css';
+import { ButtonGroup } from '../../../components/ui/ButtonGroup';
 
 export function ServiceDetailPage() {
   const { slug = '' } = useParams();
@@ -42,9 +43,9 @@ export function ServiceDetailPage() {
     return (
       <section className={styles.state} role="alert">
         <p>{t('serviceDetail.error')}</p>
-        <Button variant="outline" onClick={() => void detail.refetch()}>
+        <ButtonGroup flush><Button variant="outline" onClick={() => void detail.refetch()}>
           {tc('actions.retry')}
-        </Button>
+        </Button></ButtonGroup>
       </section>
     );
   if (!detail.data)

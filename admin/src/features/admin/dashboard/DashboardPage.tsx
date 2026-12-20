@@ -9,6 +9,7 @@ import type { DashboardData } from './types';
 import styles from './DashboardPage.module.css';
 import { friendlyError } from '../../../admin-native/connection';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 export function DashboardPage() {
   const { t } = useTranslation('admin');
@@ -39,9 +40,9 @@ export function DashboardPage() {
       {data.isError && !data.data ? (
         <div className={styles.error} role="alert">
           <p>{t('dashboard.error')} {friendlyError(data.error, '')}</p>
-          <Button variant="outline" onClick={() => void data.refetch()}>
+          <ButtonGroup flush><Button variant="outline" onClick={() => void data.refetch()}>
             {t('common.retry')}
-          </Button>
+          </Button></ButtonGroup>
         </div>
       ) : !data.data ? (
         <LoadingNote>{t('dashboard.loading')}</LoadingNote>

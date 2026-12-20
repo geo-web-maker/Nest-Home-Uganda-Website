@@ -7,6 +7,7 @@ import { Checkbox } from '@shared/components/ui/Checkbox';
 import { Field } from '@shared/components/ui/Field';
 import { apiClient, ApiError } from '@shared/lib/api/client';
 import styles from './MailPage.module.css';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 type Result = {
   sent: boolean;
@@ -46,9 +47,9 @@ export function MailOutboundTest() {
       <SectionHeader title="External sending and attachment test" />
       <Field type="email" label="External test recipient" value={recipient} onChange={(event) => setRecipient(event.target.value)} autoComplete="email" />
       <Checkbox label="Include the small diagnostics attachment" checked={includeAttachment} onChange={(event) => setIncludeAttachment(event.target.checked)} />
-      <Button disabled={!validEmail || send.isPending} onClick={() => send.mutate()}>
+      <ButtonGroup flush><Button disabled={!validEmail || send.isPending} onClick={() => send.mutate()}>
         {send.isPending ? 'Submitting test…' : 'Send external test'}
-      </Button>
+      </Button></ButtonGroup>
       {error ? <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice> : null}
       {result ? (
         <Notice tone={result.sent ? 'success' : 'info'}>

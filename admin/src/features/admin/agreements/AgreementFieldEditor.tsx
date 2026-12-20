@@ -4,6 +4,7 @@ import { AgreementFieldInput } from '@shared/features/agreements/AgreementFieldI
 import { OWNER_LABEL, type FieldMeta } from '@shared/features/agreements/fieldMeta';
 import type { AgreementField, FieldConflict } from './agreementFieldTypes';
 import styles from './AgreementsPage.module.css';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 type Props = {
   path: string;
@@ -110,12 +111,12 @@ export function AgreementFieldEditor({
             <br />Current saved value: {conflict.remote || '—'}
             <br />Your unsaved value: {conflict.local || '—'}
           </p>
-          <Button size="compact" onClick={onKeepMine} disabled={busy}>
+          <ButtonGroup><Button size="compact" onClick={onKeepMine} disabled={busy}>
             Keep my value
           </Button>
           <Button size="compact" variant="outline" onClick={onUseSaved}>
             Use saved value
-          </Button>
+          </Button></ButtonGroup>
         </div>
       )}
     </div>

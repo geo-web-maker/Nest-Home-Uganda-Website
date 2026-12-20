@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SeasonalActive, SeasonalDecor } from '../../lib/seasonal';
 import styles from './SeasonalLayer.module.css';
+import { ButtonGroup } from '../ui/ButtonGroup';
 
 const GLYPH: Record<Exclude<SeasonalDecor, 'none' | 'lights'>, string> = {
   snow: '❄', confetti: '▮', hearts: '♥', stars: '✦',
@@ -31,7 +32,7 @@ export function SeasonalLayer({ active }: { active: SeasonalActive | null }) {
       {showBanner && (
         <div className={styles.banner} role="region" aria-label={t('a11y.seasonGreeting')}>
           <p>{active.banner}</p>
-          <button
+          <ButtonGroup flush><button
             type="button"
             aria-label={t('a11y.seasonDismiss')}
             onClick={() => {
@@ -44,7 +45,7 @@ export function SeasonalLayer({ active }: { active: SeasonalActive | null }) {
             }}
           >
             ×
-          </button>
+          </button></ButtonGroup>
         </div>
       )}
       {active.decor === 'lights' && (

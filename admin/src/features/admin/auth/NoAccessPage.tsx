@@ -9,6 +9,7 @@ import { fetchAppAccess, pushToApp, type AppAccess } from '../../../admin-native
 import { isNativeAppSwitchAvailable, isOtherAppInstalled, launchOtherApp } from '../../../admin-native/nativeAppSwitch';
 import styles from './LoginPage.module.css';
 import { friendlyError } from '../../../admin-native/connection';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 type Props = { access?: AppAccess | null; accessError?: string };
 
@@ -59,11 +60,13 @@ export function NoAccessPage({ access: suppliedAccess, accessError = '' }: Props
         {loading ? <p>Checking whether this account can use the nurse app…</p> : null}
         {!loading && access?.nurse.allowed ? <>
           <p>This account is not authorised to use the admin app, but it is authorised for the nurse app.</p>
-          <Button type="button" disabled={busy} onClick={() => void openNurseApp()}>{busy ? 'Opening…' : 'Open nurse app'}</Button>
+          <ButtonGroup flush><Button type="button" disabled={busy} onClick={() => void openNurseApp()}>{busy ? 'Opening…' : 'Open nurse app'}</Button></ButtonGroup>
         </> : null}
         {message ? <p role="alert">{message}</p> : null}
+        <ButtonGroup flush>
         {accessError && <Button type="button" variant="outline" onClick={() => window.location.reload()}>Retry access check</Button>}
         <Button type="button" variant="outline" onClick={() => void logout()}>{t('noAccess.signOut')}</Button>
+        </ButtonGroup>
       </div>
     </main>
   );

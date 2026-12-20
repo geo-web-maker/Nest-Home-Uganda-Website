@@ -15,6 +15,7 @@ import { readThemes } from './holidayThemes';
 import type { SettingEntry, SettingsGroup } from './types';
 import styles from './SettingsPage.module.css';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 const tabs: Array<{ id: SettingsGroup; title: string }> = [
   { id: 'business', title: 'business' },
   { id: 'home', title: 'homepage' },
@@ -259,9 +260,9 @@ export function SettingsPage() {
       {data.isError ? (
         <div role="alert">
           <p>{t('settings.error')}</p>
-          <Button variant="outline" onClick={() => void data.refetch()}>
+          <ButtonGroup><Button variant="outline" onClick={() => void data.refetch()}>
             {t('common.retry')}
-          </Button>
+          </Button></ButtonGroup>
         </div>
       ) : !data.data ? (
         <LoadingNote>{t('settings.loading')}</LoadingNote>

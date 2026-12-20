@@ -5,6 +5,7 @@ import { LoadingScreen } from '../ui/Loading';
 import { UpdateNotice } from '../features/update/UpdateNotice';
 import { copy } from '../copy';
 import type { FieldConsentRequirement } from './useFieldProfile';
+import { ButtonRow } from '../ui/ButtonRow';
 
 export type NurseVersionInfo = {
   latest: string | null;
@@ -80,9 +81,9 @@ export function NurseAccessGate({
       <Card className="update-gate">
         <h2>{copy.notNurse.heading}</h2>
         <p>{copy.notNurse.body}</p>
-        <PillButton type="button" tone="gold" onClick={onSignOut}>
+        <ButtonRow><PillButton type="button" tone="gold" onClick={onSignOut}>
           {copy.notNurse.signOut}
-        </PillButton>
+        </PillButton></ButtonRow>
       </Card>
     );
   }
@@ -97,9 +98,9 @@ export function NurseAccessGate({
             <h3>{requirement.type.replaceAll('_', ' ')}</h3>
             <p>{requirement.text}</p>
             <p>{copy.consent.version} {requirement.version}</p>
-            <PillButton type="button" tone="gold" onClick={() => onAcceptConsent(requirement)}>
+            <ButtonRow><PillButton type="button" tone="gold" onClick={() => onAcceptConsent(requirement)}>
               {copy.consent.accept}
-            </PillButton>
+            </PillButton></ButtonRow>
           </Card>
         ))}
       </Card>

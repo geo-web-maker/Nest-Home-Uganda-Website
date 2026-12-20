@@ -12,6 +12,7 @@ import { formatUgPhone } from '@shared/lib/phone';
 import { useServices } from '@shared/lib/queries/services';
 import type { EnquiryListItem } from '@shared/types';
 import styles from './EnquiriesPage.module.css';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import {
   ENQUIRIES_PAGE_SIZE,
   useEnquiries,
@@ -170,9 +171,9 @@ export function EnquiriesPage() {
       {enquiries.isError && !data ? (
         <div className={styles.error} role="alert">
           <p>{t('enquiries.error')}</p>
-          <Button type="button" variant="outline" onClick={() => void enquiries.refetch()}>
+          <ButtonGroup flush><Button type="button" variant="outline" onClick={() => void enquiries.refetch()}>
             {t('enquiries.retry')}
-          </Button>
+          </Button></ButtonGroup>
         </div>
       ) : (
         <>

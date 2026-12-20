@@ -17,6 +17,7 @@ import { PillLink } from '../ui/PillLink';
 import { MapPlaceholder } from '../ui/MapPlaceholder';
 import { Banner } from '../ui/Banner';
 import { Sheet, SheetActions } from '../ui/Sheet';
+import { ButtonRow } from '../ui/ButtonRow';
 
 type Props = {
   visits: CachedVisit[]; clients: CachedClient[]; adhocAllowed: boolean; adhocOpen: boolean; adhocClientId: string;
@@ -50,16 +51,16 @@ export function TodayScreen(props: Props) {
 
       <div className="mk-schedule-heading">
         <h2>{copy.today.scheduleHeading}</h2>
-        <PillButton type="button" tone="ghost" size="sm" showArrow={false} className={`mk-refresh${props.loading ? ' is-loading' : ''}`} onClick={props.onSync} disabled={props.loading}>
+        <ButtonRow flush><PillButton type="button" tone="ghost" size="sm" showArrow={false} className={`mk-refresh${props.loading ? ' is-loading' : ''}`} onClick={props.onSync} disabled={props.loading}>
           <Icon name="sync" size={16} />{props.loading ? copy.today.syncing : copy.today.refresh}
-        </PillButton>
+        </PillButton></ButtonRow>
       </div>
       {props.pendingPhotoCount > 20 && <Banner tone="warn">{copy.today.photoQueueWarning}</Banner>}
 
       {ordered.length === 0 ? <Card className="empty-state mk-empty-state">
         <div className="mk-empty-icon"><Icon name="today" /></div>
         <h3>{copy.visit.empty}</h3><p>{copy.today.emptyHint}</p>
-        <PillButton onClick={props.onSync} disabled={props.loading} size="full">{copy.generic.syncSchedule}</PillButton>
+        <ButtonRow><PillButton onClick={props.onSync} disabled={props.loading} size="full">{copy.generic.syncSchedule}</PillButton></ButtonRow>
       </Card> : <div className="visit-list mk-visit-list">{ordered.map((visit) => <VisitCard key={visit.id} visit={visit} selected={paneVisit?.id === visit.id} photosEnabled={props.photosEnabled} onArrive={props.onArrive} onLeave={props.onLeave} onNote={props.onNote} onPhoto={props.onPhoto} />)}</div>}
       {props.adhocAllowed && <div className="adhoc-launch mk-adhoc-launch"><PillButton type="button" tone="ghost" size="sm" onClick={props.onAdhocOpen} aria-expanded={props.adhocOpen}>{copy.today.adhocOpen}</PillButton></div>}
       <HomeSummaryCard visits={props.visits} />

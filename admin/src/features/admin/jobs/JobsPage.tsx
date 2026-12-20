@@ -11,6 +11,7 @@ import type { JobAdmin, JobPage } from './types';
 import styles from './JobsPage.module.css';
 import { useAuth } from '../auth/useAuth';
 import { hasScopes } from '../auth/hasScopes';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 export function JobsPage() {
   const { t } = useTranslation('admin');
   const { user } = useAuth();
@@ -59,9 +60,9 @@ export function JobsPage() {
       {jobs.isError ? (
         <div className={styles.error} role="alert">
           <p>{t('jobs.error')}</p>
-          <Button variant="outline" onClick={() => void jobs.refetch()}>
+          <ButtonGroup flush><Button variant="outline" onClick={() => void jobs.refetch()}>
             {t('common.retry')}
-          </Button>
+          </Button></ButtonGroup>
         </div>
       ) : (
         <>

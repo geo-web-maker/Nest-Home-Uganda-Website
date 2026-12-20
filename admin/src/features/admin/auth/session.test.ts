@@ -57,7 +57,7 @@ describe('session', () => {
     expect(post).toHaveBeenCalledWith(
       '/auth/login',
       { email: 'ada@example.test', password: 'pw' },
-      { retryOn401: false },
+      { retryOn401: false, headers: { 'X-Device-ID': expect.stringMatching(/^[A-Za-z0-9-]{16,128}$/) } },
     );
     expect(authStore.getState()).toMatchObject({
       status: 'signedIn',
@@ -85,7 +85,7 @@ describe('session', () => {
     await expect(refreshSession(client)).resolves.toBe(true);
     expect(post).toHaveBeenCalledWith('/auth/refresh', undefined, expect.objectContaining({
       retryOn401: false,
-      headers: { 'X-CSRF-Token': 'csrf-1' },
+      headers: { 'X-CSRF-Token': 'csrf-1', 'X-Device-ID': expect.stringMatching(/^[A-Za-z0-9-]{16,128}$/) },
       signal: expect.any(AbortSignal),
     }));
     expect(authStore.getState().accessToken).toBe('access-2');
@@ -241,5 +241,15 @@ describe('installAuthHooks with the shared client', () => {
     await expect(apiClient.get('/admin/scopes')).rejects.toMatchObject({ status: 401 });
     expect(fetchMock).toHaveBeenCalledTimes(2); // the call, then one refresh
     expect(authStore.getState().status).toBe('signedOut');
+  });
+});
+
+describe('device id', () => {
+  it('is made once and reused, so the server can tie a refresh token to this device', async () => {
+    const { deviceId } = await import('../../../admin-native/deviceId');
+    localStorage.removeItem('nest_device_id');
+    const first = deviceId();
+    expect(first).toMatch(/^[a-f0-9]{48}$/);
+    expect(deviceId()).toBe(first);
   });
 });

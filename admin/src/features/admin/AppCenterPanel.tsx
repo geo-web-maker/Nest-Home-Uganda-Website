@@ -8,6 +8,7 @@ import { CLIENT_BUILD } from '@shared/lib/api/clientBuild';
 import { fetchAppAccess, type AppAccess } from '../../admin-native/appSwitch';
 import { OtherAppSuggestion } from './OtherAppSuggestion';
 import { apiClient } from '@shared/lib/api/client';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 const CHANNEL_LABEL = { native: 'Android app', pwa: 'Installed web app', browser: 'Web browser' } as const;
 
@@ -51,22 +52,22 @@ export function AppCenterPanel() {
       <h3>Version {stagedBundle} is ready</h3>
       <p>It is already downloaded. Restart to start using it. Otherwise it starts the next time you open the app.</p>
       {restart === 'failed' && <p role="alert">Could not restart the app. Close it and open it again.</p>}
-      <Button type="button" variant="forest" disabled={busy || restart === 'working'} onClick={() => void restartNow()}>{restart === 'working' ? 'Restarting…' : 'Restart now'}</Button>
+      <ButtonGroup flush stack><Button type="button" variant="forest" disabled={busy || restart === 'working'} onClick={() => void restartNow()}>{restart === 'working' ? 'Restarting…' : 'Restart now'}</Button></ButtonGroup>
     </div>}
     {channel === 'native' && bundle && <div className="app-center-block">
       <h3>Latest screens {bundle.version}</h3>
       <p>{bundle.release_notes || 'Improvements to the screens. No reinstall needed.'} {formatSize(bundle.size_bytes)}</p>
-      <Button type="button" variant="forest" disabled={busy} onClick={() => void installBundle()}>Update now</Button>
+      <ButtonGroup flush stack><Button type="button" variant="forest" disabled={busy} onClick={() => void installBundle()}>Update now</Button></ButtonGroup>
     </div>}
     {channel === 'native' && apkIsNewer && apk && <div className="app-center-block">
       <h3>App version {apk.version}</h3>
       <p>{apk.release_notes || 'A new version of the app is ready to install.'} {formatSize(apk.size_bytes)}. Android asks you to confirm the install.</p>
-      <Button type="button" variant="forest" disabled={busy} onClick={() => void installApk()}>Download and install</Button>
+      <ButtonGroup flush stack><Button type="button" variant="forest" disabled={busy} onClick={() => void installApk()}>Download and install</Button></ButtonGroup>
     </div>}
     {channel !== 'native' && pwa.updateReady && <div className="app-center-block">
       <h3>{webLatest ? `Version ${webLatest} is ready` : 'A new version is ready'}</h3>
       <p>The page reloads once.</p>
-      <Button type="button" variant="forest" disabled={busy} onClick={() => void updatePwa()}>Update now</Button>
+      <ButtonGroup flush stack><Button type="button" variant="forest" disabled={busy} onClick={() => void updatePwa()}>Update now</Button></ButtonGroup>
     </div>}
     {channel !== 'native' && !pwa.updateReady && webIsNewer && <div className="app-center-block">
       <h3>Version {webLatest} is available</h3>
@@ -75,8 +76,8 @@ export function AppCenterPanel() {
     {channel !== 'native' && apk && <div className="app-center-block">
       <h3>Android app {apk.version}</h3>
       <p>Download the full app for an Android phone. Open the file afterwards and allow installs from this browser if Android asks. {formatSize(apk.size_bytes)}</p>
-      <Button href={apk.url} variant="outline" rel="noopener">Download Android app</Button>
+      <ButtonGroup flush stack><Button href={apk.url} variant="outline" rel="noopener">Download Android app</Button></ButtonGroup>
     </div>}
-    <Button type="button" variant="outline" disabled={busy} onClick={() => void check()}>{phase.kind === 'checking' ? 'Checking…' : 'Check for updates'}</Button>
+    <ButtonGroup stack><Button type="button" variant="outline" disabled={busy} onClick={() => void check()}>{phase.kind === 'checking' ? 'Checking…' : 'Check for updates'}</Button></ButtonGroup>
   </article>;
 }

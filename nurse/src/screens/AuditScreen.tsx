@@ -5,6 +5,7 @@ import { friendlyError } from '../lib/friendlyError';
 import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
 import { PillButton } from '../ui/PillButton';
+import { ButtonRow } from '../ui/ButtonRow';
 
 type AuditItem = { id: string; at: string; action: string; item_type: string; item_label?: string | null; event_type?: string; severity?: string; outcome?: string; message?: string | null; request_id?: string | null; http_status?: number | null };
 type TotpStatus = { enabled: boolean; verified: boolean };
@@ -86,11 +87,11 @@ export function AuditScreen() {
     <header className="screen-heading"><div><p className="eyebrow">ACCOUNT HISTORY</p><h2 id="audit-heading">My activity & errors</h2><p>Recent actions and system issues linked to your account.</p></div>{unlocked && <PillButton tone="ghost" size="sm" showArrow={false} onClick={() => void load()} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</PillButton>}</header>
 
     {totpChecking && <Card><p>Checking authenticator protection…</p></Card>}
-    {totpError && <Card className="empty-state"><h3>Authenticator verification unavailable</h3><p>{totpError}</p><PillButton onClick={() => void refreshTotp()}>Retry</PillButton></Card>}
+    {totpError && <Card className="empty-state"><h3>Authenticator verification unavailable</h3><p>{totpError}</p><ButtonRow><PillButton onClick={() => void refreshTotp()}>Retry</PillButton></ButtonRow></Card>}
     {!totpChecking && !totpError && !unlocked && <Card className="mk-profile-section">
       <div className="mk-profile-section__heading"><h3>Verify before viewing your audit history</h3><Chip kind="rv">Protected</Chip></div>
       <p>Activity history can contain sensitive account and care-operation details. A verified authenticator is required before any audit records are loaded.</p>
-      {!totpStatus?.enabled && !totpSecret && <PillButton onClick={() => void beginEnrollment()} disabled={totpBusy}>{totpBusy ? 'Starting setup…' : 'Set up authenticator'}</PillButton>}
+      {!totpStatus?.enabled && !totpSecret && <ButtonRow flush><PillButton onClick={() => void beginEnrollment()} disabled={totpBusy}>{totpBusy ? 'Starting setup…' : 'Set up authenticator'}</PillButton></ButtonRow>}
       {totpSecret && <div className="stack-form">
         <p>Add this account to an authenticator app. Use the setup link if supported, or enter the key manually.</p>
         <p><a href={totpUri}>Open authenticator setup link</a></p>
@@ -107,11 +108,11 @@ export function AuditScreen() {
       {recoveryCodes.length > 0 && <div className="stack-form">
         <p><strong>Save these one-time recovery codes securely.</strong> They will not be shown again.</p>
         <ul>{recoveryCodes.map((item) => <li key={item}><code>{item}</code></li>)}</ul>
-        <PillButton onClick={() => setRecoveryCodes([])}>I have saved my recovery codes</PillButton>
+        <ButtonRow flush><PillButton onClick={() => setRecoveryCodes([])}>I have saved my recovery codes</PillButton></ButtonRow>
       </div>}
     </Card>}
 
-    {unlocked && error && <Card className="empty-state"><h3>Activity history unavailable</h3><p>{error}</p><PillButton onClick={() => void load()}>Try again</PillButton></Card>}
+    {unlocked && error && <Card className="empty-state"><h3>Activity history unavailable</h3><p>{error}</p><ButtonRow><PillButton onClick={() => void load()}>Try again</PillButton></ButtonRow></Card>}
     {unlocked && !loading && !error && items.length === 0 && <Card className="empty-state"><h3>No activity recorded yet</h3><p>Important actions and any errors linked to your account will appear here.</p></Card>}
     {unlocked && loading && <Card><LoadingNote>Loading your activity…</LoadingNote></Card>}
     {unlocked && <div className="mk-history-list">{items.map(item => <Card key={item.id} className="history-card"><div className="mk-profile-section__heading"><strong>{item.item_label || item.action.replaceAll('.', ' ').replaceAll('_', ' ')}</strong><Chip kind={chipKind(item.severity)}>{item.severity || 'info'}</Chip></div><p>{item.message || `${item.action} · ${item.outcome || 'recorded'}`}</p><small>{when(item.at)} · {item.event_type || 'activity'}{item.http_status ? ` · HTTP ${item.http_status}` : ''}</small>{item.request_id && <p><small>Reference: <code>{item.request_id}</code></small></p>}</Card>)}</div>}

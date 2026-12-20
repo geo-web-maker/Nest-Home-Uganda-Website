@@ -11,6 +11,7 @@ import { apiClient } from '@shared/lib/api/client';
 import { TotpGate } from '@shared/components/security/TotpGate';
 import type { ActivityItem, ActivityPage } from './types';
 import styles from './ActivityPage.module.css';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -78,9 +79,9 @@ function ActivityPageContent() {
       {activity.isError ? (
         <div className={styles.error} role="alert">
           <p>{t('activity.error')}</p>
-          <Button variant="outline" onClick={() => void activity.refetch()}>
+          <ButtonGroup flush><Button variant="outline" onClick={() => void activity.refetch()}>
             {t('common.retry')}
-          </Button>
+          </Button></ButtonGroup>
         </div>
       ) : (
         <>

@@ -75,3 +75,28 @@ describe('profile device guidance', () => {
     expect(screen.getByText(/you do not need to disable battery optimisation for background tracking/i)).toBeTruthy();
   });
 });
+
+describe('profile shortcuts', () => {
+  it('opens the permissions help when its shortcut is tapped', () => {
+    const { container } = renderProfile();
+    const help = container.querySelector('#profile-permissions details') as HTMLDetailsElement;
+    expect(help.open).toBe(false);
+    fireEvent.click(within(screen.getByRole('navigation', { name: /profile settings/i })).getByText('Permissions help'));
+    expect(help.open).toBe(true);
+  });
+
+  it('opens the device details when the app version shortcut is tapped', () => {
+    const { container } = renderProfile();
+    const device = container.querySelector('#profile-device') as HTMLDetailsElement;
+    expect(device.open).toBe(false);
+    fireEvent.click(within(screen.getByRole('navigation', { name: /profile settings/i })).getByText(/App version:\s*0\.1\.0/));
+    expect(device.open).toBe(true);
+  });
+
+  it('keeps the Sync and App Center shortcuts as real links', () => {
+    renderProfile();
+    const nav = screen.getByRole('navigation', { name: /profile settings/i });
+    expect(within(nav).getByRole('link', { name: /sync/i })).toHaveAttribute('href', '/sync');
+    expect(within(nav).getByRole('link', { name: /app center/i })).toHaveAttribute('href', '/app-center');
+  });
+});

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { Button } from '@shared/components/ui/Button';
 import { Field } from '@shared/components/ui/Field';
@@ -18,8 +19,12 @@ export function IssuedCredentialsPanel({
   onCopied: () => void;
   onDismiss: () => void;
 }) {
+  const [linkCopied, setLinkCopied] = useState(false);
   const copyPassword = () => {
     void navigator.clipboard?.writeText(issued.temp_password ?? '').then(onCopied);
+  };
+  const copyLink = () => {
+    void navigator.clipboard?.writeText(issued.link ?? '').then(() => setLinkCopied(true));
   };
 
   return (
@@ -30,6 +35,22 @@ export function IssuedCredentialsPanel({
           {t(`users.delivery.${channel}`)}: {t(`users.outcome.${state}`)}
         </p>
       ))}
+      {issued.link ? (
+        <>
+          <Field
+            label={t('users.issuedLink')}
+            value={issued.link}
+            readOnly
+            onFocus={(event) => event.currentTarget.select()}
+          />
+          <p>{t('users.issuedLinkNote')}</p>
+          <ButtonGroup spaced>
+            <Button type="button" variant="outline" onClick={copyLink}>
+              {linkCopied ? t('users.copied') : t('users.copyLink')}
+            </Button>
+          </ButtonGroup>
+        </>
+      ) : null}
       {issued.temp_password ? (
         <>
           <Field
@@ -39,12 +60,14 @@ export function IssuedCredentialsPanel({
             onFocus={(event) => event.currentTarget.select()}
           />
           <p>{t('users.issuedTempNote')}</p>
-          <Button type="button" variant="outline" onClick={copyPassword}>
-            {copied ? t('users.copied') : t('users.copy')}
-          </Button>
+          <ButtonGroup spaced>
+            <Button type="button" variant="outline" onClick={copyPassword}>
+              {copied ? t('users.copied') : t('users.copy')}
+            </Button>
+          </ButtonGroup>
         </>
       ) : null}
-      <ButtonGroup>
+      <ButtonGroup spaced>
         <Button type="button" onClick={onDismiss}>
           {t('users.dismiss')}
         </Button>

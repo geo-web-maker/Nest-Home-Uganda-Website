@@ -1254,9 +1254,10 @@ button .mk-spinner, .mk-banner .mk-spinner { vertical-align: -0.12em; margin-inl
 
 
 /* Password fields share one accessible show/hide affordance across sign-in and signing flows. */
-.password-field__control { position: relative; }
-.password-field__control input { padding-right: 4.5rem; }
-.password-field__toggle { position: absolute; right: 5px; top: calc((100% - 1rem) / 2); transform: translateY(-50%); min-width: 48px; min-height: 44px; padding: 0 0.65rem; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font-size: 0.85rem; }
+.password-field__control { position: relative; display: flex; align-items: center; margin: 0.35rem 0 1rem; }
+/* The control owns the vertical margin, so the toggle centres on the input and not on the input plus its margin. */
+.password-field__control input { margin: 0; padding-right: 4.75rem; }
+.password-field__toggle { position: absolute; inset-block: 0; right: 4px; margin-block: auto; min-width: 48px; height: 44px; min-height: 44px; padding: 0 0.65rem; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font-size: 0.85rem; line-height: 1; transform: none; }
 .password-field__toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 
 
@@ -1276,4 +1277,15 @@ button .mk-spinner, .mk-banner .mk-spinner { vertical-align: -0.12em; margin-inl
   .mk-btn:not(.mk-btn--full) { width: fit-content; }
   .theme-choice .mk-btn--full, .mk-profile-logout .mk-btn--full { width: fit-content; }
   .theme-choice .mk-btn { flex: 0 0 auto; }
+}
+
+/* ButtonRow: the one row for pill buttons. It adds space above whenever something comes before it, and
+   `--flush` removes that where the parent already spaces its children with a gap. */
+.mk-btnrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.mk-btnrow--end { justify-content: flex-end; }
+.mk-btnrow:not(:first-child) { margin-top: 0.8rem; }
+.mk-btnrow--flush { margin-top: 0; }
+@media (max-width: 600px) {
+  .mk-btnrow--stack { flex-direction: column; align-items: stretch; }
+  .mk-btnrow--stack > .mk-btn { width: 100%; }
 }

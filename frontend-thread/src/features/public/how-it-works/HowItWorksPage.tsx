@@ -11,6 +11,7 @@ import { Reveal } from '../../../components/ui/Reveal';
 import { useSiteSettings } from '../../../lib/queries/site';
 import { Button } from '../../../components/ui/Button';
 import styles from './HowItWorksPage.module.css';
+import { ButtonGroup } from '../../../components/ui/ButtonGroup';
 
 export function HowItWorksPage() {
   const { t } = useTranslation('site');
@@ -70,9 +71,9 @@ export function HowItWorksPage() {
           {pricing.isError ? (
             <div role="alert">
               <p>{t('howItWorks.error')}</p>
-              <Button variant="outline" size="control" onClick={() => void pricing.refetch()}>
+              <ButtonGroup><Button variant="outline" size="control" onClick={() => void pricing.refetch()}>
                 {tc('actions.retry')}
-              </Button>
+              </Button></ButtonGroup>
             </div>
           ) : pricing.data ? (
             <Reveal className={styles.cards}>

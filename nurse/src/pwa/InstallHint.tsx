@@ -1,6 +1,7 @@
 import { PillButton } from '../ui/PillButton';
 import { useEffect, useState } from 'react';
 import { copy } from '../copy';
+import { ButtonRow } from '../ui/ButtonRow';
 import {
   detectInstallGuidance,
   hasSeenInstallHint,
@@ -128,6 +129,7 @@ export function InstallHint() {
             </li>
           ))}
         </ol>
+        <ButtonRow flush stack={false}>
         {kind === 'desktop-chromium' && installPrompt && (
           <PillButton className="mk-install-hint__install" type="button" tone="gold" size="sm" showArrow={false} onClick={() => void install()}>
             {copy.shell.installApp}
@@ -136,6 +138,7 @@ export function InstallHint() {
         <PillButton className="mk-install-hint__got-it" type="button" tone="gold" size="sm" showArrow={false} onClick={dismiss}>
           {copy.profile.installGotIt}
         </PillButton>
+        </ButtonRow>
       </div>
       <button
         className="mk-install-hint__dismiss"

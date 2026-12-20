@@ -9,6 +9,7 @@ import { LoadingNote } from '../../../components/admin/LoadingNote';
 import { GROUP_LABELS, READINESS_GUIDE, suggestVersion, type ReadinessGuide } from './readinessGuide';
 import styles from './ReadinessChecklist.module.css';
 import { friendlyError } from '../../../admin-native/connection';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 export type ReadinessItem = { id: string; label: string; status: string; detail?: string; blocking?: boolean };
 export type SettingRow = { id: string; type: string; value: unknown; default?: unknown };
@@ -182,7 +183,7 @@ export function ReadinessSection({ data, include, noun, grouped, canWrite }: { d
     return (
       <div role="alert" className={styles.failed}>
         <p>The checks could not be loaded. Check your connection, then try again.</p>
-        <Button variant="outline" onClick={data.refetch}>Try again</Button>
+        <ButtonGroup flush><Button variant="outline" onClick={data.refetch}>Try again</Button></ButtonGroup>
       </div>
     );
   }

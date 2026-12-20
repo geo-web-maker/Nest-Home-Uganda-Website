@@ -16,6 +16,7 @@ import styles from './BookingForm.module.css';
 import { NOTE_MAX, RELATIONSHIPS, START_OPTIONS, createBookingSchema } from './bookingSchema';
 import type { BookingPayload, BookingValues } from './bookingSchema';
 import { BookingServiceSelector } from './BookingServiceSelector';
+import { ButtonGroup } from '../../../components/ui/ButtonGroup';
 
 export type BookingFormProps = {
   copy: BookingCopy;
@@ -143,7 +144,7 @@ export function BookingForm({
         <h2 id="booking-thanks" ref={thanksRef} tabIndex={-1} className={styles.title}>
           {copy.thanksHeading}
         </h2>
-        <Button
+        <ButtonGroup flush><Button
           variant="whatsapp"
           href={result.whatsappUrl}
           target="_blank"
@@ -151,7 +152,7 @@ export function BookingForm({
           onClick={() => onContactClick?.('whatsapp')}
         >
           {copy.continueOnWhatsapp}
-        </Button>
+        </Button></ButtonGroup>
         <p className={styles.reference}>{copy.referenceLine(result.reference)}</p>
       </section>
     );
@@ -163,7 +164,7 @@ export function BookingForm({
   return (
     <form className={styles.card} onSubmit={handleSubmit(onValid, onInvalid)} noValidate>
       <h2 className={styles.title}>{copy.title}</h2>
-      <Button
+      <ButtonGroup flush><Button
         variant="whatsapp"
         href={plainWhatsappUrl(whatsappDigits)}
         target="_blank"
@@ -171,7 +172,7 @@ export function BookingForm({
         onClick={() => onContactClick?.('whatsapp')}
       >
         {copy.chatOnWhatsapp}
-      </Button>
+      </Button></ButtonGroup>
       <p className={styles.or}>{copy.or}</p>
 
       <Field

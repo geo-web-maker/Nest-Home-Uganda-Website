@@ -12,6 +12,7 @@ import { Reveal } from '../../../components/ui/Reveal';
 import { TeamDetails } from './TeamDetails';
 import { teamPhotoUrl } from './teamPhoto';
 import styles from './TeamPage.module.css';
+import { ButtonGroup } from '../../../components/ui/ButtonGroup';
 
 export function TeamPage() {
   const { t } = useTranslation('site');
@@ -36,9 +37,9 @@ export function TeamPage() {
           {team.isError ? (
             <div className={styles.state} role="alert">
               <p>{t('team.error')}</p>
-              <Button variant="outline" onClick={() => void team.refetch()}>
+              <ButtonGroup flush><Button variant="outline" onClick={() => void team.refetch()}>
                 {tc('actions.retry')}
-              </Button>
+              </Button></ButtonGroup>
             </div>
           ) : team.data ? (
             team.data.length ? (

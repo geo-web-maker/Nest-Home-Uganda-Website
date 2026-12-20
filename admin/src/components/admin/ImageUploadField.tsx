@@ -3,6 +3,7 @@ import { apiClient } from '@shared/lib/api/client';
 import { Button } from '@shared/components/ui/Button';
 import styles from './ImageUploadField.module.css';
 import { friendlyError } from '../../admin-native/connection';
+import { apiAssetUrl } from '../../admin-native/apiAssetUrl';
 
 type UploadedMedia = { id: string; public_url: string; mime: string; size_bytes: number };
 
@@ -21,8 +22,8 @@ export function ImageUploadField({ label, value, valueKind, disabled = false, ca
   const [error, setError] = useState('');
   const previewUrl = value
     ? valueKind === 'url'
-      ? value
-      : `/api/v1/public/media/${encodeURIComponent(value)}`
+      ? apiAssetUrl(value)
+      : apiAssetUrl(`/api/v1/public/media/${encodeURIComponent(value)}`)
     : '';
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {

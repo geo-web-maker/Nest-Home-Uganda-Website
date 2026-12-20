@@ -11,6 +11,7 @@ import { ApplicationForm } from '../careers/ApplicationForm';
 import type { JobPublicDetail } from './types';
 import { Reveal } from '../../../components/ui/Reveal';
 import styles from './JobDetailPage.module.css';
+import { ButtonGroup } from '../../../components/dialogs/ButtonGroup';
 
 export function JobDetailPage() {
   const { id = '' } = useParams();
@@ -67,9 +68,9 @@ export function JobDetailPage() {
     return (
       <section className={styles.state} role="alert">
         <p>{t('careers.detailError')}</p>
-        <Button variant="outline" onClick={() => void job.refetch()}>
+        <ButtonGroup flush><Button variant="outline" onClick={() => void job.refetch()}>
           {tc('actions.retry')}
-        </Button>
+        </Button></ButtonGroup>
       </section>
     );
   if (!job.data)

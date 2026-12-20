@@ -3,6 +3,7 @@ import { Button } from '../../../components/ui/Button';
 import { teamPhotoUrl } from './teamPhoto';
 import type { TeamMemberPublic } from './types';
 import styles from './TeamPage.module.css';
+import { ButtonGroup } from '../../../components/ui/ButtonGroup';
 
 type Props = { member: TeamMemberPublic; closeLabel: string; onClose: () => void };
 
@@ -23,7 +24,7 @@ export function TeamDetails({ member, closeLabel, onClose }: Props) {
         <h2 id="team-detail-name">{member.name}</h2>
         <p className={styles.dialogRole}>{[member.role, member.qualification].filter(Boolean).join(' · ')}</p>
         {member.bio && <p className={styles.dialogBio}>{member.bio}</p>}
-        <Button variant="outline" onClick={onClose}>{closeLabel}</Button>
+        <ButtonGroup flush><Button variant="outline" onClick={onClose}>{closeLabel}</Button></ButtonGroup>
       </div>
     </dialog>
   );

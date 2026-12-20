@@ -14,6 +14,7 @@ import { useAuth } from '../auth/useAuth';
 import { hasScopes } from '../auth/hasScopes';
 import styles from './EnquiryDetailPage.module.css';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 type EnquiryDetail = components['schemas']['EnquiryDetail'];
 type EnquiryUpdate = components['schemas']['EnquiryUpdate'];
@@ -70,9 +71,9 @@ export function EnquiryDetailPage() {
     return (
       <div className={styles.state} role="alert">
         <p>{t('enquiryDetail.error')}</p>
-        <Button variant="outline" onClick={() => void detail.refetch()}>
+        <ButtonGroup><Button variant="outline" onClick={() => void detail.refetch()}>
           {t('common.retry')}
-        </Button>
+        </Button></ButtonGroup>
       </div>
     );
   const item = detail.data;

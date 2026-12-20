@@ -5,6 +5,7 @@ import { SCHEDULE_SECTIONS, fieldMeta, isHiddenField } from '../../agreements/fi
 import type { Assistance, PublicAgreement, SaveState } from './AgreementPublicParts';
 import { SaveStatus, toText } from './AgreementPublicParts';
 import styles from './AgreementPublicPage.module.css';
+import { ButtonGroup } from '../../../components/ui/ButtonGroup';
 
 type Props = {
   agreement: PublicAgreement;
@@ -136,9 +137,9 @@ export function ClientAgreementFields({
         : <p className={styles.notice}>There is nothing for you to fill in. Please read the agreement, then sign below.</p>}
 
       {hasClientFields && assistance === 'none' && (
-        <button type="button" className={styles.linkButton} onClick={onOpenAssistance} disabled={busy}>
+        <ButtonGroup><button type="button" className={styles.linkButton} onClick={onOpenAssistance} disabled={busy}>
           Prefer Bloomwell fills this in for me
-        </button>
+        </button></ButtonGroup>
       )}
       {assistOpen && (
         <div className={styles.assist}>

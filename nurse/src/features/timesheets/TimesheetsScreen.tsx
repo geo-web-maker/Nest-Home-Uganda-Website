@@ -6,6 +6,7 @@ import { Chip, type ChipKind } from '../../ui/Chip';
 import { Row } from '../../ui/Row';
 import { PillButton } from '../../ui/PillButton';
 import { Banner } from '../../ui/Banner';
+import { ButtonRow } from '../../ui/ButtonRow';
 
 type TimesheetIssue = {
   number: number;
@@ -110,7 +111,7 @@ export function TimesheetsScreen({ online }: { online: boolean }) {
 
       {!online && <Banner tone="warn">{copy.timesheets.offline}</Banner>}
       {online && loading && <Banner tone="info"><span className="mk-spinner" aria-hidden="true" /> {copy.timesheets.loading}</Banner>}
-      {online && !loading && error && <Card className="mk-timesheets-empty" role="alert"><Banner tone="bad">{error}</Banner><PillButton tone="ghost" size="sm" onClick={() => setReloadKey((value) => value + 1)}>{copy.generic.retry}</PillButton></Card>}
+      {online && !loading && error && <Card className="mk-timesheets-empty" role="alert"><Banner tone="bad">{error}</Banner><ButtonRow><PillButton tone="ghost" size="sm" onClick={() => setReloadKey((value) => value + 1)}>{copy.generic.retry}</PillButton></ButtonRow></Card>}
       {online && !loading && !error && items.length === 0 && <Card className="mk-timesheets-empty"><h3>{copy.timesheets.emptyTitle}</h3><p>{copy.timesheets.empty}</p></Card>}
 
       {online && !loading && !error && items.length > 0 && (

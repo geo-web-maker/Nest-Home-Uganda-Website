@@ -1,0 +1,9 @@
+.group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--action-gap, 8px); min-width: 0; }
+.end { justify-content: flex-end; }
+.center { justify-content: center; }
+.space:not(:first-child) { margin-top: var(--button-group-space, 16px); }
+.flush { margin-top: 0; }
+@media (max-width: 600px) {
+  .stack { flex-direction: column; align-items: stretch; }
+  .stack > * { width: 100%; }
+}

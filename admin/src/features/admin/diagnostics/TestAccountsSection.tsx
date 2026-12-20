@@ -11,6 +11,7 @@ import { cx } from '@shared/lib/cx';
 import { TestClientPanel, type TestClientStatus } from './TestClientPanel';
 import styles from './Diagnostics.module.css';
 import { friendlyError } from '../../../admin-native/connection';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 type TestAccount = { key: string; name: string; email: string; kind: string; active: boolean; scopes: string[]; preset: string; reach: string };
 type Config = { enabled: boolean; delivery: 'sink' | 'allowlist'; emails: string[]; phones: string[] };
@@ -85,7 +86,7 @@ export function TestAccountsSection() {
     <section className={styles.panel} aria-labelledby="test-accounts-heading">
       <SectionHeader title="Test accounts" note="A test nurse and a test admin. Mail stays between them and texts never reach real people." />
       {!shown ? <div className={styles.actions}><Button variant="outline" onClick={() => setShown(true)}>Manage test accounts</Button></div> : null}
-      {accounts.isError ? <Notice tone="error"><p>{friendlyError(accounts.error, 'Could not load test accounts.')}</p><Button variant="outline" size="compact" onClick={() => void accounts.refetch()}>Try again</Button></Notice> : null}
+      {accounts.isError ? <Notice tone="error"><p>{friendlyError(accounts.error, 'Could not load test accounts.')}</p><ButtonGroup><Button variant="outline" size="compact" onClick={() => void accounts.refetch()}>Try again</Button></ButtonGroup></Notice> : null}
       {failure ? <Notice tone="error"><p>{friendlyError(failure, 'That did not work.')}</p></Notice> : null}
       {message ? <Notice tone="info"><p>{message}</p></Notice> : null}
       {issued ? <Notice tone="success"><strong>{issued.email} is on.</strong><p>Password (shown once): <code>{issued.password}</code></p></Notice> : null}

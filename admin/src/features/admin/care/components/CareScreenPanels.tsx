@@ -5,6 +5,7 @@ import { Field } from '@shared/components/ui/Field';
 import { FilterBar } from '../../../../components/admin/FilterBar';
 import { CareFormsCopyLog } from '../settings/CareFormsCopyLog';
 import { ReadinessChecklist, type ReadinessItem, type SettingRow } from '../ReadinessChecklist';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 type Setting = Record<string, any>;
 type Readiness = Record<string, any> | null;
@@ -54,7 +55,7 @@ export function CareSettingsPanel({
             />
           )}
           <small>Source: {setting.source}; group: {setting.group}</small>
-          {canWrite && <Button type="submit">Save</Button>}
+          {canWrite && <ButtonGroup flush><Button type="submit">Save</Button></ButtonGroup>}
         </form>
       ))}
       {canRead && <CareFormsCopyLog />}

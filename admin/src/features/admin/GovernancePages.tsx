@@ -10,6 +10,8 @@ import { PageHeader } from '../../components/admin/PageHeader';
 import { AppBuildsPanel } from './AppBuildsPanel';
 import { RestoreDrillPanel } from './RestoreDrillPanel';
 import { DataTable } from '../../components/admin/DataTable';
+import { Pagination } from '../../components/admin/Pagination';
+import { POLICY_PAGE_SIZE, clipNotes, pageOf } from './policyPaging';
 import { apiClient } from '@shared/lib/api/client';
 import { useAuth } from './auth/useAuth';
 import styles from './GovernancePages.module.css';
@@ -18,6 +20,7 @@ import { LoadingNote } from '../../components/admin/LoadingNote';
 import { ReadinessSection, useReadiness } from './care/ReadinessChecklist';
 import { hasScopes } from './auth/hasScopes';
 import { friendlyError } from '../../admin-native/connection';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 type Release = {
   id: string;
@@ -50,6 +53,7 @@ export function AppReleasesPage() {
   const [notes, setNotes] = useState('');
   const [active, setActive] = useState(true);
   const [formError, setFormError] = useState('');
+  const [policyPage, setPolicyPage] = useState(1);
   const releases = useQuery({
     queryKey: ['admin', 'app-releases'],
     queryFn: () => apiClient.get<ReleaseResponse>('/admin/app-releases'),
@@ -94,7 +98,7 @@ export function AppReleasesPage() {
           {releases.isError && (
             <div role="alert" className={styles.sectionAlert}>
               <p>Release records could not be loaded. Check your access and API connection.</p>
-              <Button variant="outline" onClick={() => void releases.refetch()}>Retry</Button>
+              <ButtonGroup flush><Button variant="outline" onClick={() => void releases.refetch()}>Retry</Button></ButtonGroup>
             </div>
           )}
           <AppBuildsPanel />
@@ -127,9 +131,9 @@ export function AppReleasesPage() {
             {formError       && <p role="alert" className={styles.formError}>{formError}</p>}
             {publish.isError && <p role="alert" className={styles.formError}>{formError || 'Release was not published.'}</p>}
             {publish.isSuccess && <p role="status" className={styles.formOk}>Release published successfully.</p>}
-            <Button type="submit" disabled={publish.isPending}>
+            <ButtonGroup flush><Button type="submit" disabled={publish.isPending}>
               {publish.isPending ? 'Publishing…' : 'Publish release'}
-            </Button>
+            </Button></ButtonGroup>
           </form>
         </div>
       )}
@@ -140,19 +144,28 @@ export function AppReleasesPage() {
           <h2 className={styles.sectionTitle}>Published policies</h2>
           {releases.data.items.length === 0
             ? <p className={styles.sectionMeta}>No release policies have been published yet.</p>
-            : <DataTable
+            : <>
+              <DataTable
                 columns={[
                   { key: 'platform',   header: 'Platform',   cell: (r) => r.platform },
                   { key: 'version',    header: 'Version',    cell: (r) => r.version },
                   { key: 'minimum',    header: 'Min supported', cell: (r) => r.min_supported_version },
                   { key: 'policy',     header: 'Policy',     cell: (r) => r.active ? 'Active' : 'Inactive' },
                   { key: 'published',  header: 'Published',  cell: (r) => dateLabel(r.published_at) },
-                  { key: 'notes',      header: 'Notes',      cell: (r) => r.release_notes || '—' },
+                  { key: 'notes',      header: 'Notes',      cell: (r) => <span title={r.release_notes || undefined}>{clipNotes(r.release_notes)}</span> },
                 ]}
-                rows={releases.data.items}
+                rows={pageOf(releases.data.items, policyPage)}
                 getRowKey={(r) => r.id}
                 labels={{ caption: 'Published app release policies', loading: 'Loading…', empty: 'Nothing to show.' }}
               />
+              <Pagination
+                page={policyPage}
+                pageSize={POLICY_PAGE_SIZE}
+                total={releases.data.items.length}
+                onChange={setPolicyPage}
+                labels={{ nav: 'Published policy pages', previous: 'Previous', next: 'Next', summary: (from, to, total) => `${from} to ${to} of ${total} policies` }}
+              />
+            </>
           }
         </div>
       )}
@@ -216,9 +229,7 @@ const ageLabel = (seconds: number) => {
 
 export function BackupsHealthPage() {
   const { user } = useAuth();
-  const canWrite = hasScopes(user, ['carecfg:write']);
   const canManage = hasScopes(user, ['system:manage']);
-  const data = useReadiness();
   const queryClient = useQueryClient();
   const [confirmInternal, setConfirmInternal] = useState(false);
   const [confirmGithub, setConfirmGithub] = useState(false);
@@ -243,14 +254,14 @@ export function BackupsHealthPage() {
       await queryClient.invalidateQueries({ queryKey: BACKUP_HEALTH_KEY });
     },
   });
-  const refresh = () => { data.refetch(); if (canManage) void health.refetch(); };
+  const refresh = () => { if (canManage) void health.refetch(); };
   const checks = health.data?.internal.checks ?? [];
   const internalPreflight = ['config', 'database', 'storage', 'encryption'].every((key) => checks.find((item) => item.key === key)?.status === 'ready');
   const github = health.data?.github;
 
   return (
     <section className={styles.page}>
-      <PageHeader title="Backups and hosting health" onRefresh={refresh} refreshing={data.fetching || health.isFetching} />
+      <PageHeader title="Backups and hosting health" onRefresh={refresh} refreshing={health.isFetching} />
 
       <div className={styles.card}>
         <h2>What this page checks</h2>
@@ -261,7 +272,7 @@ export function BackupsHealthPage() {
       {!canManage ? (
         <div className={styles.card}>
           <h2>Live diagnostics are restricted</h2>
-          <p>Live backup, database and GitHub checks require the <code>system:manage</code> permission. The owner-recorded restore drill checklist remains visible below.</p>
+          <p>Live backup, database and GitHub checks require the <code>system:manage</code> permission.</p>
         </div>
       ) : null}
 
@@ -270,7 +281,7 @@ export function BackupsHealthPage() {
         <div role="alert" className={styles.card}>
           <h2>Live diagnostics could not be loaded</h2>
           <p>{friendlyError(health.error, 'The live health endpoint did not respond. Check API connectivity and system:manage access.')}</p>
-          <Button variant="outline" onClick={() => void health.refetch()}>Try again</Button>
+          <ButtonGroup flush><Button variant="outline" onClick={() => void health.refetch()}>Try again</Button></ButtonGroup>
         </div>
       ) : null}
 
@@ -375,20 +386,15 @@ export function BackupsHealthPage() {
             <Checkbox label="I understand this dispatches the backup workflow using the saved GitHub Actions secrets." checked={confirmGithub} onChange={(event) => setConfirmGithub(event.target.checked)} />
             {githubRun.isError ? <p role="alert" className={styles.formError}>{friendlyError(githubRun.error, 'GitHub did not accept the workflow dispatch.')}</p> : null}
             {githubRun.data ? <p role="status" className={styles.formOk}>Workflow dispatch accepted. <a href={githubRun.data.url} target="_blank" rel="noreferrer">Open GitHub Actions</a>. GitHub may take a short time to create the run entry.</p> : null}
-            <Button disabled={!confirmGithub || !github?.configured || githubRun.isPending} loading={githubRun.isPending} onClick={() => githubRun.mutate()}>
+            <ButtonGroup flush><Button disabled={!confirmGithub || !github?.configured || githubRun.isPending} loading={githubRun.isPending} onClick={() => githubRun.mutate()}>
               {githubRun.isPending ? 'Dispatching…' : 'Dispatch GitHub backup'}
-            </Button>
+            </Button></ButtonGroup>
             {!github?.configured ? <p className={styles.sectionMeta}>Set <code>NEST_GITHUB_REPO</code> and <code>NEST_GITHUB_TOKEN</code> on the backend to enable dispatch and status checks.</p> : null}
           </div>
         </div>
-        <p className={styles.sectionMeta}>Last checked: {dateLabel(health.data.generated_at)}. A successful upload does not prove that the encrypted archive can be restored; perform a separate isolated restore drill.</p>
+        <p className={styles.sectionMeta}>Last checked: {dateLabel(health.data.generated_at)}. A successful upload does not prove the archive can be restored. The automatic restore check above does that after each nightly backup.</p>
       </> : null}
 
-      <div className={styles.card}>
-        <h2>Owner-recorded restore drill</h2>
-        <p>This checklist is a manual owner confirmation, not a live test result. The current GitHub restore-drill workflow does not connect to MongoDB or restore data. Follow the backup and recovery guide to restore the latest archive into an isolated target and verify it before recording the confirmation.</p>
-      </div>
-      <ReadinessSection data={data} include={(id) => id.startsWith('ops.')} noun="owner-recorded restore checks" canWrite={canWrite} />
       <p className={styles.sectionMeta}>Next: set how long data is kept in <Link to="/care/data-retention">Data and retention</Link>.</p>
     </section>
   );
@@ -410,7 +416,7 @@ export function PermissionsPage() {
   return <section className={styles.page}>
     <PageHeader title="Permissions" />
     {!current ? <LoadingNote>Loading current access…</LoadingNote> : null}
-    {(users.isError || scopes.isError) ? <div role="alert"><p>The permission matrix could not be fully loaded. Your account may lack users:read or the API may be unavailable.</p><Button variant="outline" onClick={() => { void users.refetch(); void scopes.refetch(); }}>Retry</Button></div> : null}
+    {(users.isError || scopes.isError) ? <div role="alert"><p>The permission matrix could not be fully loaded. Your account may lack users:read or the API may be unavailable.</p><ButtonGroup><Button variant="outline" onClick={() => { void users.refetch(); void scopes.refetch(); }}>Retry</Button></ButtonGroup></div> : null}
     {users.isPending || scopes.isPending ? <LoadingNote>Loading users and resource scopes…</LoadingNote> : null}
     {!users.isPending && !scopes.isPending && !users.isError && !scopes.isError ? <>
       <div className={styles.card}><p><strong>{userRows.length}</strong> users · <strong>{scopeRows.length}</strong> available scopes</p><Field label="Find a person" value={query} onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)} placeholder="Name or email" /><p>Superadmins are marked explicitly; the check matrix shows direct scopes only. It does not simulate all server-side reach or policy logic.</p></div>
@@ -451,7 +457,7 @@ export function CareSettingCataloguePage() {
   const filtered = rows.filter((row) => (group === 'all' || row.group === group) && `${row.id} ${row.group} ${row.type}`.toLowerCase().includes(query.toLowerCase()));
   return <section className={styles.page}><PageHeader title="Care setting catalogue" />
     {settings.isPending ? <LoadingNote>Loading setting catalogue…</LoadingNote> : null}
-    {settings.isError ? <div role="alert"><p>Catalogue unavailable. Confirm carecfg:read access and API connectivity.</p><Button variant="outline" onClick={() => void settings.refetch()}>Retry</Button></div> : null}
+    {settings.isError ? <div role="alert"><p>Catalogue unavailable. Confirm carecfg:read access and API connectivity.</p><ButtonGroup><Button variant="outline" onClick={() => void settings.refetch()}>Retry</Button></ButtonGroup></div> : null}
     {settings.data ? <><FilterBar label="Filter settings" meta={`${rows.length} registered settings`}><Field label="Search settings" type="search" className={filterBarGrow} value={query} onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)} placeholder="Key, group or type" /><Field kind="select" label="Group" value={group} onChange={(e) => setGroup(e.target.value)}><option value="all">All groups</option>{groups.map((item) => <option key={item}>{item}</option>)}</Field></FilterBar>
     <DataTable
     columns={[

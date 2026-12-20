@@ -6,6 +6,7 @@ import { Notice } from '../dialogs/Notice';
 import { SectionHeader } from '../dialogs/SectionHeader';
 import { apiClient } from '../../lib/api/client';
 import styles from './TotpGate.module.css';
+import { ButtonGroup } from '../dialogs/ButtonGroup';
 
 type TotpStatus = { enabled: boolean; verified: boolean };
 type Enrollment = { secret: string; otpauth_uri: string };
@@ -76,11 +77,11 @@ export function TotpGate({ children }: { children: ReactNode }) {
         note="Audit history can contain sensitive account, security and care-operation metadata. A current authenticator check is required."
       />
       {checking ? <Notice>Checking authenticator status…</Notice> : null}
-      {error ? <Notice tone="error"><p>{error}</p><Button variant="outline" size="compact" onClick={() => void refresh()}>Retry status check</Button></Notice> : null}
+      {error ? <Notice tone="error"><p>{error}</p><ButtonGroup><Button variant="outline" size="compact" onClick={() => void refresh()}>Retry status check</Button></ButtonGroup></Notice> : null}
       {!checking && status && !status.enabled && !secret && !recoveryCodes.length ? (
         <div className={styles.body}>
           <p>Your account has not enrolled an authenticator yet. Set one up to unlock this page.</p>
-          <Button onClick={() => void beginEnrollment()} disabled={busy}>{busy ? 'Starting setup…' : 'Set up authenticator'}</Button>
+          <ButtonGroup flush><Button onClick={() => void beginEnrollment()} disabled={busy}>{busy ? 'Starting setup…' : 'Set up authenticator'}</Button></ButtonGroup>
         </div>
       ) : null}
       {secret ? (
@@ -107,7 +108,7 @@ export function TotpGate({ children }: { children: ReactNode }) {
         <div className={styles.body}>
           <Notice tone="success"><strong>Authenticator enabled.</strong> Save these one-time recovery codes in a secure place before continuing. They will not be shown again.</Notice>
           <ul className={styles.codes}>{recoveryCodes.map((item) => <li key={item}><code>{item}</code></li>)}</ul>
-          <Button onClick={() => setRecoveryCodes([])}>I have saved my recovery codes</Button>
+          <ButtonGroup flush><Button onClick={() => setRecoveryCodes([])}>I have saved my recovery codes</Button></ButtonGroup>
         </div>
       ) : null}
     </section>

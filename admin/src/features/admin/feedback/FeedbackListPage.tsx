@@ -11,6 +11,7 @@ import { hasScopes } from '../auth/hasScopes';
 import styles from './Feedback.module.css';
 import type { FormListItem, FormStatus } from './types';
 import { FORMS_PAGE_SIZE, useForms } from './useFeedback';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 const TONES: Record<FormStatus, BadgeTone> = { draft: 'new', open: 'default', closed: 'muted' };
 
@@ -85,9 +86,9 @@ export function FeedbackListPage() {
       {forms.isError && !data ? (
         <div className={styles.error} role="alert">
           <p>{t('feedback.error')}</p>
-          <Button type="button" variant="outline" onClick={() => void forms.refetch()}>
+          <ButtonGroup flush><Button type="button" variant="outline" onClick={() => void forms.refetch()}>
             {t('feedback.retry')}
-          </Button>
+          </Button></ButtonGroup>
         </div>
       ) : (
         <>

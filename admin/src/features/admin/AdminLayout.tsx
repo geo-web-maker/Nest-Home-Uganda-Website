@@ -23,7 +23,7 @@ import { ApkUpdateBanner } from '../../admin-native/ApkUpdateBanner';
 import { AvatarStatusDot } from '../../admin-native/AvatarStatusDot';
 import { PushNotifier } from './PushNotifier';
 import { OtherAppSuggestion } from './OtherAppSuggestion';
-import './admin-spacing.css';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 const GROUPS = ['website', 'careOperations', 'monitoring', 'safety', 'setup'] as const;
 
@@ -246,9 +246,9 @@ export function AdminLayout() {
             <div className={styles.moreHead}>
               <span className={styles.moreGrab} aria-hidden="true" />
               <p className={styles.moreTitle}>{t('layout.more')}</p>
-              <button type="button" className={styles.moreClose} onClick={() => setMoreOpen(false)}>
+              <ButtonGroup><button type="button" className={styles.moreClose} onClick={() => setMoreOpen(false)}>
                 {t('layout.closeMore')}
-              </button>
+              </button></ButtonGroup>
             </div>
             <div className={styles.moreBody}>
               {GROUPS.map((group) => {

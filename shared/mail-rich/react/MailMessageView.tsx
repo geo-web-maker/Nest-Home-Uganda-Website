@@ -109,7 +109,7 @@ export function MailMessageView({
             {message.delivery.attempts && message.delivery.next_attempt_at ? ' · ' : ''}
             {message.delivery.next_attempt_at ? `${labels.nextTry}: ${new Date(message.delivery.next_attempt_at).toLocaleString()}` : ''}
           </p> : null}
-          {message.delivery.can_retry && onRetryDelivery ? <kit.Button variant="quiet" disabled={retrying} onClick={async () => { setRetrying(true); try { await onRetryDelivery(); } finally { setRetrying(false); } }}>{retrying ? labels.retrying : labels.retryNow}</kit.Button> : null}
+          {message.delivery.can_retry && onRetryDelivery ? <div className="mr-delivery-actions"><kit.Button variant="quiet" disabled={retrying} onClick={async () => { setRetrying(true); try { await onRetryDelivery(); } finally { setRetrying(false); } }}>{retrying ? labels.retrying : labels.retryNow}</kit.Button></div> : null}
           {recipientEvents.length ? <details className="mr-recipients"><summary>{labels.to} ({recipientEvents.length})</summary><ul>{recipientEvents.map((recipient) => <li key={`${recipient.address}:${recipient.event}`}>{recipient.address}: {recipient.event.replace(/_/g, ' ')}{recipient.at ? ` · ${new Date(recipient.at).toLocaleString()}` : ''}</li>)}</ul></details> : null}
         </section>;
       })() : null}

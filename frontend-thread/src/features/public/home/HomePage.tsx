@@ -16,6 +16,7 @@ import type { TeamMemberPublic } from '../team/types';
 import type { HomeSettings, TestimonialPublic } from './types';
 import { TeamRail } from './TeamRail';
 import styles from './HomePage.module.css';
+import { ButtonGroup } from '../../../components/ui/ButtonGroup';
 
 export function HomePage() {
   const { t } = useTranslation('site');
@@ -106,7 +107,7 @@ export function HomePage() {
       {settings.data?.home?.show_team !== false && team.data?.length ? (
         <section className={styles.teamSection}>
           <div className="container">
-                        <div className={styles.sectionHeading}><h2>{t('home.teamTitleBefore')} {t('home.teamTitleAccent')}</h2><Button href="/team" variant="outline">{t('home.meetTeam')}</Button></div>
+                        <div className={styles.sectionHeading}><h2>{t('home.teamTitleBefore')} {t('home.teamTitleAccent')}</h2><ButtonGroup flush><Button href="/team" variant="outline">{t('home.meetTeam')}</Button></ButtonGroup></div>
             <TeamRail members={team.data} />
           </div>
         </section>

@@ -9,6 +9,7 @@ import { Badge } from '@shared/components/ui/Badge';
 import { Button } from '@shared/components/ui/Button';
 import { apiClient } from '@shared/lib/api/client';
 import type { ApplicationItem, ApplicationPage, ApplicationStage } from './types';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 const PAGE_SIZE = 25;
 const stages: Array<ApplicationStage | ''> = [
   '',
@@ -83,9 +84,9 @@ export function ApplicationsPage() {
       {applications.isError ? (
         <div role="alert">
           <p>{t('applications.error')}</p>
-          <Button variant="outline" onClick={() => void applications.refetch()}>
+          <ButtonGroup><Button variant="outline" onClick={() => void applications.refetch()}>
             {t('common.retry')}
-          </Button>
+          </Button></ButtonGroup>
         </div>
       ) : (
         <>

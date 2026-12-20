@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { LogoMark } from '../../../components/brand/Logo';
 import type { LinkFailure } from './linkFailure';
 import styles from './AgreementProblem.module.css';
+import { ButtonGroup } from '../../../components/ui/ButtonGroup';
 
 const PHONE = '0787499988';
 const EMAIL = 'info@bhcug.com';
@@ -58,7 +59,7 @@ export function AgreementProblem({ failure }: { failure: LinkFailure }) {
           </ul>
         )}
 
-        {failure.retry && <button type="button" className={styles.primary} onClick={() => window.location.reload()}>Try again</button>}
+        {failure.retry && <ButtonGroup flush><button type="button" className={styles.primary} onClick={() => window.location.reload()}>Try again</button></ButtonGroup>}
 
         <div className={styles.help}>
           <p>{failure.kind === 'link' ? 'We will gladly sort this out for you.' : 'Still not working? Reach us directly.'}</p>

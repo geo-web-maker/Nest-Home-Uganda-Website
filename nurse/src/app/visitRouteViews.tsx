@@ -5,6 +5,7 @@ import { VisitDetail } from '../screens/VisitDetail';
 import { Card } from '../ui/Card';
 import { PillButton } from '../ui/PillButton';
 import type { NurseRouteViews } from './routes';
+import { ButtonRow } from '../ui/ButtonRow';
 
 type VisitRouteViewOptions = {
   selectedVisit: (visitId: string) => CachedVisit | undefined;
@@ -30,9 +31,9 @@ export function createVisitRouteViews({
     <Card>
       <h2>{heading}</h2>
       <p>{message}</p>
-      <PillButton type="button" tone="gold" onClick={onSync}>
+      <ButtonRow><PillButton type="button" tone="gold" onClick={onSync}>
         {copy.generic.syncSchedule}
-      </PillButton>
+      </PillButton></ButtonRow>
     </Card>
   );
 

@@ -10,6 +10,7 @@ import { FeedbackEditor } from './FeedbackEditor';
 import { FeedbackResults } from './FeedbackResults';
 import styles from './Feedback.module.css';
 import { useForm } from './useFeedback';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 /** One feedback form: results and the editor. `/feedback/new` starts a blank form. */
 export function FeedbackFormPage() {
@@ -27,9 +28,9 @@ export function FeedbackFormPage() {
     return (
       <div className={styles.error} role="alert">
         <p>{t('feedback.page.loadError')}</p>
-        <Button type="button" variant="outline" onClick={() => void form.refetch()}>
+        <ButtonGroup flush><Button type="button" variant="outline" onClick={() => void form.refetch()}>
           {t('feedback.retry')}
-        </Button>
+        </Button></ButtonGroup>
       </div>
     );
   }

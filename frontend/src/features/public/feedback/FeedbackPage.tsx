@@ -11,6 +11,7 @@ import { feedbackCopyEn as copy } from '../../../locales/en/feedback';
 import styles from './FeedbackPage.module.css';
 import { QuestionField } from './QuestionField';
 import type { AnswerValue, PublicForm } from './types';
+import { ButtonGroup } from '../../../components/dialogs/ButtonGroup';
 
 /** Public feedback form. The link is `/feedback/<slug>`. Answers are anonymous. */
 export function FeedbackPage() {
@@ -90,16 +91,16 @@ export function FeedbackPage() {
             <div className={styles.card} role="status">
               <h2 className={styles.cardTitle}>{copy.unavailableTitle}</h2>
               <p>{token ? copy.badLink : copy.unavailableBody}</p>
-              <Button href="/contact">{copy.contactUs}</Button>
+              <ButtonGroup flush><Button href="/contact">{copy.contactUs}</Button></ButtonGroup>
             </div>
           )}
 
           {form.isError && !notFound && (
             <div className={styles.card} role="alert">
               <p>{copy.loadError}</p>
-              <Button type="button" onClick={() => void form.refetch()}>
+              <ButtonGroup flush><Button type="button" onClick={() => void form.refetch()}>
                 {copy.retry}
-              </Button>
+              </Button></ButtonGroup>
             </div>
           )}
 
@@ -107,7 +108,7 @@ export function FeedbackPage() {
             <div className={styles.card} role="status">
               <h2 className={styles.cardTitle}>{copy.thanksTitle}</h2>
               <p>{thanks}</p>
-              <Button href="/">{copy.home}</Button>
+              <ButtonGroup flush><Button href="/">{copy.home}</Button></ButtonGroup>
             </div>
           )}
 

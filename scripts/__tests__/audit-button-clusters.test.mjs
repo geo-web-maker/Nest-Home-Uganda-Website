@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parseJsx, scanSource, visibleTogether } from '../audit-button-clusters.mjs';
+import { parseJsx, scanBare, scanSource, visibleTogether } from '../audit-button-clusters.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const scan = (jsx, max = 3) => scanSource(`export const X = () => (${jsx});`, 'x.tsx', max);
@@ -96,4 +96,37 @@ test('visibleTogether counts guarded groups by their largest set', () => {
 test('the repository has no group of more than three buttons that is not on the reviewed list', () => {
   const run = spawnSync(process.execPath, ['scripts/audit-button-clusters.mjs', '--check', 'docs/button-clusters.baseline.json'], { cwd: root, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr || run.stdout);
+});
+
+const bare = (jsx) => scanBare(`export const X = () => (${jsx});`, 'x.tsx');
+
+test('a button straight under a paragraph, list or fieldset is reported', () => {
+  assert.equal(bare('<div><p>Text</p><Button>Retry</Button></div>').length, 1);
+  assert.equal(bare('<form><fieldset>x</fieldset><Button>Save</Button></form>').length, 1);
+  assert.equal(bare('<section><ul><li>a</li></ul><PillButton>Open</PillButton></section>').length, 1);
+});
+
+test('a run of adjacent buttons is one site, with every label', () => {
+  const sites = bare('<div><p>Text</p><Button>One</Button><Button>Two</Button></div>');
+  assert.equal(sites.length, 1);
+  assert.deepEqual(sites[0].labels, ['One', 'Two']);
+});
+
+test('buttons inside ButtonGroup or ButtonRow are fine', () => {
+  assert.equal(bare('<div><p>Text</p><ButtonGroup><Button>Retry</Button></ButtonGroup></div>').length, 0);
+  assert.equal(bare('<div><p>Text</p><ButtonRow><PillButton>Retry</PillButton></ButtonRow></div>').length, 0);
+});
+
+test('a button beside an input or first in its container is not reported', () => {
+  assert.equal(bare('<div><input /><Button>Apply</Button></div>').length, 0);
+  assert.equal(bare('<div><Button>Save</Button><p>Text</p></div>').length, 0);
+});
+
+test('a conditional button under text is still reported', () => {
+  assert.equal(bare('<div><p>Text</p>{ok && <Button>Retry</Button>}</div>').length, 1);
+});
+
+test('the repo has no bare button that is not on the reviewed list', () => {
+  const run = spawnSync(process.execPath, ['scripts/audit-button-clusters.mjs', '--check-bare', 'docs/bare-buttons.baseline.json'], { cwd: root, encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
 });

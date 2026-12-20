@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '@shared/components/ui/Button';
 import { Checkbox } from '@shared/components/ui/Checkbox';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 type DeliveryChannels = { email: boolean; sms: boolean };
 
@@ -56,9 +57,9 @@ export function AgreementDeliveryPanel({
         Link expiry: 14 days. Reminders: 48 hours and day 5. Expiry warning: 48 hours before
         expiry.
       </p>
-      <Button onClick={onSend} disabled={busy || noChannel || !canSend}>
+      <ButtonGroup><Button onClick={onSend} disabled={busy || noChannel || !canSend}>
         Validate and send
-      </Button>
+      </Button></ButtonGroup>
       {canResend && (
         <>
           <p>

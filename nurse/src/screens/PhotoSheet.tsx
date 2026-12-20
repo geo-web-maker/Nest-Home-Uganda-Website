@@ -8,6 +8,7 @@ import { PillButton } from '../ui/PillButton';
 import { Sheet, SheetActions } from '../ui/Sheet';
 import { kampalaDateKey } from '../lib/time';
 import { apiAssetUrl } from '../lib/api/client';
+import { ButtonRow } from '../ui/ButtonRow';
 
 export type PhotoType = 'arrival' | 'departure' | 'other';
 export type ServerVisitPhoto = {
@@ -52,7 +53,7 @@ function PhotoViewer({ source, title, onClose }: { source: ViewerSource; title: 
     return () => URL.revokeObjectURL(nextUrl);
   }, [source]);
   return <Sheet placement="center" labelledBy="photo-viewer-title" className="photo-viewer">
-    <div className="screen-heading"><h2 id="photo-viewer-title">{title}</h2><PillButton type="button" size="sm" tone="ghost" showArrow={false} onClick={onClose}>{copy.photos.closeViewer}</PillButton></div>
+    <div className="screen-heading"><h2 id="photo-viewer-title">{title}</h2><ButtonRow flush><PillButton type="button" size="sm" tone="ghost" showArrow={false} onClick={onClose}>{copy.photos.closeViewer}</PillButton></ButtonRow></div>
     {url ? <img src={url} alt={copy.photos.reviewPhoto} /> : <LoadingNote>{copy.photos.serverPhotosLoading}</LoadingNote>}
   </Sheet>;
 }
@@ -111,7 +112,7 @@ export function PhotoSheet({
           <h3 id="photo-guidance-title">{copy.photos.guidanceTitle}</h3>
           <p>{guidanceText.trim() || copy.photos.guidanceDefault}</p>
           <p className="muted">{copy.photos.description}</p>
-          <PillButton type="button" tone="gold" size="full" onClick={acknowledgeGuidance}>{copy.photos.guidanceContinue}</PillButton>
+          <ButtonRow><PillButton type="button" tone="gold" size="full" onClick={acknowledgeGuidance}>{copy.photos.guidanceContinue}</PillButton></ButtonRow>
         </Card>}
 
         <p>{copy.photos.description}</p>

@@ -11,6 +11,7 @@ import { detectChannel, formatSize, type ApkOffer } from '../../platform/appCent
 import { NativeUpdater } from '../../plugins/NativeUpdater';
 import { isNativeAppSwitchAvailable, isOtherAppInstalled, launchOtherApp } from '../../platform/nativeAppSwitch';
 import { friendlyError } from '../../lib/friendlyError';
+import { ButtonRow } from '../../ui/ButtonRow';
 
 type Props = { userId?: string; access: AppAccess | null; permanent?: boolean };
 
@@ -139,16 +140,18 @@ export function OtherAppSuggestion({ userId, access, permanent = false }: Props)
   const getApp = native && installed === false && entry.apk_available;
   const title = getApp ? copy.appSwitch.getAdmin : copy.appSwitch.openAdmin;
   return <Card className="mk-profile-section other-app-suggestion">
-    <div className="mk-profile-section__heading"><h3>{copy.appSwitch.suggestionTitle}</h3><PillButton tone="ghost" size="sm" onClick={dismiss}>{copy.appSwitch.dismiss}</PillButton></div>
+    <div className="mk-profile-section__heading"><h3>{copy.appSwitch.suggestionTitle}</h3><ButtonRow flush><PillButton tone="ghost" size="sm" onClick={dismiss}>{copy.appSwitch.dismiss}</PillButton></ButtonRow></div>
     <Banner tone="info">{getApp ? copy.appSwitch.getAdminHelp : copy.appSwitch.openAdminHelp}</Banner>
     {installError && <Banner tone="warn">{installError}</Banner>}
-    {getApp ? <PillButton tone="gold" disabled={installing || offerLoading} onClick={() => setInstallOpen(true)}>{offerLoading ? copy.appSwitch.checkingApk : copy.appSwitch.getAdmin}</PillButton>
-      : <PillButton tone="gold" onClick={() => void openOtherApp()}>{title}</PillButton>}
+    <ButtonRow flush>
+      {getApp ? <PillButton tone="gold" disabled={installing || offerLoading} onClick={() => setInstallOpen(true)}>{offerLoading ? copy.appSwitch.checkingApk : copy.appSwitch.getAdmin}</PillButton>
+        : <PillButton tone="gold" onClick={() => void openOtherApp()}>{title}</PillButton>}
+    </ButtonRow>
     {installOpen && <div className="other-app-install-sheet" role="region" aria-label={copy.appSwitch.installTitle}>
       <h4>{copy.appSwitch.installTitle}</h4>
       {offerLoading && <p role="status">{copy.appSwitch.checkingApk}</p>}
       {offer && <><p>{copy.appSwitch.version} {offer.version} · {formatSize(offer.size_bytes) || copy.appSwitch.sizeUnknown}</p><p>{copy.appSwitch.androidInstallPermission}</p>
-        <PillButton tone="gold" disabled={installing} onClick={() => void installOtherApp()}>{installing ? copy.appSwitch.installing : copy.appSwitch.downloadInstall}</PillButton>
+        <ButtonRow><PillButton tone="gold" disabled={installing} onClick={() => void installOtherApp()}>{installing ? copy.appSwitch.installing : copy.appSwitch.downloadInstall}</PillButton></ButtonRow>
       </>}
       {progress !== null && <progress value={progress} max={100} aria-label={copy.appSwitch.downloadProgress} />}
       <PillButton tone="ghost" disabled={installing} onClick={() => { setInstallOpen(false); setOffer(null); setProgress(null); }}>{copy.appSwitch.close}</PillButton>

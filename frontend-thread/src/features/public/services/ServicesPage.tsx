@@ -10,6 +10,7 @@ import { useSiteSettings } from '../../../lib/queries/site';
 import { ServiceCard } from '../../../components/site/ServiceCard';
 import { Reveal } from '../../../components/ui/Reveal';
 import styles from './ServicesPage.module.css';
+import { ButtonGroup } from '../../../components/ui/ButtonGroup';
 
 const SKELETON_COUNT = 8;
 
@@ -44,9 +45,9 @@ export function ServicesPage() {
           {services.isError ? (
             <div className={styles.error} role="alert">
               <p>{t('services.error')}</p>
-              <Button type="button" variant="outline" onClick={() => void services.refetch()}>
+              <ButtonGroup flush><Button type="button" variant="outline" onClick={() => void services.refetch()}>
                 {t('services.retry')}
-              </Button>
+              </Button></ButtonGroup>
             </div>
           ) : services.data ? (
             services.data.length > 0 && (

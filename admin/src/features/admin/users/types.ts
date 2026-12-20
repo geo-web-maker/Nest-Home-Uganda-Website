@@ -23,9 +23,10 @@ export type UserInvite = {
   phone?: string;
   delivery: Delivery[];
 };
-export type Delivery = 'email' | 'sms' | 'temp_password';
+export type Delivery = 'email' | 'sms' | 'temp_password' | 'link';
 export type Issued = {
   temp_password?: string | null;
+  link?: string | null;
   delivered?: Record<string, string>;
 };
 export type AdminUserIssued = AdminUser & Issued;

@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { clearRefreshToken, readRefreshToken, saveRefreshToken } from '../../platform/secureTokenStorage';
 import { BUILD_HEADER, CLIENT_BUILD, markUpgradeRequired } from '../clientBuild';
 import { SESSION_EXPIRED_EVENT } from './sessionEvents';
+import { DEVICE_HEADER, deviceId } from './deviceId';
 import { WEB_CSRF_KEY, clearStoredWebCredential, hasStoredWebCredential, saveWebCredential } from './webCredential';
 export { WEB_CSRF_KEY, hasStoredWebCredential };
 const apiBase = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
@@ -44,7 +45,7 @@ export async function restoreWebSession(): Promise<string | null> {
   try {
     response = await fetch(`${apiBase}/api/v1/auth/refresh`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, [DEVICE_HEADER]: deviceId() },
       credentials: apiBase ? 'include' : 'same-origin',
       signal: controller.signal,
     });
@@ -68,7 +69,7 @@ export async function restoreNativeSession(): Promise<string | null> {
   try {
     response = await fetch(`${apiBase}/api/v1/auth/native/refresh`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Client': 'native' },
+      headers: { 'Content-Type': 'application/json', 'X-Client': 'native', [DEVICE_HEADER]: deviceId() },
       body: JSON.stringify({ refresh_token: refreshToken }),
       signal: controller.signal,
     });
@@ -149,6 +150,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (token) headers.set(BUILD_HEADER, String(CLIENT_BUILD));
   if (Capacitor.isNativePlatform() && (path.startsWith('/auth/native/') || path === '/auth/handoff/redeem')) headers.set('X-Client','native');
+  if (path === '/auth/login' || path.startsWith('/auth/native/')) headers.set(DEVICE_HEADER, deviceId());
   // Only a web build without VITE_API_URL on a real host depends on the Worker. Local development and native builds do not.
   const sameOriginOnRealHost = !apiBase && !Capacitor.isNativePlatform() && !isLocalHostname(typeof location !== 'undefined' ? location.hostname : '');
   let response: Response;

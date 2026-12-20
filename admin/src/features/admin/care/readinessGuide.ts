@@ -102,10 +102,9 @@ export const READINESS_GUIDE: Record<string, ReadinessGuide> = {
     why: 'Closed data requests are deleted after this time.',
   },
   'ops.restore_test_passed': {
-    title: 'A restore test worked', group: 'hosting', kind: 'toggle',
-    why: 'A backup only counts once you have restored it somewhere safe and seen the data come back.',
-    how: ['Run the monthly restore drill (or start it by hand) in GitHub Actions. It restores the newest backup into the second database.', 'Open it and check recent clients and visits are there.', 'Write the date in your recovery notes, then tick the box.'],
-    confirm: 'I restored a backup and the data was complete',
+    title: 'A restore test worked', group: 'hosting', kind: 'link', to: '/backups', toLabel: 'Open backups',
+    why: 'A backup only counts once it has been restored somewhere safe and the data came back.',
+    how: ['This is checked automatically after each nightly backup. Nothing to tick.', 'Open Backups to see the latest result for each database.'],
   },
   'team.supervisor_and_nurse': {
     title: 'A supervisor with at least one nurse', group: 'team', kind: 'link', to: '/care/nurses', toLabel: 'Open nurses',
