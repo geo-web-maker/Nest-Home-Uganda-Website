@@ -53,7 +53,7 @@ describe('Published policies list', () => {
   it('caps long release notes and keeps the full text in the title', async () => {
     renderPage();
     await screen.findByRole('navigation', { name: 'Published policy pages' });
-    const clipped = screen.getAllByTitle(longNotes.trim())[0];
+    const clipped = screen.getAllByTitle(longNotes.trim())[0] as HTMLElement;
     expect(clipped.textContent!.length).toBeLessThanOrEqual(120);
     expect(clipped.textContent).toMatch(/…$/);
   });
