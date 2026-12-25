@@ -1,14 +1,22 @@
-# Backend Sync Report - 20 December 2026
+# Backend Sync Report — 14 December 2026
 
 ## Result
-`backend/app/` and `projects/nest/` are in sync (`python scripts/check_nest_sync.py <Nest>/backend/app projects/nest` reports `In sync.`).
 
-## Two-way changes
-- Hosting to Nest: applicant `career@` sender (applications messages/schemas/service, mail providers, notification providers) and four tests.
-- Nest to hosting: copy-link `link` channel in `modules/users/{schemas,service}.py` and `test_users_copy_link.py`.
+The Nest backend application code and its Multi-Site-Hosting copy are synchronized after applying the admin media/public-image changes.
 
-- Both: automatic restore check counts as the restore test. `core/restore_drill.py` adds `drills_all_passed`, `modules/care_admin/router.py` marks `ops.restore_test_passed` as set when both databases passed within 3 days, and `tests/test_restore_check_readiness.py` covers it.
-- Both: device-bound refresh tokens and per-sign-in revocation (`modules/auth/{models,repository,service,router,handoff_router}.py`, `tests/test_refresh_grace.py`). Details in SYNC_REQUIRED.md.
+- Source: `backend/app/`
+- Hosting copy: `projects/nest/`
+- Parity command: `python scripts/check_nest_sync.py <Nest>/backend/app projects/nest`
+- Result: `In sync.` (the checker normalizes the expected `app.` versus `projects.nest.` import prefix).
+
+## Changes synced in this pass
+
+- `modules/media/service.py`: persists `/api/v1/public/media/{id}` after metadata creation; cleans up the inserted metadata and stored object if saving the URL fails; adds public image retrieval restricted to the media bucket prefix and supported image MIME types.
+- `modules/media/router.py`: mounts the public image endpoint and returns the image with cache and `X-Content-Type-Options: nosniff` headers.
+- `registry.py`: registers the public media router so the URL is reachable by the application.
+
+These were the only three application-code parity differences found before the sync. Hosting-specific configuration, namespaced imports, and the documented hosting dependency pin were left unchanged.
 
 ## Verification boundary
-Only the parity checker was run. No tests, lint or builds. Deploy the multi-host to serve the new link channel.
+
+The backend parity checker was run as a file-synchronization check and reported `In sync.` No test suites, builds, type checks, or lint commands were run. Deployment is still required for the hosting backend to serve the new public image route.

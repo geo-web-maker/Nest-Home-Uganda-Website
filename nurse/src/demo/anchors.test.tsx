@@ -19,13 +19,16 @@ type DemoIssuesWindow = Window & { __nestDemoIssues?: string[] };
 async function clearNurseDatabase(): Promise<void> {
   await nurseDb.transaction(
     'rw',
-    nurseDb.outbox,
-    nurseDb.visits,
-    nurseDb.consents,
-    nurseDb.history,
-    nurseDb.clients,
-    nurseDb.photos,
-    nurseDb.meta,
+    // Passed as an array: Dexie's types allow only a few tables as separate arguments.
+    [
+      nurseDb.outbox,
+      nurseDb.visits,
+      nurseDb.consents,
+      nurseDb.history,
+      nurseDb.clients,
+      nurseDb.photos,
+      nurseDb.meta,
+    ],
     async () => {
       await Promise.all([
         nurseDb.outbox.clear(),
