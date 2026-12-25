@@ -13,9 +13,9 @@ for (const app of ['nurse', 'admin']) {
     const source = app === 'nurse' ? read('nurse/src/guide/GuideScreen.tsx') : read('admin/src/guide/GuidePage.tsx');
 
     it('shows scope-filtered topics and routes practice through the real app host', () => {
-      assert.match(source, /DEMO_CAN_LAUNCH/);
+      assert.match(source, /useDemoAccess\((apiClient|guideApi)/);
       assert.match(source, /fullTour/);
-      assert.match(source, /activeTour && DEMO_CAN_LAUNCH/);
+      assert.match(source, /activeTour && canLaunch/);
       assert.match(source, /<DemoHost/);
       assert.match(source, /Search the guide|copy\.searchLabel/);
       if (app === 'nurse') {

@@ -6,7 +6,8 @@ import { PageHeader } from '../components/admin/PageHeader';
 import { useAuth } from '../features/admin/auth/useAuth';
 import { adminGuideTopicsForUser } from './topics';
 import { DemoHost } from '../shared/guide/DemoHost';
-import { DEMO_CAN_LAUNCH } from '../shared/guide/releaseGate';
+import { useDemoAccess } from '../shared/guide/useDemoAccess';
+import { apiClient } from '@shared/lib/api/client';
 import { DEMO_COPY } from '../shared/guide/copy';
 import { dialogs } from '@shared/lib/dialogs';
 import { confirmDemoSwitch } from '../shared/guide/confirmSwitch';
@@ -25,6 +26,7 @@ export function GuidePage() {
   const [query, setQuery] = useState('');
   const [activeTour, setActiveTour] = useState<string | null>(null);
   const [demoError, setDemoError] = useState('');
+  const { canLaunch, testing, record, recordError } = useDemoAccess(apiClient, 'admin');
   const canReadSos = hasScopes(user, ['alerts:read']);
   const demoScopes = useMemo(() => user?.is_superadmin
     ? [...new Set(ADMIN_NAV.filter((item) => !item.superadminOnly).flatMap((item) => [
@@ -62,8 +64,10 @@ export function GuidePage() {
         <h2 id="guide-tour-title">{copy.toursTitle}</h2>
         <p>{copy.toursNotice}</p>
       </div>
-      <button type="button" className={styles.disabledAction} disabled={!DEMO_CAN_LAUNCH || liveSosPending} onClick={() => startDemo('all')}>{copy.fullTour}</button>
-      <p className={styles.gate} role="note">{DEMO_CAN_LAUNCH ? 'Practice tours use the real admin screens with fictional records.' : DEMO_COPY.notAvailable}</p>
+      <button type="button" className={styles.disabledAction} disabled={!canLaunch || liveSosPending} onClick={() => startDemo('all')}>{copy.fullTour}</button>
+      <p className={styles.gate} role="note">{canLaunch ? 'Practice tours use the real admin screens with fictional records.' : DEMO_COPY.notAvailable}</p>
+      {testing && <p className={styles.gate} role="note">Test mode: each section you finish is recorded. Tick it under <Link to="/diagnostics">Diagnostics, Practice tours</Link>.</p>}
+      {recordError && <p className={styles.gate} role="alert">{recordError}</p>}
     </section>
     <label className={styles.search}>
       <span>{copy.searchLabel}</span>
@@ -82,7 +86,7 @@ export function GuidePage() {
               {topic.warning && <p className={styles.warning}><strong>{copy.important}</strong> {topic.warning}</p>}
               <div className={styles.actions}>
                 <Link to={topic.path}>{copy.openSection}</Link>
-                <button type="button" className={styles.disabledAction} disabled={!DEMO_CAN_LAUNCH || liveSosPending} onClick={() => startDemo(topic.path)}>{copy.showDemo}</button>
+                <button type="button" className={styles.disabledAction} disabled={!canLaunch || liveSosPending} onClick={() => startDemo(topic.path)}>{copy.showDemo}</button>
               </div>
             </details>
           ))}
@@ -90,7 +94,7 @@ export function GuidePage() {
       </section>;
     })}
     {demoError && <p role="alert">{demoError}</p>}
-    {activeTour && DEMO_CAN_LAUNCH && !liveSosPending && <DemoHost app="admin" userId={user?.id ?? 'unknown'} tour={activeTour} scopes={demoScopes} name={user?.name ?? 'Demo Administrator'} isSuperadmin={Boolean(user?.is_superadmin)} onExit={() => setActiveTour(null)} onFail={setDemoError}
+    {activeTour && canLaunch && !liveSosPending && <DemoHost onSection={record} app="admin" userId={user?.id ?? 'unknown'} tour={activeTour} scopes={demoScopes} name={user?.name ?? 'Demo Administrator'} isSuperadmin={Boolean(user?.is_superadmin)} onExit={() => setActiveTour(null)} onFail={setDemoError}
       emergency={canReadSos ? {
         label: liveSosPending ? `Open live SOS console (${openSosCount})` : 'Open live SOS console',
         alert: liveSosPending ? 'An active live SOS case is waiting. Leave practice to handle the real case.' : sosQueueUnverified ? 'The live SOS queue could not be verified. Leave practice to check the real safety queue.' : undefined,

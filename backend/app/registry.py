@@ -58,6 +58,8 @@ from app.modules.field import router as field_router
 from app.modules.field_ops import router as field_ops_router
 from app.modules.field_ops.models import SyncPushReceipt
 from app.modules.flags.models import VisitFlag
+from app.modules.guide_checks import router as guide_checks_router
+from app.modules.guide_checks.models import GuideCheck
 from app.modules.jobs import router as jobs_router
 from app.modules.jobs.models import Job
 from app.modules.mail import router as mail_router
@@ -137,6 +139,7 @@ DOCUMENT_MODELS: list[type[Document]] = [
     Invoice,
     BillingDeletion,
     Payment,
+    GuideCheck,
 ]
 
 CARE_DOCUMENT_MODELS: list[type[Document]] = [
@@ -227,6 +230,8 @@ ROUTERS: list[APIRouter] = [
     agreements_public_router,
     billing_admin_router,
     billing_public_router,
+    guide_checks_router.router,
+    guide_checks_router.admin_router,
 ]
 
 

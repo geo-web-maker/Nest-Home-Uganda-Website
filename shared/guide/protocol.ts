@@ -2,8 +2,9 @@ export const READY_TIMEOUT_MS = 8_000;
 export type FrameMessage = {
   source: 'nest-demo';
   session: string;
-  type: 'ready' | 'tour-started' | 'tour-ended' | 'exit-requested' | 'failed';
+  type: 'ready' | 'tour-started' | 'section-done' | 'tour-ended' | 'exit-requested' | 'failed';
   reason?: string;
+  section?: { key: string; version: number; skipped: number; missing: number };
 };
 export type HostMessage = {
   source: 'nest-demo';

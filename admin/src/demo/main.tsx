@@ -13,7 +13,7 @@ import { Component as AdminApp } from '../features/admin/AdminApp';
 import { ADMIN_TOURS } from '../guide/tours';
 import { visibleNav } from '../features/admin/nav';
 import { GuideTourRunner } from '../shared/guide/TourRunner';
-import type { HostMessage } from '../../../shared/guide/protocol';
+import type { FrameMessage, HostMessage } from '../../../shared/guide/protocol';
 import '@shared/lib/i18n';
 import '@shared/design/tokens.css';
 import '@shared/design/fonts.css';
@@ -21,8 +21,8 @@ import '@shared/design/global.css';
 import '@shared/design/motion.css';
 
 const session = Array.from(crypto.getRandomValues(new Uint8Array(24)), (value) => value.toString(16).padStart(2, '0')).join('');
-const frameMessage = (type: 'ready' | 'tour-started' | 'tour-ended' | 'exit-requested' | 'failed', reason?: string) => {
-  window.parent.postMessage({ source: 'nest-demo', session, type, reason }, window.location.origin);
+const frameMessage = (type: FrameMessage['type'], reason?: string, section?: FrameMessage['section']) => {
+  window.parent.postMessage({ source: 'nest-demo', session, type, reason, section }, window.location.origin);
 };
 const queryClient = createQueryClient({ defaultOptions: { queries: { networkMode: 'offlineFirst', gcTime: 60_000 }, mutations: { networkMode: 'always' } } });
 
@@ -34,7 +34,7 @@ function DemoAdminRoot({ command }: { command: HostMessage }) {
   const permittedTours = ADMIN_TOURS.filter((tour) => tourPaths.has(tour.path));
   return <>
     <Routes><Route path="admin/*" element={<LegacyAdminRedirect />} /><Route path="/*" element={<AdminApp />} /></Routes>
-    <GuideTourRunner tours={permittedTours} initialTour={command.tour} scopes={command.scopes} isSuperadmin={Boolean(command.isSuperadmin)} onFinish={onFinish} />
+    <GuideTourRunner tours={permittedTours} initialTour={command.tour} scopes={command.scopes} isSuperadmin={Boolean(command.isSuperadmin)} onFinish={onFinish} onSection={(section) => frameMessage('section-done', undefined, section)} />
   </>;
 }
 

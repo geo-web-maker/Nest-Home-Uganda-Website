@@ -2806,6 +2806,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/guide-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checklist */
+        get: operations["checklist_api_v1_admin_guide_checks_get"];
+        /** Set Passed */
+        put: operations["set_passed_api_v1_admin_guide_checks_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/jobs": {
         parameters: {
             query?: never;
@@ -4088,6 +4106,40 @@ export interface paths {
         head?: never;
         /** Update My Auto Sso Settings */
         patch: operations["update_my_auto_sso_settings_api_v1_auth_auto_sso_patch"];
+        trace?: never;
+    };
+    "/api/v1/auth/guide-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Run */
+        post: operations["record_run_api_v1_auth_guide_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/guide-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Guide Status */
+        get: operations["guide_status_api_v1_auth_guide_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/auth/handoff": {
@@ -9475,6 +9527,23 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PassBody */
+        PassBody: {
+            /**
+             * App
+             * @enum {string}
+             */
+            app: "admin" | "nurse";
+            /** Key */
+            key: string;
+            /** Passed */
+            passed: boolean;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "desktopBrowser" | "phoneBrowser" | "androidNurse" | "androidAdmin";
+        };
         /** PasskeyOptionsRequest */
         PasskeyOptionsRequest: {
             /** Name */
@@ -9988,6 +10057,33 @@ export interface components {
             created_at: string;
             /** Id */
             id: string;
+        };
+        /** RunBody */
+        RunBody: {
+            /**
+             * App
+             * @enum {string}
+             */
+            app: "admin" | "nurse";
+            /** Key */
+            key: string;
+            /**
+             * Missing
+             * @default 0
+             */
+            missing: number;
+            /**
+             * Skipped
+             * @default 0
+             */
+            skipped: number;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "desktopBrowser" | "phoneBrowser" | "androidNurse" | "androidAdmin";
+            /** Version */
+            version: number;
         };
         /** SOSBody */
         SOSBody: {
@@ -17210,6 +17306,72 @@ export interface operations {
             };
         };
     };
+    checklist_api_v1_admin_guide_checks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                mail_totp?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_passed_api_v1_admin_guide_checks_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                mail_totp?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PassBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_list_api_v1_admin_jobs_get: {
         parameters: {
             query?: {
@@ -20231,6 +20393,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_run_api_v1_auth_guide_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guide_status_api_v1_auth_guide_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

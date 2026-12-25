@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import type { GuideAdvanceEvent, GuideTourDefinition, GuideTourStep } from './tourTypes';
 import { GUIDE_TOUR_COPY as copy } from './copy';
 import './tour-runner.css';
+import type { DemoSection } from './sections';
 
 type Props = {
   tours: readonly GuideTourDefinition[];
@@ -10,6 +11,8 @@ type Props = {
   scopes: readonly string[];
   isSuperadmin?: boolean;
   onFinish: (result: 'complete' | 'stopped') => void;
+  /** Called when the user gets past the last step of one tour. */
+  onSection?: (section: DemoSection) => void;
 };
 
 type CardPosition = 'top' | 'bottom' | 'middle';
@@ -31,7 +34,7 @@ function findAnchor(anchor?: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-guide="${anchor.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`);
 }
 
-export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = false, onFinish }: Props) {
+export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = false, onFinish, onSection }: Props) {
   const location = useLocation();
   const navigate = useNavigate();
   const [queue, setQueue] = useState<GuideTourDefinition[]>([]);
@@ -45,6 +48,8 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
   const previousTarget = useRef<HTMLElement | null>(null);
   const finished = useRef(false);
   const actionNavigation = useRef(false);
+  const skippedSteps = useRef(new Set<string>());
+  const missingSteps = useRef(new Set<string>());
 
   const availableTours = useMemo(() => tours
     .filter((tour) => isSuperadmin || hasGuideScopes(scopes, tour.scopes ?? []))
@@ -143,13 +148,19 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
       setStepIndex((value) => value + 1);
       return;
     }
+    const count = (steps: Set<string>) => [...steps].filter((id) => id.startsWith(`${currentTour.key}#`)).length;
+    onSection?.({ key: currentTour.key, version: currentTour.version, skipped: count(skippedSteps.current), missing: count(missingSteps.current) });
     if (tourIndex < queue.length - 1) {
       setTourIndex((value) => value + 1);
       setStepIndex(0);
       return;
     }
     finish('complete');
-  }, [currentTour, stepIndex, tourIndex, queue.length, finish]);
+  }, [currentTour, stepIndex, tourIndex, queue.length, finish, onSection]);
+
+  useEffect(() => {
+    if (missingAnchor && currentTour) missingSteps.current.add(`${currentTour.key}#${stepIndex}`);
+  }, [missingAnchor, currentTour, stepIndex]);
 
   useEffect(() => {
     if (!currentStep?.advance) return;
@@ -207,6 +218,7 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
   const skip = () => {
     actionNavigation.current = false;
     setAdvanced(false);
+    if (currentStep?.advance && currentTour) skippedSteps.current.add(`${currentTour.key}#${stepIndex}`);
     goNext();
   };
 

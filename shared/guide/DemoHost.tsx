@@ -5,6 +5,7 @@ import { READY_TIMEOUT_MS, readFrameMessage, type HostMessage } from './protocol
 import { DEMO_COPY as copy } from './copy';
 import { hasOpenDialog } from './dialogOpen';
 import './demo-host.css';
+import type { DemoSection } from './sections';
 
 type Props = {
   tour: string;
@@ -16,6 +17,7 @@ type Props = {
   onExit: () => void;
   onFail: (message: string) => void;
   onComplete?: () => void;
+  onSection?: (section: DemoSection) => void;
   emergency?: { label: string; open: () => void; alert?: string };
 };
 
@@ -40,7 +42,7 @@ async function clearDemoDatabases(): Promise<void> {
   })));
 }
 
-export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSuperadmin = false, onExit, onFail, onComplete, emergency }: Props) {
+export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSuperadmin = false, onExit, onFail, onComplete, onSection, emergency }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const exitButton = useRef<HTMLButtonElement>(null);
   const failed = useRef(false);
@@ -51,8 +53,8 @@ export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSupe
   const readyTimer = useRef<number | null>(null);
   const [ready, setReady] = useState(false);
   const [closing, setClosing] = useState(false);
-  const latest = useRef({ tour, scopes, app, userId, name, isSuperadmin, onExit, onFail, onComplete, emergency });
-  latest.current = { tour, scopes, app, userId, name, isSuperadmin, onExit, onFail, onComplete, emergency };
+  const latest = useRef({ tour, scopes, app, userId, name, isSuperadmin, onExit, onFail, onComplete, onSection, emergency });
+  latest.current = { tour, scopes, app, userId, name, isSuperadmin, onExit, onFail, onComplete, onSection, emergency };
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -100,9 +102,13 @@ export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSupe
         peer?.postMessage(payload, window.location.origin);
         return;
       }
-      const message = readFrameMessage(event, peer, session.current, ['tour-started', 'tour-ended', 'exit-requested', 'failed']);
+      const message = readFrameMessage(event, peer, session.current, ['tour-started', 'section-done', 'tour-ended', 'exit-requested', 'failed']);
       if (!message) return;
       if (message.type === 'failed') { fail(); return; }
+      if (message.type === 'section-done') {
+        if (message.section) latest.current.onSection?.(message.section);
+        return;
+      }
       if (message.type === 'tour-ended') {
         if (message.reason === 'complete') {
           const key = `nest.guide.progress.${latest.current.app}.${latest.current.userId || 'unknown'}`;

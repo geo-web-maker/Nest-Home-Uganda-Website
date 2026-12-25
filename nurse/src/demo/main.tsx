@@ -1,13 +1,13 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { readHostMessage } from '../../../shared/guide/protocol';
+import { readHostMessage, type FrameMessage } from '../../../shared/guide/protocol';
 import { hasOpenDialog } from '../../../shared/guide/dialogOpen';
 import { seedNurseDemoData } from './server';
 import './styles.css';
 
 const session = Array.from(crypto.getRandomValues(new Uint8Array(24)), (value) => value.toString(16).padStart(2, '0')).join('');
-const frameMessage = (type: 'ready' | 'tour-started' | 'tour-ended' | 'exit-requested' | 'failed', reason?: string) => {
-  window.parent.postMessage({ source: 'nest-demo', session, type, reason }, window.location.origin);
+const frameMessage = (type: FrameMessage['type'], reason?: string, section?: FrameMessage['section']) => {
+  window.parent.postMessage({ source: 'nest-demo', session, type, reason, section }, window.location.origin);
 };
 
 function DemoNotice() {
@@ -43,7 +43,7 @@ async function start(): Promise<void> {
         import('../app/App'), import('../components/ClientErrorBoundary'), import('../styles.css'), import('../features/careforms/careforms.css'),
       ]);
       createRoot(document.getElementById('root')!).render(
-        <StrictMode><ClientErrorBoundary><><App demoTour={{ tour: command.tour, scopes: command.scopes, onFinish: (result) => frameMessage('tour-ended', result) }} /><DemoNotice /></></ClientErrorBoundary></StrictMode>,
+        <StrictMode><ClientErrorBoundary><><App demoTour={{ tour: command.tour, scopes: command.scopes, onFinish: (result) => frameMessage('tour-ended', result), onSection: (section) => frameMessage('section-done', undefined, section) }} /><DemoNotice /></></ClientErrorBoundary></StrictMode>,
       );
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       frameMessage('tour-started');

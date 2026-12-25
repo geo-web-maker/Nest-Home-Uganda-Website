@@ -29,7 +29,11 @@ SUPERADMIN_ONLY_PATHS = {
 }
 # The test-account screen is superadmin plus verified authenticator session (a dependency, not a scope).
 # Automatic-SSO controls use the same kind of dependency.
-SUPERADMIN_TOTP_PREFIXES = ("/api/v1/admin/test-accounts", "/api/v1/admin/security/auto-sso")
+SUPERADMIN_TOTP_PREFIXES = (
+    "/api/v1/admin/test-accounts",
+    "/api/v1/admin/security/auto-sso",
+    "/api/v1/admin/guide-checks",
+)
 # A GET that lists assignment candidates (users who could supervise a nurse). It is gated by
 # nurses:write on purpose, so read-only staff cannot enumerate accounts.
 WRITE_GATED_READS = {

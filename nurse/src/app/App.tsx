@@ -59,6 +59,7 @@ import { useNurseNativeHandoff } from '../features/authentication/useNurseNative
 import { scopesFromAccessToken } from '../guide/scopes';
 import { isDemo } from '../shared/guide/isDemo';
 import { GuideTourRunner } from '../shared/guide/TourRunner';
+import type { DemoSection } from '../shared/guide/sections';
 import { NURSE_TOURS } from '../guide/tours';
 
 type ConsentRequirement = FieldConsentRequirement;
@@ -79,7 +80,7 @@ function loginFailureMessage(error: unknown): string {
   if (status >= 500) return copy.login.serverError;
   return copy.login.failed;
 }
-export type NurseDemoTourLaunch = { tour: string; scopes: readonly string[]; onFinish: (result: 'complete' | 'stopped') => void };
+export type NurseDemoTourLaunch = { tour: string; scopes: readonly string[]; onFinish: (result: 'complete' | 'stopped') => void; onSection?: (section: DemoSection) => void };
 
 export function App({ demoTour }: { demoTour?: NurseDemoTourLaunch } = {}) { return <BrowserRouter><NurseWorkspace demoTour={demoTour} /></BrowserRouter>; }
 
@@ -674,7 +675,7 @@ function NurseWorkspace({ demoTour }: { demoTour?: NurseDemoTourLaunch }) {
             void signOut();
           }}
         />
-        {demoTour && <GuideTourRunner tours={NURSE_TOURS} initialTour={demoTour.tour} scopes={demoTour.scopes} onFinish={demoTour.onFinish} />}
+        {demoTour && <GuideTourRunner tours={NURSE_TOURS} initialTour={demoTour.tour} scopes={demoTour.scopes} onFinish={demoTour.onFinish} onSection={demoTour.onSection} />}
       </AppShell>
     </CareFormsProvider>
   );

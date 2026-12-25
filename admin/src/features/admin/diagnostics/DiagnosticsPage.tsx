@@ -6,12 +6,13 @@ import { useAuth } from '../auth/useAuth';
 import { AgreementDiagnostics } from '../agreements/AgreementDiagnostics';
 import { MailDiagnosticsSection } from '../mail/MailDiagnosticsSection';
 import { AuthenticatorSection } from './AuthenticatorSection';
+import { PracticeToursSection } from './PracticeToursSection';
 import { PushDiagnosticsSection } from './PushDiagnosticsSection';
 import { ReleaseChecksSection } from './ReleaseChecksSection';
 import { SmsDiagnosticsSection } from './SmsDiagnosticsSection';
 import { TestAccountsSection } from './TestAccountsSection';
 
-type Section = 'authenticator' | 'test-accounts' | 'email' | 'sms' | 'push' | 'agreements' | 'releases';
+type Section = 'authenticator' | 'test-accounts' | 'email' | 'sms' | 'push' | 'agreements' | 'releases' | 'tours';
 
 const TABS = [
   { value: 'authenticator', label: 'Authenticator' },
@@ -21,6 +22,7 @@ const TABS = [
   { value: 'push', label: 'Push' },
   { value: 'agreements', label: 'Agreements' },
   { value: 'releases', label: 'Releases' },
+  { value: 'tours', label: 'Practice tours' },
 ] as const;
 
 /**
@@ -42,6 +44,7 @@ export function DiagnosticsPage() {
         {section === 'email' ? <MailDiagnosticsSection /> : null}
         {section === 'sms' ? <SmsDiagnosticsSection /> : null}
         {section === 'push' ? <PushDiagnosticsSection /> : null}
+        {section === 'tours' ? <PracticeToursSection /> : null}
         {section === 'releases' ? <ReleaseChecksSection /> : null}
         {section === 'agreements' ? <AgreementDiagnostics canRunWorkflow canSeedTemplate /> : null}
         </div>

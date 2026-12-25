@@ -754,6 +754,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/applications/{application_id}/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Document */
+        get: operations["admin_document_api_v1_admin_applications__application_id__documents__document_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/applications/{application_id}/message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Message */
+        get: operations["admin_message_api_v1_admin_applications__application_id__message_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/applications/{application_id}/notes": {
         parameters: {
             query?: never;
@@ -843,6 +877,23 @@ export interface paths {
         head?: never;
         /** Admin Update */
         patch: operations["admin_update_api_v1_admin_articles__item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/billing/agreement-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agreement Options */
+        get: operations["agreement_options_api_v1_admin_billing_agreement_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/billing/deletions": {
@@ -1751,6 +1802,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/care/ops/backup/drill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ops Restore Drill Status
+         * @description Latest automatic restore drill result for each database.
+         */
+        get: operations["ops_restore_drill_status_api_v1_admin_care_ops_backup_drill_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/care/ops/backup/drill/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Restore Drill Now
+         * @description Restore the latest backups into a throwaway database; live data is only read.
+         */
+        post: operations["run_restore_drill_now_api_v1_admin_care_ops_backup_drill_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/care/ops/backup/github/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dispatch Github Backup Test
+         * @description Dispatch the repository's real backup.yml workflow; force opts into a full fallback dump.
+         */
+        post: operations["dispatch_github_backup_test_api_v1_admin_care_ops_backup_github_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/care/ops/backup/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ops Backup Health
+         * @description Live, secret-safe diagnostics for internal and GitHub backup paths.
+         */
+        get: operations["ops_backup_health_api_v1_admin_care_ops_backup_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/care/ops/backup/internal/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Internal Backup Test
+         * @description Run a real encrypted backup now; it never restores over or changes the live database.
+         */
+        post: operations["run_internal_backup_test_api_v1_admin_care_ops_backup_internal_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/care/ops/status": {
         parameters: {
             query?: never;
@@ -2327,7 +2478,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Import Content Stream */
+        /**
+         * Import Content Stream
+         * @description Import with newline-delimited progress events, keeping the existing ZIP uploaded once.
+         */
         post: operations["import_content_stream_api_v1_admin_content_transfer_import_stream_post"];
         delete?: never;
         options?: never;
@@ -2646,6 +2800,24 @@ export interface paths {
         /** Admin Summary */
         get: operations["admin_summary_api_v1_admin_feedback__form_id__summary_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/guide-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checklist */
+        get: operations["checklist_api_v1_admin_guide_checks_get"];
+        /** Set Passed */
+        put: operations["set_passed_api_v1_admin_guide_checks_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3935,6 +4107,40 @@ export interface paths {
         head?: never;
         /** Update My Auto Sso Settings */
         patch: operations["update_my_auto_sso_settings_api_v1_auth_auto_sso_patch"];
+        trace?: never;
+    };
+    "/api/v1/auth/guide-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Run */
+        post: operations["record_run_api_v1_auth_guide_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/guide-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Guide Status */
+        get: operations["guide_status_api_v1_auth_guide_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/auth/handoff": {
@@ -6466,6 +6672,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/media/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Image */
+        get: operations["public_image_api_v1_public_media__media_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/pages/{key}": {
         parameters: {
             query?: never;
@@ -6847,10 +7070,14 @@ export interface components {
             cv_file_name: string;
             /** Decline Reason */
             decline_reason: string | null;
+            /** Education */
+            education: components["schemas"]["EducationOut"][];
             /** Email */
             email: string;
             /** Events */
             events: components["schemas"]["ApplicationEventOut"][];
+            /** Experience */
+            experience: components["schemas"]["ExperienceEntry"][];
             /** Experience Years */
             experience_years: number;
             /** Id */
@@ -6867,6 +7094,12 @@ export interface components {
             qualification: string;
             /** Rating */
             rating: number | null;
+            /** Registration Expiry */
+            registration_expiry: string;
+            /** Registration File Available */
+            registration_file_available: boolean;
+            /** Registration File Name */
+            registration_file_name: string;
             /** Registration Number */
             registration_number: string;
             /**
@@ -6926,8 +7159,33 @@ export interface components {
          * @description Only fields that are present change. `rating: null` clears the rating.
          */
         ApplicationUpdate: {
+            /**
+             * Create Account
+             * @default true
+             */
+            create_account: boolean;
             /** Decline Reason */
             decline_reason?: string | null;
+            /**
+             * Interview Location
+             * @default
+             */
+            interview_location: string;
+            /**
+             * Interview When
+             * @default
+             */
+            interview_when: string;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /**
+             * Notify
+             * @default true
+             */
+            notify: boolean;
             /** Rating */
             rating?: number | null;
             /** Stage */
@@ -7133,6 +7391,16 @@ export interface components {
              */
             subject: string;
         };
+        /** BackupTestBody */
+        BackupTestBody: {
+            /** Confirm */
+            confirm: boolean;
+            /**
+             * Force
+             * @default true
+             */
+            force: boolean;
+        };
         /** BillToIn */
         BillToIn: {
             /**
@@ -7173,6 +7441,11 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_import_content_stream_api_v1_admin_content_transfer_import_stream_post */
+        Body_import_content_stream_api_v1_admin_content_transfer_import_stream_post: {
+            /** File */
+            file: string;
+        };
         /** Body_public_create_api_v1_public_applications_post */
         Body_public_create_api_v1_public_applications_post: {
             /** Area */
@@ -7187,9 +7460,21 @@ export interface components {
              */
             cover_note: string;
             /** Cv */
-            cv: string;
+            cv?: string | null;
+            /**
+             * Education
+             * @default
+             */
+            education: string;
+            /** Education Files */
+            education_files?: string[] | null;
             /** Email */
             email: string;
+            /**
+             * Experience
+             * @default
+             */
+            experience: string;
             /** Experience Years */
             experience_years: string;
             /**
@@ -7203,6 +7488,13 @@ export interface components {
             phone: string;
             /** Qualification */
             qualification: string;
+            /**
+             * Registration Expiry
+             * @default
+             */
+            registration_expiry: string;
+            /** Registration File */
+            registration_file?: string | null;
             /**
              * Registration Number
              * @default
@@ -7639,6 +7931,29 @@ export interface components {
             /** Visit Id */
             visit_id?: string | null;
         };
+        /** EducationOut */
+        EducationOut: {
+            /** Course */
+            course: string;
+            /** File Available */
+            file_available: boolean;
+            /** File Name */
+            file_name: string;
+            /** Id */
+            id: string;
+            /** Institution */
+            institution: string;
+            /** Level */
+            level: string;
+            /** Level Label */
+            level_label: string;
+            /** Result */
+            result: string;
+            /** Subjects */
+            subjects: string;
+            /** Year */
+            year: number;
+        };
         /** EnabledBody */
         EnabledBody: {
             /** Enabled */
@@ -7653,12 +7968,20 @@ export interface components {
         };
         /** EnquiryCreate */
         EnquiryCreate: {
-            /** Area */
+            /**
+             * Area
+             * @default
+             */
             area: string;
             /** Consent */
             consent: boolean;
             /** Email */
             email?: string | null;
+            /**
+             * General
+             * @default false
+             */
+            general: boolean;
             /** Name */
             name: string;
             /**
@@ -7670,13 +7993,10 @@ export interface components {
             phone: string;
             /** Preferred Start */
             preferred_start?: ("today" | "this_week" | "later" | "not_sure") | null;
-            /**
-             * Relationship
-             * @enum {string}
-             */
-            relationship: "self" | "parent" | "spouse" | "child" | "other";
+            /** Relationship */
+            relationship?: ("self" | "parent" | "spouse" | "child" | "other") | null;
             /** Service Ids */
-            service_ids: string[];
+            service_ids?: string[];
             /**
              * Website
              * @default
@@ -7729,11 +8049,8 @@ export interface components {
             preferred_start: ("today" | "this_week" | "later" | "not_sure") | null;
             /** Reference */
             reference: string;
-            /**
-             * Relationship
-             * @enum {string}
-             */
-            relationship: "self" | "parent" | "spouse" | "child" | "other";
+            /** Relationship */
+            relationship: ("self" | "parent" | "spouse" | "child" | "other") | null;
             /** Services */
             services: components["schemas"]["EnquiryServiceOut"][];
             /**
@@ -7802,10 +8119,18 @@ export interface components {
          * @description Entered by staff from a phone call. No consent box, so no visitor SMS is sent.
          */
         EnquiryManualIn: {
-            /** Area */
+            /**
+             * Area
+             * @default
+             */
             area: string;
             /** Email */
             email?: string | null;
+            /**
+             * General
+             * @default false
+             */
+            general: boolean;
             /** Name */
             name: string;
             /**
@@ -7817,13 +8142,10 @@ export interface components {
             phone: string;
             /** Preferred Start */
             preferred_start?: ("today" | "this_week" | "later" | "not_sure") | null;
-            /**
-             * Relationship
-             * @enum {string}
-             */
-            relationship: "self" | "parent" | "spouse" | "child" | "other";
+            /** Relationship */
+            relationship?: ("self" | "parent" | "spouse" | "child" | "other") | null;
             /** Service Ids */
-            service_ids: string[];
+            service_ids?: string[];
         };
         /** EnquiryServiceOut */
         EnquiryServiceOut: {
@@ -7881,6 +8203,30 @@ export interface components {
              * @enum {string}
              */
             source: "app_auto" | "app_manual" | "pwa_manual";
+        };
+        /** ExperienceEntry */
+        ExperienceEntry: {
+            /**
+             * Current
+             * @default false
+             */
+            current: boolean;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Employer */
+            employer: string;
+            /**
+             * End
+             * @default
+             */
+            end: string;
+            /** Role */
+            role: string;
+            /** Start */
+            start: string;
         };
         /**
          * FaqAdminOut
@@ -8326,7 +8672,12 @@ export interface components {
              * Department
              * @enum {string}
              */
-            department: "clinical" | "care" | "admin";
+            department: "clinical" | "care" | "admin" | "other";
+            /**
+             * Department Label
+             * @default
+             */
+            department_label: string;
             /** Description */
             description: {
                 [key: string]: string;
@@ -8339,6 +8690,8 @@ export interface components {
             published: boolean;
             /** Registration Required */
             registration_required: boolean;
+            /** Registration Section */
+            registration_section?: boolean | null;
             /** Requirements */
             requirements: {
                 [key: string]: string;
@@ -8369,7 +8722,12 @@ export interface components {
              * @default clinical
              * @enum {string}
              */
-            department: "clinical" | "care" | "admin";
+            department: "clinical" | "care" | "admin" | "other";
+            /**
+             * Department Label
+             * @default
+             */
+            department_label: string;
             /** Description */
             description?: {
                 [key: string]: string;
@@ -8386,6 +8744,8 @@ export interface components {
              * @default false
              */
             registration_required: boolean;
+            /** Registration Section */
+            registration_section?: boolean | null;
             /** Requirements */
             requirements?: {
                 [key: string]: string;
@@ -8414,7 +8774,12 @@ export interface components {
              * Department
              * @enum {string}
              */
-            department: "clinical" | "care" | "admin";
+            department: "clinical" | "care" | "admin" | "other";
+            /**
+             * Department Label
+             * @default
+             */
+            department_label: string;
             /** Description */
             description: string;
             /** Id */
@@ -8423,6 +8788,11 @@ export interface components {
             location: string;
             /** Registration Required */
             registration_required: boolean;
+            /**
+             * Registration Section
+             * @default true
+             */
+            registration_section: boolean;
             /** Requirements */
             requirements: string;
             /** Title */
@@ -8438,7 +8808,9 @@ export interface components {
             /** Closes On */
             closes_on?: string | null;
             /** Department */
-            department?: ("clinical" | "care" | "admin") | null;
+            department?: ("clinical" | "care" | "admin" | "other") | null;
+            /** Department Label */
+            department_label?: string | null;
             /** Description */
             description?: {
                 [key: string]: string;
@@ -8449,6 +8821,8 @@ export interface components {
             published?: boolean | null;
             /** Registration Required */
             registration_required?: boolean | null;
+            /** Registration Section */
+            registration_section?: boolean | null;
             /** Requirements */
             requirements?: {
                 [key: string]: string;
@@ -8651,6 +9025,20 @@ export interface components {
             is_read?: boolean | null;
             /** Is Starred */
             is_starred?: boolean | null;
+        };
+        /** MessagePreview */
+        MessagePreview: {
+            /** Message */
+            message: string;
+            /**
+             * Sender
+             * @default
+             */
+            sender: string;
+            /** Sms */
+            sms: string;
+            /** Subject */
+            subject: string;
         };
         /** MessageTemplatePatch */
         MessageTemplatePatch: {
@@ -9140,6 +9528,23 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PassBody */
+        PassBody: {
+            /**
+             * App
+             * @enum {string}
+             */
+            app: "admin" | "nurse";
+            /** Key */
+            key: string;
+            /** Passed */
+            passed: boolean;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "desktopBrowser" | "phoneBrowser" | "androidNurse" | "androidAdmin";
+        };
         /** PasskeyOptionsRequest */
         PasskeyOptionsRequest: {
             /** Name */
@@ -9598,7 +10003,7 @@ export interface components {
         /** ResetIn */
         ResetIn: {
             /** Delivery */
-            delivery?: ("email" | "sms" | "temp_password")[];
+            delivery?: ("email" | "sms" | "temp_password" | "link")[];
         };
         /** ResetOut */
         ResetOut: {
@@ -9606,6 +10011,8 @@ export interface components {
             delivered?: {
                 [key: string]: string;
             };
+            /** Link */
+            link?: string | null;
             /** Status */
             status: string;
             /** Temp Password */
@@ -9651,6 +10058,33 @@ export interface components {
             created_at: string;
             /** Id */
             id: string;
+        };
+        /** RunBody */
+        RunBody: {
+            /**
+             * App
+             * @enum {string}
+             */
+            app: "admin" | "nurse";
+            /** Key */
+            key: string;
+            /**
+             * Missing
+             * @default 0
+             */
+            missing: number;
+            /**
+             * Skipped
+             * @default 0
+             */
+            skipped: number;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "desktopBrowser" | "phoneBrowser" | "androidNurse" | "androidAdmin";
+            /** Version */
+            version: number;
         };
         /** SOSBody */
         SOSBody: {
@@ -10514,7 +10948,7 @@ export interface components {
          */
         UserInvite: {
             /** Delivery */
-            delivery?: ("email" | "sms" | "temp_password")[];
+            delivery?: ("email" | "sms" | "temp_password" | "link")[];
             /**
              * Email
              * Format: email
@@ -10731,6 +11165,8 @@ export interface components {
             kind: string;
             /** Last Login */
             last_login: string | null;
+            /** Link */
+            link?: string | null;
             /** Name */
             name: string;
             /**
@@ -12312,6 +12748,73 @@ export interface operations {
             };
         };
     };
+    admin_document_api_v1_admin_applications__application_id__documents__document_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_message_api_v1_admin_applications__application_id__message_get: {
+        parameters: {
+            query: {
+                stage: "received" | "shortlisted" | "interview" | "checks" | "offer" | "hired" | "declined";
+                location?: string;
+                when?: string;
+            };
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_add_note_api_v1_admin_applications__application_id__notes_post: {
         parameters: {
             query?: never;
@@ -12657,6 +13160,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArticleAdminOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agreement_options_api_v1_admin_billing_agreement_options_get: {
+        parameters: {
+            query?: {
+                practice?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -14654,6 +15188,145 @@ export interface operations {
             };
         };
     };
+    ops_restore_drill_status_api_v1_admin_care_ops_backup_drill_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    run_restore_drill_now_api_v1_admin_care_ops_backup_drill_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupTestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dispatch_github_backup_test_api_v1_admin_care_ops_backup_github_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupTestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ops_backup_health_api_v1_admin_care_ops_backup_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    run_internal_backup_test_api_v1_admin_care_ops_backup_internal_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupTestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ops_status_api_v1_admin_care_ops_status_get: {
         parameters: {
             query?: never;
@@ -15774,7 +16447,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": components["schemas"]["Body_import_content_api_v1_admin_content_transfer_import_post"];
+                "multipart/form-data": components["schemas"]["Body_import_content_stream_api_v1_admin_content_transfer_import_stream_post"];
             };
         };
         responses: {
@@ -15784,7 +16457,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/x-ndjson": string;
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -16621,6 +17294,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FormSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checklist_api_v1_admin_guide_checks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                mail_totp?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_passed_api_v1_admin_guide_checks_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                mail_totp?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PassBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -19655,6 +20394,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_run_api_v1_auth_guide_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guide_status_api_v1_auth_guide_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
@@ -24203,7 +24993,9 @@ export interface operations {
     public_create_api_v1_public_applications_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-turnstile-token"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -24404,6 +25196,7 @@ export interface operations {
             };
             header?: {
                 "user-agent"?: string | null;
+                "x-turnstile-token"?: string | null;
                 "accept-language"?: string | null;
             };
             path?: never;
@@ -24507,6 +25300,7 @@ export interface operations {
                 lang?: string | null;
             };
             header?: {
+                "x-turnstile-token"?: string | null;
                 "accept-language"?: string | null;
             };
             path: {
@@ -24595,6 +25389,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobPublicOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_image_api_v1_public_media__media_id__get: {
+        parameters: {
+            query?: {
+                /** @description Wanted width in pixels */
+                w?: number | null;
+            };
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

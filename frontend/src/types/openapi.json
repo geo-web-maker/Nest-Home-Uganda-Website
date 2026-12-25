@@ -7349,6 +7349,46 @@
         "title": "Page[TestimonialAdminOut]",
         "type": "object"
       },
+      "PassBody": {
+        "properties": {
+          "app": {
+            "enum": [
+              "admin",
+              "nurse"
+            ],
+            "title": "App",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "target": {
+            "enum": [
+              "desktopBrowser",
+              "phoneBrowser",
+              "androidNurse",
+              "androidAdmin"
+            ],
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "app",
+          "key",
+          "passed"
+        ],
+        "title": "PassBody",
+        "type": "object"
+      },
       "PasskeyOptionsRequest": {
         "additionalProperties": false,
         "properties": {
@@ -8545,6 +8585,61 @@
           "answers"
         ],
         "title": "ResponseOut",
+        "type": "object"
+      },
+      "RunBody": {
+        "properties": {
+          "app": {
+            "enum": [
+              "admin",
+              "nurse"
+            ],
+            "title": "App",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "missing": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Missing",
+            "type": "integer"
+          },
+          "skipped": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "target": {
+            "enum": [
+              "desktopBrowser",
+              "phoneBrowser",
+              "androidNurse",
+              "androidAdmin"
+            ],
+            "title": "Target",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target",
+          "app",
+          "key",
+          "version"
+        ],
+        "title": "RunBody",
         "type": "object"
       },
       "SOSBody": {
@@ -21713,6 +21808,118 @@
         ]
       }
     },
+    "/api/v1/admin/guide-checks": {
+      "get": {
+        "operationId": "checklist_api_v1_admin_guide_checks_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Checklist",
+        "tags": [
+          "guide"
+        ]
+      },
+      "put": {
+        "operationId": "set_passed_api_v1_admin_guide_checks_put",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Passed",
+        "tags": [
+          "guide"
+        ]
+      }
+    },
     "/api/v1/admin/jobs": {
       "get": {
         "operationId": "admin_list_api_v1_admin_jobs_get",
@@ -26979,6 +27186,69 @@
         "summary": "Update My Auto Sso Settings",
         "tags": [
           "auth-auto-sso"
+        ]
+      }
+    },
+    "/api/v1/auth/guide-runs": {
+      "post": {
+        "operationId": "record_run_api_v1_auth_guide_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Record Run",
+        "tags": [
+          "guide"
+        ]
+      }
+    },
+    "/api/v1/auth/guide-status": {
+      "get": {
+        "operationId": "guide_status_api_v1_auth_guide_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Guide Status",
+        "tags": [
+          "guide"
         ]
       }
     },
