@@ -33,7 +33,9 @@ async def test_honeypot_is_rejected_without_touching_the_database(
 ) -> None:
     r = await client.post(URL, data=fields(website="http://spam.example"), files=cv())
     assert r.status_code == 422
-    assert r.json() == error_body(
+    body = r.json()
+    assert body["error"].pop("request_id")
+    assert body == error_body(
         "validation_error", "We couldn't send that. Please try WhatsApp or call us."
     )
 

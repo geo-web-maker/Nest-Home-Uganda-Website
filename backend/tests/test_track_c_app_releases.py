@@ -61,7 +61,7 @@ def test_web_bundle_release_needs_bundle_key_on_web_and_a_hash():
         AppReleaseCreate(**base, platform="android", bundle_key="bundles/a.zip", sha256="a" * 64)
 
 
-async def test_latest_web_bundle_is_public_and_gated_by_native_code(client):
+async def test_latest_web_bundle_is_public_and_gated_by_native_code(client, mongo):
     from app.modules.app_releases.models import AppRelease
 
     await AppRelease(
@@ -80,7 +80,7 @@ async def test_latest_web_bundle_is_public_and_gated_by_native_code(client):
     assert body["update"] is True and body["version"] == "1.2.0" and body["sha256"] == "b" * 64
 
 
-async def test_latest_apk_is_per_app_and_only_when_newer(client):
+async def test_latest_apk_is_per_app_and_only_when_newer(client, mongo):
     from app.modules.app_releases.models import AppRelease
 
     await AppRelease(

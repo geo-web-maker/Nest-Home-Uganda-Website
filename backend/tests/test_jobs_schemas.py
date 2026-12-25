@@ -66,4 +66,6 @@ def test_public_job_contract_contains_only_visitor_fields() -> None:
         "requirements",
         "closes_on",
         "registration_required",
+        "department_label",
+        "registration_section",
     }

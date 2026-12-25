@@ -140,7 +140,8 @@ async def test_internal_health_is_live_and_secret_safe(monkeypatch):
         return {
             "primary": {"finished_at": "2026-12-15T00:00:00+00:00", "age_seconds": 60,
                         "fresh": True, "source": "backend", "documents": 5},
-            "care": None,
+            "care": {"finished_at": "2026-12-15T00:00:00+00:00", "age_seconds": 60,
+                     "fresh": True, "source": "backend", "documents": 3},
         }
 
     async def github():

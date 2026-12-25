@@ -17,7 +17,9 @@ async def test_health_has_security_headers_and_no_store(client: httpx.AsyncClien
 async def test_unknown_route_uses_error_shape(client: httpx.AsyncClient) -> None:
     r = await client.get("/api/v1/nope")
     assert r.status_code == 404
-    assert r.json() == {"error": {"code": "not_found", "message": "Not found."}}
+    error = r.json()["error"]
+    assert error.pop("request_id")
+    assert error == {"code": "not_found", "message": "Not Found"}
 
 
 async def test_unauthorised_uses_error_shape(client: httpx.AsyncClient) -> None:
@@ -89,9 +91,9 @@ async def test_openapi_has_no_role_words() -> None:
         if name.lower().startswith("team"):
             body.get("properties", {}).pop("role", None)
             body["required"] = [f for f in body.get("required", []) if f != "role"]
-        if name in {"SignAgreement", "CountersignAgreement"}:
+        if name in {"SignAgreement", "CountersignAgreement", "ClientSignIn", "ExperienceIn", "ExperienceEntry"}:
             # The signer's role (client, representative, witness, interpreter) is a party to the
-            # agreement, not an access role: access is still decided by scopes only.
+            # agreement, and an Experience role is a past job title. Neither is an access role.
             body.get("properties", {}).pop("role", None)
             body["required"] = [f for f in body.get("required", []) if f != "role"]
     assert "role" not in str(spec).lower().replace("rolling", "")

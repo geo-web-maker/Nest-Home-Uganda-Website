@@ -742,6 +742,13 @@
             ],
             "title": "Decline Reason"
           },
+          "education": {
+            "items": {
+              "$ref": "#/components/schemas/EducationOut"
+            },
+            "title": "Education",
+            "type": "array"
+          },
           "email": {
             "title": "Email",
             "type": "string"
@@ -751,6 +758,13 @@
               "$ref": "#/components/schemas/ApplicationEventOut"
             },
             "title": "Events",
+            "type": "array"
+          },
+          "experience": {
+            "items": {
+              "$ref": "#/components/schemas/ExperienceEntry"
+            },
+            "title": "Experience",
             "type": "array"
           },
           "experience_years": {
@@ -799,6 +813,18 @@
             ],
             "title": "Rating"
           },
+          "registration_expiry": {
+            "title": "Registration Expiry",
+            "type": "string"
+          },
+          "registration_file_available": {
+            "title": "Registration File Available",
+            "type": "boolean"
+          },
+          "registration_file_name": {
+            "title": "Registration File Name",
+            "type": "string"
+          },
           "registration_number": {
             "title": "Registration Number",
             "type": "string"
@@ -835,6 +861,11 @@
           "cover_note",
           "cv_file_name",
           "cv_available",
+          "education",
+          "experience",
+          "registration_expiry",
+          "registration_file_name",
+          "registration_file_available",
           "decline_reason",
           "answers",
           "events"
@@ -960,6 +991,11 @@
       "ApplicationUpdate": {
         "description": "Only fields that are present change. `rating: null` clears the rating.",
         "properties": {
+          "create_account": {
+            "default": true,
+            "title": "Create Account",
+            "type": "boolean"
+          },
           "decline_reason": {
             "anyOf": [
               {
@@ -971,6 +1007,29 @@
               }
             ],
             "title": "Decline Reason"
+          },
+          "interview_location": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Interview Location",
+            "type": "string"
+          },
+          "interview_when": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Interview When",
+            "type": "string"
+          },
+          "message": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Message",
+            "type": "string"
+          },
+          "notify": {
+            "default": true,
+            "title": "Notify",
+            "type": "boolean"
           },
           "rating": {
             "anyOf": [
@@ -1518,6 +1577,24 @@
         "title": "AutoReplyBody",
         "type": "object"
       },
+      "BackupTestBody": {
+        "properties": {
+          "confirm": {
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "force": {
+            "default": true,
+            "title": "Force",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "confirm"
+        ],
+        "title": "BackupTestBody",
+        "type": "object"
+      },
       "BillToIn": {
         "additionalProperties": false,
         "properties": {
@@ -1602,6 +1679,20 @@
         "title": "Body_import_content_api_v1_admin_content_transfer_import_post",
         "type": "object"
       },
+      "Body_import_content_stream_api_v1_admin_content_transfer_import_stream_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_content_stream_api_v1_admin_content_transfer_import_stream_post",
+        "type": "object"
+      },
       "Body_public_create_api_v1_public_applications_post": {
         "properties": {
           "area": {
@@ -1622,12 +1713,44 @@
             "type": "string"
           },
           "cv": {
-            "contentMediaType": "application/octet-stream",
-            "title": "Cv",
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cv"
+          },
+          "education": {
+            "default": "",
+            "title": "Education",
             "type": "string"
+          },
+          "education_files": {
+            "anyOf": [
+              {
+                "items": {
+                  "contentMediaType": "application/octet-stream",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Education Files"
           },
           "email": {
             "title": "Email",
+            "type": "string"
+          },
+          "experience": {
+            "default": "",
+            "title": "Experience",
             "type": "string"
           },
           "experience_years": {
@@ -1651,6 +1774,23 @@
             "title": "Qualification",
             "type": "string"
           },
+          "registration_expiry": {
+            "default": "",
+            "title": "Registration Expiry",
+            "type": "string"
+          },
+          "registration_file": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration File"
+          },
           "registration_number": {
             "default": "",
             "title": "Registration Number",
@@ -1663,7 +1803,6 @@
           }
         },
         "required": [
-          "cv",
           "name",
           "phone",
           "email",
@@ -2766,6 +2905,64 @@
         "title": "DraftIn",
         "type": "object"
       },
+      "EducationOut": {
+        "properties": {
+          "course": {
+            "title": "Course",
+            "type": "string"
+          },
+          "file_available": {
+            "title": "File Available",
+            "type": "boolean"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "institution": {
+            "title": "Institution",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "level_label": {
+            "title": "Level Label",
+            "type": "string"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "subjects": {
+            "title": "Subjects",
+            "type": "string"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "level",
+          "level_label",
+          "institution",
+          "year",
+          "course",
+          "result",
+          "subjects",
+          "file_name",
+          "file_available"
+        ],
+        "title": "EducationOut",
+        "type": "object"
+      },
       "EnabledBody": {
         "additionalProperties": false,
         "properties": {
@@ -2801,8 +2998,8 @@
       "EnquiryCreate": {
         "properties": {
           "area": {
+            "default": "",
             "maxLength": 80,
-            "minLength": 2,
             "title": "Area",
             "type": "string"
           },
@@ -2822,6 +3019,11 @@
               }
             ],
             "title": "Email"
+          },
+          "general": {
+            "default": false,
+            "title": "General",
+            "type": "boolean"
           },
           "name": {
             "maxLength": 80,
@@ -2858,22 +3060,28 @@
             "title": "Preferred Start"
           },
           "relationship": {
-            "enum": [
-              "self",
-              "parent",
-              "spouse",
-              "child",
-              "other"
+            "anyOf": [
+              {
+                "enum": [
+                  "self",
+                  "parent",
+                  "spouse",
+                  "child",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Relationship",
-            "type": "string"
+            "title": "Relationship"
           },
           "service_ids": {
             "items": {
               "type": "string"
             },
             "maxItems": 8,
-            "minItems": 1,
             "title": "Service Ids",
             "type": "array"
           },
@@ -2887,9 +3095,6 @@
         "required": [
           "name",
           "phone",
-          "relationship",
-          "service_ids",
-          "area",
           "consent"
         ],
         "title": "EnquiryCreate",
@@ -3038,15 +3243,22 @@
             "type": "string"
           },
           "relationship": {
-            "enum": [
-              "self",
-              "parent",
-              "spouse",
-              "child",
-              "other"
+            "anyOf": [
+              {
+                "enum": [
+                  "self",
+                  "parent",
+                  "spouse",
+                  "child",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Relationship",
-            "type": "string"
+            "title": "Relationship"
           },
           "services": {
             "items": {
@@ -3232,8 +3444,8 @@
         "description": "Entered by staff from a phone call. No consent box, so no visitor SMS is sent.",
         "properties": {
           "area": {
+            "default": "",
             "maxLength": 80,
-            "minLength": 2,
             "title": "Area",
             "type": "string"
           },
@@ -3249,6 +3461,11 @@
               }
             ],
             "title": "Email"
+          },
+          "general": {
+            "default": false,
+            "title": "General",
+            "type": "boolean"
           },
           "name": {
             "maxLength": 80,
@@ -3285,32 +3502,35 @@
             "title": "Preferred Start"
           },
           "relationship": {
-            "enum": [
-              "self",
-              "parent",
-              "spouse",
-              "child",
-              "other"
+            "anyOf": [
+              {
+                "enum": [
+                  "self",
+                  "parent",
+                  "spouse",
+                  "child",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Relationship",
-            "type": "string"
+            "title": "Relationship"
           },
           "service_ids": {
             "items": {
               "type": "string"
             },
             "maxItems": 8,
-            "minItems": 1,
             "title": "Service Ids",
             "type": "array"
           }
         },
         "required": [
           "name",
-          "phone",
-          "relationship",
-          "service_ids",
-          "area"
+          "phone"
         ],
         "title": "EnquiryManualIn",
         "type": "object"
@@ -3475,6 +3695,44 @@
           "sent_at_device"
         ],
         "title": "EventIn",
+        "type": "object"
+      },
+      "ExperienceEntry": {
+        "properties": {
+          "current": {
+            "default": false,
+            "title": "Current",
+            "type": "boolean"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "employer": {
+            "title": "Employer",
+            "type": "string"
+          },
+          "end": {
+            "default": "",
+            "title": "End",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employer",
+          "role",
+          "start"
+        ],
+        "title": "ExperienceEntry",
         "type": "object"
       },
       "FaqAdminOut": {
@@ -4637,9 +4895,15 @@
             "enum": [
               "clinical",
               "care",
-              "admin"
+              "admin",
+              "other"
             ],
             "title": "Department",
+            "type": "string"
+          },
+          "department_label": {
+            "default": "",
+            "title": "Department Label",
             "type": "string"
           },
           "description": {
@@ -4664,6 +4928,17 @@
           "registration_required": {
             "title": "Registration Required",
             "type": "boolean"
+          },
+          "registration_section": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Section"
           },
           "requirements": {
             "additionalProperties": {
@@ -4736,9 +5011,16 @@
             "enum": [
               "clinical",
               "care",
-              "admin"
+              "admin",
+              "other"
             ],
             "title": "Department",
+            "type": "string"
+          },
+          "department_label": {
+            "default": "",
+            "maxLength": 60,
+            "title": "Department Label",
             "type": "string"
           },
           "description": {
@@ -4763,6 +5045,17 @@
             "default": false,
             "title": "Registration Required",
             "type": "boolean"
+          },
+          "registration_section": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Section"
           },
           "requirements": {
             "additionalProperties": {
@@ -4818,9 +5111,15 @@
             "enum": [
               "clinical",
               "care",
-              "admin"
+              "admin",
+              "other"
             ],
             "title": "Department",
+            "type": "string"
+          },
+          "department_label": {
+            "default": "",
+            "title": "Department Label",
             "type": "string"
           },
           "description": {
@@ -4837,6 +5136,11 @@
           },
           "registration_required": {
             "title": "Registration Required",
+            "type": "boolean"
+          },
+          "registration_section": {
+            "default": true,
+            "title": "Registration Section",
             "type": "boolean"
           },
           "requirements": {
@@ -4890,7 +5194,8 @@
                 "enum": [
                   "clinical",
                   "care",
-                  "admin"
+                  "admin",
+                  "other"
                 ],
                 "type": "string"
               },
@@ -4899,6 +5204,18 @@
               }
             ],
             "title": "Department"
+          },
+          "department_label": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Label"
           },
           "description": {
             "anyOf": [
@@ -4948,6 +5265,17 @@
               }
             ],
             "title": "Registration Required"
+          },
+          "registration_section": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Section"
           },
           "requirements": {
             "anyOf": [
@@ -5061,7 +5389,7 @@
           },
           "token": {
             "maxLength": 400,
-            "minLength": 1,
+            "minLength": 24,
             "title": "Token",
             "type": "string"
           }
@@ -5519,6 +5847,34 @@
           }
         },
         "title": "MessagePatch",
+        "type": "object"
+      },
+      "MessagePreview": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "sender": {
+            "default": "",
+            "title": "Sender",
+            "type": "string"
+          },
+          "sms": {
+            "title": "Sms",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "message",
+          "sms"
+        ],
+        "title": "MessagePreview",
         "type": "object"
       },
       "MessageTemplatePatch": {
@@ -8035,11 +8391,12 @@
               "enum": [
                 "email",
                 "sms",
-                "temp_password"
+                "temp_password",
+                "link"
               ],
               "type": "string"
             },
-            "maxItems": 3,
+            "maxItems": 4,
             "minItems": 1,
             "title": "Delivery",
             "type": "array"
@@ -8056,6 +8413,17 @@
             },
             "title": "Delivered",
             "type": "object"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
           },
           "status": {
             "title": "Status",
@@ -9222,7 +9590,7 @@
           },
           "token": {
             "maxLength": 400,
-            "minLength": 1,
+            "minLength": 24,
             "title": "Token",
             "type": "string"
           }
@@ -10444,11 +10812,12 @@
               "enum": [
                 "email",
                 "sms",
-                "temp_password"
+                "temp_password",
+                "link"
               ],
               "type": "string"
             },
-            "maxItems": 3,
+            "maxItems": 4,
             "minItems": 1,
             "title": "Delivery",
             "type": "array"
@@ -11023,6 +11392,17 @@
               }
             ],
             "title": "Last Login"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
           },
           "name": {
             "title": "Name",
@@ -13848,6 +14228,147 @@
         ]
       }
     },
+    "/api/v1/admin/applications/{application_id}/documents/{document_id}": {
+      "get": {
+        "operationId": "admin_document_api_v1_admin_applications__application_id__documents__document_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvLink"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Document",
+        "tags": [
+          "admin-applications"
+        ]
+      }
+    },
+    "/api/v1/admin/applications/{application_id}/message": {
+      "get": {
+        "operationId": "admin_message_api_v1_admin_applications__application_id__message_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stage",
+            "required": true,
+            "schema": {
+              "enum": [
+                "received",
+                "shortlisted",
+                "interview",
+                "checks",
+                "offer",
+                "hired",
+                "declined"
+              ],
+              "title": "Stage",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "location",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Location",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "when",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "When",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagePreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Message",
+        "tags": [
+          "admin-applications"
+        ]
+      }
+    },
     "/api/v1/admin/applications/{application_id}/notes": {
       "post": {
         "operationId": "admin_add_note_api_v1_admin_applications__application_id__notes_post",
@@ -14444,6 +14965,52 @@
         "summary": "Admin Update",
         "tags": [
           "admin-articles"
+        ]
+      }
+    },
+    "/api/v1/admin/billing/agreement-options": {
+      "get": {
+        "operationId": "agreement_options_api_v1_admin_billing_agreement_options_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "practice",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Practice",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Agreement Options",
+        "tags": [
+          "admin-billing"
         ]
       }
     },
@@ -17636,6 +18203,191 @@
         ]
       }
     },
+    "/api/v1/admin/care/ops/backup/drill": {
+      "get": {
+        "description": "Latest automatic restore drill result for each database.",
+        "operationId": "ops_restore_drill_status_api_v1_admin_care_ops_backup_drill_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ops Restore Drill Status",
+        "tags": [
+          "care-operations"
+        ]
+      }
+    },
+    "/api/v1/admin/care/ops/backup/drill/run": {
+      "post": {
+        "description": "Restore the latest backups into a throwaway database; live data is only read.",
+        "operationId": "run_restore_drill_now_api_v1_admin_care_ops_backup_drill_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupTestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Run Restore Drill Now",
+        "tags": [
+          "care-operations"
+        ]
+      }
+    },
+    "/api/v1/admin/care/ops/backup/github/run": {
+      "post": {
+        "description": "Dispatch the repository's real backup.yml workflow; force opts into a full fallback dump.",
+        "operationId": "dispatch_github_backup_test_api_v1_admin_care_ops_backup_github_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupTestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Dispatch Github Backup Test",
+        "tags": [
+          "care-operations"
+        ]
+      }
+    },
+    "/api/v1/admin/care/ops/backup/health": {
+      "get": {
+        "description": "Live, secret-safe diagnostics for internal and GitHub backup paths.",
+        "operationId": "ops_backup_health_api_v1_admin_care_ops_backup_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ops Backup Health",
+        "tags": [
+          "care-operations"
+        ]
+      }
+    },
+    "/api/v1/admin/care/ops/backup/internal/run": {
+      "post": {
+        "description": "Run a real encrypted backup now; it never restores over or changes the live database.",
+        "operationId": "run_internal_backup_test_api_v1_admin_care_ops_backup_internal_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupTestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Run Internal Backup Test",
+        "tags": [
+          "care-operations"
+        ]
+      }
+    },
     "/api/v1/admin/care/ops/status": {
       "get": {
         "operationId": "ops_status_api_v1_admin_care_ops_status_get",
@@ -19465,12 +20217,13 @@
     },
     "/api/v1/admin/content-transfer/import-stream": {
       "post": {
+        "description": "Import with newline-delimited progress events, keeping the existing ZIP uploaded once.",
         "operationId": "import_content_stream_api_v1_admin_content_transfer_import_stream_post",
         "requestBody": {
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_import_content_api_v1_admin_content_transfer_import_post"
+                "$ref": "#/components/schemas/Body_import_content_stream_api_v1_admin_content_transfer_import_stream_post"
               }
             }
           },
@@ -19479,10 +20232,8 @@
         "responses": {
           "200": {
             "content": {
-              "application/x-ndjson": {
-                "schema": {
-                  "type": "string"
-                }
+              "application/json": {
+                "schema": {}
               }
             },
             "description": "Successful Response"
@@ -33499,6 +34250,25 @@
     "/api/v1/public/applications": {
       "post": {
         "operationId": "public_create_api_v1_public_applications_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-turnstile-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Turnstile-Token"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -33878,6 +34648,23 @@
           },
           {
             "in": "header",
+            "name": "x-turnstile-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Turnstile-Token"
+            }
+          },
+          {
+            "in": "header",
             "name": "accept-language",
             "required": false,
             "schema": {
@@ -34094,6 +34881,23 @@
           },
           {
             "in": "header",
+            "name": "x-turnstile-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Turnstile-Token"
+            }
+          },
+          {
+            "in": "header",
             "name": "accept-language",
             "required": false,
             "schema": {
@@ -34292,6 +35096,66 @@
         "summary": "Public Detail",
         "tags": [
           "public-jobs"
+        ]
+      }
+    },
+    "/api/v1/public/media/{media_id}": {
+      "get": {
+        "operationId": "public_image_api_v1_public_media__media_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "title": "Media Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Wanted width in pixels",
+            "in": "query",
+            "name": "w",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 4000,
+                  "minimum": 16,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Wanted width in pixels",
+              "title": "W"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Public Image",
+        "tags": [
+          "public-media"
         ]
       }
     },

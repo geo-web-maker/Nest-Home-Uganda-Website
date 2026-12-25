@@ -177,6 +177,11 @@ class Pool:
             async def fetchval(self, sql, *args):
                 return 1 if outer.delivered else None
 
+            async def fetchrow(self, sql, *args):
+                data = d.TEST_ATTACHMENT_DATA
+                return {"object_key": "diagnostic-attachment", "sha256": hashlib.sha256(data).hexdigest(),
+                        "content_type": "text/plain", "size_bytes": len(data)}
+
         return Ctx()
 
 
@@ -224,6 +229,7 @@ async def test_inbound_selftest_stores_a_message_signs_it_and_confirms_arrival()
     async def ingest(payload, timestamp, signature):
         seen.update(payload=payload, timestamp=timestamp, signature=signature)
 
+    storage.data["diagnostic-attachment"] = d.TEST_ATTACHMENT_DATA  # what ingest would have stored
     check = await d.inbound_selftest(BOX, "nesthomecare.org", "s3", Pool(), storage, "mail", ingest)
     assert check.status == d.PASS
     assert seen["payload"]["object_key"].startswith("mail/inbound/") and ".." not in seen["payload"]["object_key"]

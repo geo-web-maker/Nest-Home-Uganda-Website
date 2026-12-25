@@ -19,7 +19,7 @@ QUESTIONS = [
 
 def response(minutes: int, **values: object) -> FeedbackResponse:
     base = datetime(2026, 1, 1, tzinfo=UTC) + timedelta(minutes=minutes)
-    return FeedbackResponse(
+    return FeedbackResponse.model_construct(  # pure rules: no database needed
         form_id="0" * 24,  # type: ignore[arg-type]
         created_at=base,
         answers=[Answer(question_id=k, value=v) for k, v in values.items()],  # type: ignore[arg-type]

@@ -16,6 +16,8 @@ from app.core.rate_limit import client_ip, limiter
 from app.core.security import hash_ip
 from app.core.storage import content_disposition
 from app.core.totp_guard import assert_totp_session
+from app.modules.agreements import rules as agreement_rules
+from app.modules.agreements.models import Agreement
 from app.modules.audit import service as audit
 from app.modules.billing import service
 from app.modules.billing.models import BillingDeletion, Invoice, Payment
@@ -31,6 +33,42 @@ CanVoid = Annotated[Principal, Depends(require_scopes("billing:void"))]
 
 def _ip(request: Request) -> str:
     return hash_ip(client_ip(request))
+
+
+def agreement_option(agreement) -> dict[str, str]:
+    """The agreement details the invoice editor copies into a new invoice."""
+
+    def value(*paths: str) -> str:
+        for path in paths:
+            field = agreement.fields.get(agreement_rules.field_key(path))
+            if field is not None and field.value not in (None, ""):
+                return str(field.value)
+        return ""
+
+    return {
+        "reference": agreement.reference,
+        "status": agreement.status,
+        "client_name": value("client.name"),
+        "client_email": value("client.email"),
+        "client_phone": value("client.phone"),
+        "client_address": value("client.address"),
+        "patient_name": value("patient.full_name"),
+        "program": "",  # agreements have no programme field
+        "service_start": value("schedule_b.start_date", "schedule_a.care_start_date"),
+        "service_end": value("schedule_b.end_date", "schedule_a.care_end_review_date"),
+        "payment_instructions": value("schedule_b.payment_details"),
+    }
+
+
+@admin_router.get("/agreement-options")
+async def agreement_options(_: CanRead, practice: bool = False):
+    found = (
+        await Agreement.find({"is_test": practice, "status": {"$ne": "voided"}})
+        .sort([("created_at", DESCENDING)])
+        .limit(200)
+        .to_list()
+    )
+    return {"items": [agreement_option(x) for x in found]}
 
 
 @admin_router.get("/invoices")

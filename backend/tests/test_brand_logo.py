@@ -13,9 +13,9 @@ def test_mark_is_the_bloomwell_logo_and_old_palette_is_gone() -> None:
 def test_email_header_carries_the_logo_image() -> None:
     stage_key, _channel = next(key for key in messages.DEFAULTS if key[1] == "email")
     template = messages.DEFAULTS[(stage_key, "email")]
-    link = "https://www.bhcug.com/agreements/x"
+    link = "https://bhcug.com/agreements/x"
     try:
-        _subject, html_body, _plain = messages.render_email(stage_key, template, {"link": link})
+        _subject, html_body, _plain = messages.render_email(stage_key, template, {**dict.fromkeys(messages.ALLOWED_VARIABLES, "x"), "link": link})
     except ValueError:
         raise AssertionError("render_email should accept a link for an email stage")
     assert 'src="https://www.bhcug.com/brand/bloomwell-mark-ondark-120.png"' in html_body

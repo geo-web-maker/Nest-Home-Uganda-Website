@@ -112,11 +112,11 @@ jobs:
       - run: pytest -q -rs
       - name: Migrations and seed run against the real database (smoke test)
         env:
-          MONGODB_URI: ${{ env.TEST_MONGODB_URI }}
-          MONGODB_DB: nhc_ci_smoke
-          SECRET_KEY: ci-only-secret-key-not-used-anywhere-else-0123456789
-          FIRST_SUPERADMIN_EMAIL: ci@example.com
-          FIRST_SUPERADMIN_PASSWORD: ci-dummy-password-123
+          NEST_MONGODB_URI: ${{ env.TEST_MONGODB_URI }}
+          NEST_MONGODB_DB: nhc_ci_smoke
+          NEST_SECRET_KEY: ci-only-secret-key-not-used-anywhere-else-0123456789
+          NEST_FIRST_SUPERADMIN_EMAIL: ci@example.com
+          NEST_FIRST_SUPERADMIN_PASSWORD: ci-dummy-password-123
         run: |
           python -m app.migrate
           python -m app.migrate
@@ -181,7 +181,7 @@ jobs:
         run: docker build --tag nest-home-care-api:ci backend
       - name: The image starts and /health answers without a database
         run: |
-          docker run -d --name api -p 8000:8000 -e SCHEDULER_ENABLED=false --entrypoint sh nest-home-care-api:ci \
+          docker run -d --name api -p 8000:8000 -e NEST_SCHEDULER_ENABLED=false --entrypoint sh nest-home-care-api:ci \
             -c "python -m uvicorn app.main:app --host 0.0.0.0 --port 8000"
           for i in $(seq 1 20); do curl -s -o /dev/null http://127.0.0.1:8000/api/v1/health && break || sleep 2; done
           curl -s -i http://127.0.0.1:8000/api/v1/health | head -n 1

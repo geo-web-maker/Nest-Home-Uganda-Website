@@ -47,7 +47,7 @@ class _Conn:
 
     async def fetchrow(self, *args):
         # The real query selects mm.* and m.*; both have an "id" column and the message id wins.
-        return {"id": "MESSAGE-ID", "mailbox_id": "BOX", "message_id": "MESSAGE-ID", "from_address": "a@example.test", "folder": _Conn.folder, "is_read": False, "is_starred": False, "state": "sent", "last_error": None, "provider": "", "provider_message_id": None}
+        return {"id": "MESSAGE-ID", "mailbox_id": "BOX", "message_id": "MESSAGE-ID", "from_address": "a@example.test", "folder": _Conn.folder, "is_read": False, "is_starred": False, "state": "sent", "attempts": 0, "next_attempt_at": None, "last_error": None, "provider": "", "provider_message_id": None}
 
     async def fetch(self, *args):
         _Conn.queries.append(str(args[0]))

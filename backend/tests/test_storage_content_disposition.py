@@ -5,7 +5,7 @@ from app.core.storage import content_disposition
 
 def test_content_disposition_has_ascii_and_utf8_filename_forms():
     value = content_disposition("Contrat été.pdf")
-    assert 'filename="Contrat t.pdf"' in value or 'filename="Contrat ?t.pdf"' in value
+    assert 'filename="Contrat ?t?.pdf"' in value  # each non-ASCII letter becomes "?"
     assert "filename*=UTF-8''Contrat%20%C3%A9t%C3%A9.pdf" in value
 
 

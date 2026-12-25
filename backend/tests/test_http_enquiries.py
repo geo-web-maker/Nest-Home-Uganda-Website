@@ -21,7 +21,9 @@ async def test_honeypot_is_rejected_without_touching_the_database(
 ) -> None:
     r = await client.post(URL, json=body(website="http://spam.example"))
     assert r.status_code == 422
-    assert r.json() == error_body(
+    result = r.json()
+    assert result["error"].pop("request_id")
+    assert result == error_body(
         "validation_error", "We couldn't send that. Please try WhatsApp or call us."
     )
 
@@ -80,5 +82,8 @@ def test_the_scheduler_has_the_reminder_and_retention_jobs() -> None:
         "mail_housekeeping",
         "mail_retention_purge",
         "mail_quota_check",
+        "db_backup",
+        "application_retention",
+        "agreement_lifecycle",
     }
     assert all(job.max_instances == 1 and job.coalesce for job in jobs.values())

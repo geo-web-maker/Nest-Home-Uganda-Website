@@ -23,6 +23,7 @@ from app.registry import API_PREFIX, iter_api_routes
 ROOT = Path(__file__).resolve().parents[2]
 FRONTEND_SRC = ROOT / "frontend" / "src"
 NURSE_SRC = ROOT / "nurse" / "src"
+ADMIN_SRC = ROOT / "admin" / "src"
 OPENAPI_JSON = FRONTEND_SRC / "types" / "openapi.json"
 
 WRITE_METHODS = {"POST", "PATCH", "PUT", "DELETE"}
@@ -51,6 +52,18 @@ PUBLIC_WRITES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/v1/auth/native/login"),
         ("POST", "/api/v1/auth/native/refresh"),
         ("POST", "/api/v1/auth/native/logout"),
+        # Cross-app sign-in: issuing, checking and the preference need a signed-in user;
+        # redeeming exchanges a one-time code and is rate limited.
+        ("POST", "/api/v1/auth/handoff"),
+        ("POST", "/api/v1/auth/handoff/check"),
+        ("POST", "/api/v1/auth/handoff/redeem"),
+        ("PATCH", "/api/v1/auth/auto-sso"),
+        # CI publishes app releases with a release key.
+        ("POST", "/api/v1/app-bundles/releases"),
+        # Needs the client's verified agreement session cookie.
+        ("POST", "/api/v1/public/agreements/session/fill-mode"),
+        # Public feedback form: rate limited and checked by Turnstile.
+        ("POST", "/api/v1/public/feedback/{slug}/responses"),
     }
 )
 
@@ -64,7 +77,7 @@ def all_cases() -> list[tuple[str, str]]:
 
 
 def test_every_route_is_public_auth_or_admin() -> None:
-    allowed = ("/api/v1/admin", "/api/v1/public", "/api/v1/auth", "/api/v1/field", "/api/v1/mail")
+    allowed = ("/api/v1/admin", "/api/v1/public", "/api/v1/auth", "/api/v1/field", "/api/v1/mail", "/api/v1/app-bundles")
     stray = [(m, p) for m, p in all_cases() if not p.startswith(allowed)]
     assert not stray, f"routes outside admin, public and auth: {stray}"
 
@@ -122,12 +135,12 @@ def test_every_admin_module_prefix_has_routes() -> None:
 # ---- frontend calls against backend routes ---------------------------------------------------
 
 CALL = re.compile(
-    r"\b(?:apiClient|client)\s*\.\s*(get|post|patch|put|delete)\s*(?:<.*?>)?\s*\(\s*"
+    r"\b(?:apiClient|client)\s*\.\s*(get|post|patch|put|delete)\s*(?:<[^()]*?>)?\s*\(\s*"
     r"(['`])(/.*?)\2",
     re.DOTALL,
 )
 FETCH_PATH = re.compile(r"/api/v1(/(?:admin|public|auth|field)/[A-Za-z0-9_/\-]+)")
-API_REQUEST = re.compile(r"\bapiRequest(?:<.*?>)?\s*\(\s*(['`])(/.*?)\1", re.DOTALL)
+API_REQUEST = re.compile(r"\bapiRequest(?:<[^()]*?>)?\s*\(\s*(['`])(/.*?)\1", re.DOTALL)
 TABS = re.compile(r"const tabs: ContentKind\[\] = \[(.*?)\];", re.DOTALL)
 
 
@@ -149,7 +162,7 @@ def _matches(template: str, route_path: str) -> bool:
 
 
 def _content_tabs() -> list[str]:
-    text = (FRONTEND_SRC / "features/admin/content/ContentPage.tsx").read_text()
+    text = (ADMIN_SRC / "features/admin/content/ContentPage.tsx").read_text()
     found = TABS.search(text)
     assert found, "ContentPage.tsx no longer declares `const tabs: ContentKind[]`"
     return re.findall(r"'([a-z_]+)'", found.group(1))
@@ -159,7 +172,7 @@ def frontend_calls() -> list[tuple[str, str, str]]:
     """(file, METHOD, path template) for every call in non-test source."""
     tabs = _content_tabs()
     calls: list[tuple[str, str, str]] = []
-    for source_root in (FRONTEND_SRC, NURSE_SRC):
+    for source_root in (FRONTEND_SRC, ADMIN_SRC, NURSE_SRC):
         if not source_root.exists():
             continue
         for file in sorted(source_root.rglob("*.ts*")):
@@ -172,7 +185,7 @@ def frontend_calls() -> list[tuple[str, str, str]]:
             # options object for the method rather than guessing from the whole file.
             for match in API_REQUEST.finditer(text):
                 raw_path = match.group(2)
-                options = text[match.end() : match.end() + 240]
+                options = text[match.end() : match.end() + 240].split(";")[0]
                 method_match = re.search(
                     r"method\s*:\s*['\"](GET|POST|PATCH|PUT|DELETE)['\"]", options
                 )
@@ -182,6 +195,11 @@ def frontend_calls() -> list[tuple[str, str, str]]:
             found += [(method_for_fetch, m.group(1)) for m in FETCH_PATH.finditer(text)]
             for method, raw in found:
                 path = re.sub(r"\?.*$", "", raw)
+                # `/x/${query}` is a query string; `${path}` helpers and `/media/${id}` prefixes
+                # cannot be checked statically.
+                path = path.replace("${query}", "")
+                if path.endswith(("/", "${path}")):
+                    continue
                 if path.startswith("/admin/${tab}"):
                     for tab in tabs:
                         calls.append((rel, method, path.replace("${tab}", tab)))

@@ -72,6 +72,6 @@ async def test_no_link_is_returned_when_it_was_not_chosen(issued_link):
 
 def test_the_link_option_is_accepted_and_unknown_options_are_not():
     assert ResetIn(delivery=["link"]).delivery == ["link"]
-    assert len(UserInvite(name="Ab", email="a@example.test", delivery=["email", "sms", "temp_password", "link"]).delivery) == 4
+    assert len(UserInvite(name="Ab", email="a@example.com", delivery=["email", "sms", "temp_password", "link"]).delivery) == 4
     with pytest.raises(ValidationError):
         ResetIn(delivery=["carrier_pigeon"])

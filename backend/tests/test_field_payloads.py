@@ -4,6 +4,7 @@ from app.modules.field.schemas import FieldVisitResponse
 def test_field_payload_schema_is_explicit_and_minimal():
     assert set(FieldVisitResponse.model_fields) == {
         "id",
+        "client_id",
         "client_display_name",
         "place_address_text",
         "lat",

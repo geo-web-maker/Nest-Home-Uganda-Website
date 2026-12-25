@@ -56,7 +56,7 @@ def test_unsigned_none_algorithm_is_rejected() -> None:
 
 
 def test_short_secret_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("SECRET_KEY", "short")
+    monkeypatch.setenv("NEST_SECRET_KEY", "short")
     get_settings.cache_clear()
     try:
         with pytest.raises(RuntimeError):
