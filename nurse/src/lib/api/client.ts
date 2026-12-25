@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { DEMO_IMAGE, isDemo } from '../../shared/guide/isDemo';
 import { clearRefreshToken, readRefreshToken, saveRefreshToken } from '../../platform/secureTokenStorage';
 import { BUILD_HEADER, CLIENT_BUILD, markUpgradeRequired } from '../clientBuild';
 import { SESSION_EXPIRED_EVENT } from './sessionEvents';
@@ -9,6 +10,7 @@ const apiBase = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\
 
 /** Resolve short-lived API asset paths against the configured API origin (including native builds). */
 export function apiAssetUrl(path: string): string {
+  if (isDemo()) return DEMO_IMAGE;
   const apiPath = path.startsWith('/api/v1/') ? path : `/api/v1${path.startsWith('/') ? path : `/${path}`}`;
   return `${apiBase}${apiPath}`;
 }

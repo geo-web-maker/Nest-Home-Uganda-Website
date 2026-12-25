@@ -24,6 +24,7 @@ import { useSession } from './useSession';
 import { useToast } from './useToast';
 import {
   forgetCachedProfile,
+  readCachedProfile,
   useFieldProfile,
   type FieldConsentRequirement,
   type FieldProfile,
@@ -55,6 +56,10 @@ import { useNurseVisitWorkflow } from '../features/visits/useNurseVisitWorkflow'
 import { useNurseNotifications } from '../features/notifications/useNurseNotifications';
 import { safeNurseNotificationPath } from '../features/notifications/safeNotificationPath';
 import { useNurseNativeHandoff } from '../features/authentication/useNurseNativeHandoff';
+import { scopesFromAccessToken } from '../guide/scopes';
+import { isDemo } from '../shared/guide/isDemo';
+import { GuideTourRunner } from '../shared/guide/TourRunner';
+import { NURSE_TOURS } from '../guide/tours';
 
 type ConsentRequirement = FieldConsentRequirement;
 function makeId() { return globalThis.crypto?.randomUUID?.() ?? `op-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
@@ -74,9 +79,11 @@ function loginFailureMessage(error: unknown): string {
   if (status >= 500) return copy.login.serverError;
   return copy.login.failed;
 }
-export function App() { return <BrowserRouter><NurseWorkspace /></BrowserRouter>; }
+export type NurseDemoTourLaunch = { tour: string; scopes: readonly string[]; onFinish: (result: 'complete' | 'stopped') => void };
 
-function NurseWorkspace() {
+export function App({ demoTour }: { demoTour?: NurseDemoTourLaunch } = {}) { return <BrowserRouter><NurseWorkspace demoTour={demoTour} /></BrowserRouter>; }
+
+function NurseWorkspace({ demoTour }: { demoTour?: NurseDemoTourLaunch }) {
   const navigate = useNavigate();
   const session = useSession();
   const { profile: fieldProfile, setProfile: setFieldProfile, loadProfile, clearProfile, accessProblem } = useFieldProfile();
@@ -241,6 +248,17 @@ function NurseWorkspace() {
     setMessage,
   });
   useEffect(() => {
+    if (!isDemo()) return;
+    let active = true;
+    void readCachedProfile('DEMO-NURSE-001').then(async (profile) => {
+      if (!active || !profile) return;
+      await applyProfile(profile);
+      await refreshLocal();
+      await careForms.refresh();
+    });
+    return () => { active = false; };
+  }, [applyProfile, careForms.refresh, refreshLocal]);
+  useEffect(() => {
     const notice = sessionStorage.getItem('nhc.handoff.notice');
     if (notice) {
       setMessage(notice);
@@ -250,12 +268,12 @@ function NurseWorkspace() {
   useEffect(() => {
     // Establish the non-sensitive dual-access hint after session restore/sign-in so the
     // login screen can offer the optional PKCE pull flow on the next visit.
-    if (!signedIn || !navigator.onLine) return;
+    if (isDemo() || !signedIn || !navigator.onLine) return;
     void fetchAppAccess(<T,>(path: string) => apiRequest<T>(path)).catch(() => undefined);
   }, [signedIn]);
   useEffect(() => {
     // Persistence is a best-effort enhancement. The app still handles storage denial gracefully.
-    if (navigator.storage?.persist) void navigator.storage.persist().catch(() => false);
+    if (!isDemo() && navigator.storage?.persist) void navigator.storage.persist().catch(() => false);
   }, []);
   const completeSignIn = useCallback(async () => {
     // Keep password and cross-app sign-in on the same profile hydration, push and sync path.
@@ -511,6 +529,7 @@ function NurseWorkspace() {
         pendingVisitIds: pendingHistoryVisitIds,
       },
       timesheets: { online },
+      guide: { scopes: token ? scopesFromAccessToken(token) : session.offlineTrusted ? ['field:use'] : [], sosEnabled, name: fieldProfile?.display_name ?? 'Demo Nurse', userId: currentUserId || 'unknown' },
       profile: {
         sosEnabled,
         profile: fieldProfile,
@@ -557,6 +576,7 @@ function NurseWorkspace() {
         online={online}
         queued={queued}
         authenticated={signedIn}
+        userId={currentUserId}
         message={message}
         syncing={busy}
         sosEnabled={sosEnabled}
@@ -654,6 +674,7 @@ function NurseWorkspace() {
             void signOut();
           }}
         />
+        {demoTour && <GuideTourRunner tours={NURSE_TOURS} initialTour={demoTour.tour} scopes={demoTour.scopes} onFinish={demoTour.onFinish} />}
       </AppShell>
     </CareFormsProvider>
   );

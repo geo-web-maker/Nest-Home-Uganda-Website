@@ -1,55 +1,79 @@
-import type { Tour } from './guide';
+import type { GuideTourDefinition } from '../../../shared/guide/tourTypes';
 
-const nav = (p: string) => `a[href="${p}"]`;
-const is = (p: string) => (x: string) => x === p || x.startsWith(`${p}/`);
-/** Nurse-app tours. Anchors are existing selectors; a step whose anchor is not on screen shows as a centred card. */
-export const NURSE_TOURS: Tour[] = [
-  { key: 'today', version: 1, path: '/', match: (x) => x === '/', steps: [
-    { title: 'Welcome', body: 'This app is your day at work: visits, notes, photos, hours and messages. It takes a minute to see around.' },
-    { anchor: '.mk-summary-card', title: 'Your day at a glance', body: 'See how many visits you have today and how many are done.' },
-    { anchor: '.mk-today__list', title: 'Your visits', body: 'Tap a visit to see the client, address and instructions, then arrive and start the visit.' },
-    { anchor: '.sos-dock', title: 'Safety button', body: 'If you are in danger, press and hold this button. Your supervisor is alerted with your location.' },
-    { title: 'No internet? Keep working', body: 'You can open the app and fill in visit documents without a connection. Everything saves on your phone and sends when you are back online.' },
-    { anchor: '[data-guide="help"]', title: 'Need this again?', body: 'Tap ? any time to replay tips for a page or take the full tour.' },
+const FIELD = ['field:use'] as const;
+const visit = '/visit/DEMO-VISIT-001';
+const active = '/active/DEMO-VISIT-003';
+const activeWithPhotos = '/active/DEMO-VISIT-004';
+
+/** Nurse practice tours use the same rendered routes and controls as the live app. */
+export const NURSE_TOURS: readonly GuideTourDefinition[] = [
+  { key: 'today', version: 2, path: '/', scopes: FIELD, steps: [
+    { anchor: 'today.summary', title: 'Your day at a glance', body: 'This summary shows the visits saved for the day, what is complete and what is coming next.' },
+    { anchor: 'today.visits', title: 'Your visit list', body: 'Review the scheduled time and status for each visit. Select a visit to open its details.' },
+    { anchor: 'visit.open', title: 'Open a visit', body: 'Open the first demo visit to review its location and care instructions.', advance: { event: 'click' } },
+    { path: visit, anchor: 'visit.detail', title: 'Review the visit', body: 'Check the client name, scheduled time, address and care instructions before arriving.' },
   ] },
-  { key: 'visit', version: 1, path: '', match: is('/visit'), steps: [
-    { anchor: '.mk-detail-card', title: 'Visit details', body: 'Check the client, address, time and care instructions before you go.' },
-    { anchor: '.mk-detail-actions', title: 'Arrive', body: 'When you reach the client, tap here to confirm you have arrived.' },
-    { anchor: '.mk-secondary-actions', title: 'More actions', body: 'Add a note or a photo, or get directions from here.' },
+  { key: 'visit-details', version: 2, path: visit, scopes: FIELD, steps: [
+    { anchor: 'visit.detail', title: 'Visit details', body: 'Check the client, scheduled time, address and care instructions before confirming arrival.' },
+    { anchor: 'visit.arrive', title: 'Confirm arrival', body: 'Use Arrive when you are at the visit location. The app records the action and updates the visit status.', advance: { event: 'click' }, tryIt: true },
+    { anchor: 'visit.actions', title: 'Visit actions', body: 'Use the available actions to add a note or open the active visit. Only add photos when the visit rules allow them.' },
   ] },
-  { key: 'active', version: 1, path: '', match: is('/active'), steps: [
-    { anchor: '.mk-timer-panel', title: 'Visit timer', body: 'Your time on this visit is counted here and used for your timesheet.' },
-    { anchor: '.mk-quick-note', title: 'Quick note', body: 'Write what you did and observed. It saves even without internet.' },
-    { anchor: '.mk-photo-add', title: 'Photos', body: 'Add photos only where your care rules allow. Follow the guidance shown.' },
-    { anchor: '.mk-detail-actions', title: 'Leaving', body: 'When care is finished, tap here to leave and close the visit.' },
+  { key: 'active-visit', version: 2, path: active, scopes: FIELD, steps: [
+    { anchor: 'active.timer', title: 'Active visit timer', body: 'The timer shows the time recorded for this visit. Check the visit status before leaving.' },
+    { anchor: 'active.note', title: 'Record a visit note', body: 'Add a short operational note about the work completed. Do not include medical details in operational notes.' },
+    { anchor: 'active.leave', title: 'Record departure', body: 'Use Leave when care is complete. Follow the confirmation prompts and finish any required information.', advance: { event: 'click' }, tryIt: true },
   ] },
-  { key: 'history', version: 1, path: '/history', match: is('/history'), steps: [
-    { anchor: nav('/history'), title: 'History', body: 'Every visit you have finished, newest first.' },
-    { anchor: '.mk-history-list', title: 'Open a past visit', body: 'Tap one to review what was recorded.' },
+  { key: 'notes-photos', version: 3, path: activeWithPhotos, scopes: FIELD, steps: [
+    { anchor: 'active.note', title: 'Visit notes', body: 'Use Add note to record a concise operational update. Check that it is saved before leaving the visit.' },
+    { anchor: 'active.photo', title: 'Photo proof', body: 'Photo actions are shown only when enabled and permitted by the visit rules. Do not photograph a person or private document without the required consent.' },
+    { anchor: 'active.leave', title: 'Finish the visit safely', body: 'Check that notes and permitted evidence are saved before leaving. The practice visit remains separate from live records.' },
   ] },
-  { key: 'timesheets', version: 1, path: '/timesheets', match: is('/timesheets'), steps: [
-    { anchor: nav('/timesheets'), title: 'Hours', body: 'Your worked hours are added up from your visits.' },
-    { anchor: 'main', title: 'Check before submitting', body: 'If hours look wrong, tell your supervisor before the period closes.' },
+  { key: 'care-forms', version: 3, path: activeWithPhotos, scopes: FIELD, steps: [
+    { anchor: 'active.forms', title: 'Care forms', body: 'Open the forms attached to this visit and complete the required fields.' },
+    { anchor: 'active.forms-record', title: 'Review a form', body: 'Open a form to check its instructions and required answers before saving.', advance: { event: 'click' }, tryIt: true },
+    { anchor: 'active.forms-action', title: 'Save and sign', body: 'Review the completed answers and follow the form-specific signature and submission prompts.', advance: { event: 'click' }, tryIt: true },
   ] },
-  { key: 'documents', version: 1, path: '/documents', match: is('/documents'), steps: [
-    { anchor: nav('/documents'), title: 'Documents', body: 'Care forms and policies you need are kept here.' },
-    { anchor: 'main', title: 'Works offline', body: 'Forms you fill in without internet are saved and sent later.' },
+  { key: 'documents', version: 4, path: '/documents', scopes: FIELD, steps: [
+    { anchor: 'documents.list', title: 'Your documents', body: 'Documents available to your account are listed here. Select one to read its instructions.' },
+    { anchor: 'documents.record', title: 'Open a document', body: 'Check the document title and version before using it for a care task.', advance: { event: 'click' } },
+    { anchor: 'documents.close', title: 'Close the document', body: 'Use Close to return to the document list.', advance: { event: 'click' } },
+    { anchor: 'documents.refresh', title: 'Refresh documents', body: 'Use Refresh when online to retrieve the latest document status. The demo server returns fictional records.' },
   ] },
-  { key: 'mail', version: 1, path: '/mail', match: is('/mail'), steps: [
-    { anchor: nav('/mail'), title: 'Messages', body: 'Messages from the office and your supervisor arrive here.' },
-    { anchor: 'main', title: 'Reply', body: 'Open a message to read it and reply. Replies send when you are online.' },
+  { key: 'history', version: 3, path: '/history', scopes: FIELD, steps: [
+    { anchor: 'history.list', title: 'Past visits', body: 'Completed visits are grouped by date. Check the status and sync label for each record.' },
+    { anchor: 'history.record', title: 'Open a past visit', body: 'Select a visit to expand its recorded arrival, departure, duration and reference. Past records are read-only.', advance: { event: 'click' }, tryIt: true },
+    { anchor: 'history.details', title: 'Inspect the record', body: 'The expanded details show the scheduled and recorded times, verification status and reference. This history entry cannot be edited.' },
+    { anchor: 'history.close', title: 'Close the record', body: 'Use Hide details to return to the past-visit list. Completed history records are read-only.', advance: { event: 'click' }, tryIt: true },
   ] },
-  { key: 'audit', version: 1, path: '/audit', match: is('/audit'), steps: [
-    { anchor: nav('/audit'), title: 'Activity', body: 'A record of what you did in the app, for your own checking.' },
+  { key: 'timesheets', version: 3, path: '/timesheets', scopes: FIELD, steps: [
+    { anchor: 'timesheets.period', title: 'Your hours', body: 'Timesheet periods show the hours recorded from your visits.' },
+    { anchor: 'timesheets.list', title: 'Select a period', body: 'Choose a period to inspect its recorded hours and status.', advance: { event: 'click' } },
+    { anchor: 'timesheets.detail', title: 'Review period details', body: 'Compare completed visits, issue counts and any explanations shown. Timesheets are read-only in the nurse app.' },
+    { anchor: 'timesheets.refresh', title: 'Refresh period data', body: 'Use Refresh when online to check for the latest timesheet status. The demo responds with fictional values.' },
   ] },
-  { key: 'profile', version: 1, path: '/profile', match: (x) => x === '/profile', steps: [
-    { anchor: nav('/profile'), title: 'Your profile', body: 'Your details, device help and account options are here.' },
-    { anchor: 'main', title: 'Sync and updates', body: 'Open Sync to see what is waiting to send, and App Center for updates.' },
+  { key: 'mail', version: 2, path: '/mail', scopes: ['field:use', 'mail:use'], steps: [
+    { anchor: 'mail.list', title: 'Your mailbox', body: 'Choose a mailbox and review the messages available to your account.' },
+    { anchor: 'mail.record', title: 'Read a message', body: 'Open a message and check the sender, subject and full content before replying.', advance: { event: 'click' }, tryIt: true },
+    { anchor: 'mail.reply', title: 'Reply to a message', body: 'Use Reply when a response is needed. Check the recipients and message before sending.', advance: { event: 'click' }, tryIt: true },
   ] },
-  { key: 'sync', version: 1, path: '/sync', match: is('/sync'), steps: [
-    { anchor: '.mk-sync-overview', title: 'Waiting to send', body: 'Anything saved offline shows here until it reaches the office. Leave the app open with internet to send it.' },
+  { key: 'offline', version: 2, path: '/sync', scopes: FIELD, steps: [
+    { anchor: 'sync.overview', title: 'Offline work', body: 'Supported work is stored on this device while the connection is unavailable.' },
+    { anchor: 'sync.queued', title: 'Items waiting to send', body: 'Review queued visits, notes and photos. Do not discard an item unless you are sure it is no longer needed.' },
+    { anchor: 'sync.action', title: 'Send saved work', body: 'Reconnect when possible and use Sync. Check the result before trying an item again.' },
   ] },
-  { key: 'app-center', version: 1, path: '/app-center', match: is('/app-center'), steps: [
-    { anchor: 'main', title: 'App updates', body: 'Check for a newer version and install it from here.' },
+  { key: 'safety', version: 2, path: '/', scopes: ['field:use', 'sos:send'], steps: [
+    { anchor: 'sos.control', title: 'Practice SOS control', body: 'This is a fictional practice control. It cannot contact anyone. For a real emergency, exit practice and use the live SOS control in the host bar.' },
+    { title: 'Real emergency', body: 'The host bar remains outside the demo data. Use its emergency action to close practice and open the live SOS confirmation sheet. Follow your organisation emergency procedure.' },
+    { title: 'After an emergency alert', body: 'Keep the live SOS sheet open until the real alert has been reviewed. Use its cancellation period only when the alert was raised accidentally, and follow the organisation procedure.' },
+  ] },
+  { key: 'profile', version: 2, path: '/profile', scopes: FIELD, steps: [
+    { anchor: 'profile.identity', title: 'Your profile', body: 'Check the name and account details shown for your signed-in account.' },
+    { anchor: 'profile.settings', title: 'Device settings', body: 'Review notification and device preferences. Changes affect this device.' },
+    { anchor: 'profile.saved-work', title: 'Saved work', body: 'Open Sync to review work waiting to send. Keep the app installed until queued work has been sent or resolved.' },
+  ] },
+  { key: 'device-help', version: 2, path: '/app-center', scopes: FIELD, steps: [
+    { anchor: 'app-center.version', title: 'Installed version', body: 'Check the version currently installed on this device and the update information shown.' },
+    { anchor: 'app-center.update', title: 'App updates', body: 'Use Check for updates to retrieve the latest release information. A download or install is not required for this practice step.', advance: { event: 'click' }, tryIt: true },
+    { anchor: 'app-center.version', title: 'Before installing', body: 'Install updates only from the organisation-approved channel. Keep the device powered and connected, and do not uninstall the app while work is waiting to sync.' },
   ] },
 ];

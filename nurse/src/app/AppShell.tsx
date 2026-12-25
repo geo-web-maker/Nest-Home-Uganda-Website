@@ -11,9 +11,10 @@ import { Banner } from '../ui/Banner';
 import { InstallHint } from '../pwa/InstallHint';
 import { UpdatePrompt } from '../pwa/UpdatePrompt';
 import { isProblemMessage } from './useToast';
+import { isDemo } from '../shared/guide/isDemo';
 
 type Props = {
-  children: ReactNode; online: boolean; queued: number; authenticated: boolean; message?: string; syncing?: boolean;
+  children: ReactNode; online: boolean; queued: number; authenticated: boolean; userId?: string; message?: string; syncing?: boolean;
   sosEnabled: boolean; smsHref: string; emergencyNumbers?: string[]; supervisorPhone?: string | null;
   liveFollowEnabled?: boolean; liveFollowMinutes?: number; liveFollowIntervalSeconds?: number;
   sosHoldSeconds?: number; sosCancelWindowSeconds?: number;
@@ -48,6 +49,7 @@ export function AppShell({
   online,
   queued,
   authenticated,
+  userId = '',
   message,
   syncing: syncingNow = false,
   sosEnabled,
@@ -66,6 +68,16 @@ export function AppShell({
   onDismissMessage,
 }: Props) {
   const location = useLocation();
+  const [guideOfferVisible, setGuideOfferVisible] = useState(false);
+  useEffect(() => {
+    if (!authenticated || !userId || isDemo()) { setGuideOfferVisible(false); return; }
+    try { setGuideOfferVisible(window.localStorage.getItem(`nest.guide.first-sign-in.nurse.${userId}`) !== 'seen'); }
+    catch { setGuideOfferVisible(false); }
+  }, [authenticated, userId]);
+  const dismissGuideOffer = () => {
+    try { window.localStorage.setItem(`nest.guide.first-sign-in.nurse.${userId}`, 'seen'); } catch { /* The optional offer must not block app use. */ }
+    setGuideOfferVisible(false);
+  };
   const previousOnline = useRef(online);
   const backOnline = online && !previousOnline.current;
   const syncing = syncingNow || message === copy.messages.syncStarted || message === copy.messages.notificationOpenedSyncing;
@@ -91,7 +103,7 @@ export function AppShell({
   const level = !online ? 'offline' : syncProblem || queued > 0 ? 'issue' : 'ok';
   const chipText = !online ? copy.shell.offlineLabel : syncProblem ? 'Needs attention' : queued > 0 ? `${queued} ${copy.shell.waiting}` : syncing ? 'Syncing' : copy.shell.onlineLabel;
   const navigation = (className: string) => (
-    <nav className={className} aria-label={copy.shell.mainNavigation}>
+    <nav className={className} aria-label={copy.shell.mainNavigation} data-guide="nurse.navigation">
       {NAV.map((item) => (
         <Link
           key={item.to}
@@ -138,6 +150,16 @@ export function AppShell({
           )}
           <div className="shell-topbar__actions">
             <Link
+              to="/guide"
+              className="shell-topbar__link"
+              data-guide="help"
+              aria-label="Guide"
+              aria-current={location.pathname === '/guide' ? 'page' : undefined}
+            >
+              <Icon name="info" />
+              <span>Guide</span>
+            </Link>
+            <Link
               to="/app-center"
               className="shell-topbar__link"
               aria-label="App Center"
@@ -150,6 +172,10 @@ export function AppShell({
           </div>
         </div>
       : <div className="shell-tools"><ThemeToggle /></div>}
+    {guideOfferVisible && location.pathname !== '/guide' && <aside className="guide-first-sign-in" aria-labelledby="guide-first-sign-in-title">
+      <div><strong id="guide-first-sign-in-title">{copy.shell.guideOfferTitle}</strong><p>{copy.shell.guideOfferBody}</p></div>
+      <div className="guide-first-sign-in__actions"><Link to="/guide" onClick={dismissGuideOffer}>{copy.shell.guideOfferStart}</Link><button type="button" onClick={dismissGuideOffer}>{copy.shell.guideOfferLater}</button></div>
+    </aside>}
     <InstallHint />
     <div className="mk-toast-region">
       <UpdatePrompt />

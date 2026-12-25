@@ -1363,7 +1363,7 @@ async def import_content_stream(
 
 
 @router.post("/validate")
-async def validate_content(file: UploadFile = File(...), _: Principal = CanRead) -> dict[str, Any]:
+async def validate_content(file: UploadFile = File(...), _: Principal = CanWrite) -> dict[str, Any]:
     archive = _validate_archive(await _read_upload(file))
     try:
         manifest = _load_json(archive, "manifest.json", {})

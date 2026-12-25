@@ -38,6 +38,7 @@ export function SosControl({
   onSend, onStartFollow, onPingFollow, onSafeNow,
 }: Props) {
   const holdTimer = useRef<number | undefined>(undefined);
+  const sosButton = useRef<HTMLButtonElement>(null);
   const sendRef = useRef(onSend);
   const startFollowRef = useRef(onStartFollow);
   const pingFollowRef = useRef(onPingFollow);
@@ -57,6 +58,7 @@ export function SosControl({
   const [safeSubmitting, setSafeSubmitting] = useState(false);
   const [safeConfirmed, setSafeConfirmed] = useState(false);
   const [followMessage, setFollowMessage] = useState('');
+  const [handoffNotice, setHandoffNotice] = useState(false);
   const configuredHoldSeconds = Number.isFinite(holdSeconds) ? Math.max(1, Math.min(10, Math.floor(holdSeconds))) : 2;
   const configuredCancelSeconds = Number.isFinite(cancelWindowSeconds) ? Math.max(1, Math.min(15, Math.floor(cancelWindowSeconds))) : 5;
   const holdLabel = copy.safety.hold.replace('2 seconds', `${configuredHoldSeconds} seconds`);
@@ -65,6 +67,35 @@ export function SosControl({
   pingFollowRef.current = onPingFollow;
   safeNowRef.current = onSafeNow;
 
+  useEffect(() => {
+    const focusRealControl = () => {
+      setHandoffNotice(true);
+      sosButton.current?.focus();
+    };
+    const openFromDemo = () => {
+      if (!enabled) return;
+      if (holdTimer.current !== undefined) window.clearTimeout(holdTimer.current);
+      holdTimer.current = undefined;
+      setHolding(false);
+      setHandoffNotice(false);
+      setRemaining(configuredCancelSeconds);
+      setOpen(true);
+      setSent(false);
+      setSending(false);
+      setError('');
+      setSendResult(null);
+      setFollow(null);
+      setFollowMessage('');
+      setSafeConfirmed(false);
+    };
+    window.addEventListener('nest:focus-sos', focusRealControl);
+    window.addEventListener('nest:open-sos', openFromDemo);
+    return () => {
+      window.removeEventListener('nest:focus-sos', focusRealControl);
+      window.removeEventListener('nest:open-sos', openFromDemo);
+    };
+  }, [enabled, configuredCancelSeconds]);
+
   function clearHold() {
     if (holdTimer.current !== undefined) window.clearTimeout(holdTimer.current);
     holdTimer.current = undefined;
@@ -72,6 +103,7 @@ export function SosControl({
   }
   function beginHold() {
     if (!enabled || holdTimer.current !== undefined) return;
+    setHandoffNotice(false);
     setHolding(true);
     holdTimer.current = window.setTimeout(() => {
       holdTimer.current = undefined;
@@ -222,6 +254,8 @@ export function SosControl({
   return (
     <>
       <button
+        ref={sosButton}
+        data-guide="sos.control"
         type="button"
         className={`sos-button${holding ? ' is-holding' : ''}`}
         style={{ '--sos-hold-duration': `${configuredHoldSeconds}s` } as CSSProperties}
@@ -239,6 +273,7 @@ export function SosControl({
         title={enabled ? holdLabel : copy.shell.sosDisabled}
       >{copy.safety.buttonLabel}</button>
       {!enabled && <p className="sos-disabled-note" role="note">{copy.shell.sosDisabled}</p>}
+      {handoffNotice && enabled && <p className="sos-disabled-note" role="status">Practice has closed. Press and hold SOS to begin a real safety alert. If there is immediate danger, call an emergency number too.</p>}
       {open && (
           <Sheet role="alertdialog" labelledBy="sos-title" describedBy="sos-description" className="sos-sheet">
             <h2 id="sos-title">{sent ? copy.safety.recorded : copy.safety.dialog}</h2>

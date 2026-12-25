@@ -11,6 +11,9 @@ jobs:
         working-directory: nurse
     steps:
       - uses: actions/checkout@v4
+      - name: Shared guide mirrors are current
+        working-directory: .
+        run: node scripts/sync-guide.mjs --check
       - name: Shared mail-rich mirrors are current
         working-directory: .
         run: node scripts/sync-mail-rich.mjs --check

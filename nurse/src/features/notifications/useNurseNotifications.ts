@@ -6,6 +6,7 @@ import { enableVisitReminders, scheduleVisitReminders } from '../../platform/not
 import type { CachedVisit } from '../../offline/db';
 import { copy } from '../../copy';
 import { safeNurseNotificationPath } from './safeNotificationPath';
+import { isDemo } from '../../shared/guide/isDemo';
 
 export type NurseInboxItem = { id: string; title: string; body: string; created_at?: string };
 
@@ -49,7 +50,7 @@ export function useNurseNotifications({
   useEffect(() => () => { void registration.current?.(); }, []);
 
   const registerPushIfOptedIn = useCallback(async (userId = currentUserId) => {
-    if (!Capacitor.isNativePlatform() || !sessionStorage.getItem('nurse_access_token') || !userId) return;
+    if (isDemo() || !Capacitor.isNativePlatform() || !sessionStorage.getItem('nurse_access_token') || !userId) return;
     const deviceKey = `nest.nurse.device-id:${userId}`;
     const legacyDeviceId = localStorage.getItem('nest.nurse.device-id');
     const deviceId = localStorage.getItem(deviceKey) ?? legacyDeviceId ?? globalThis.crypto?.randomUUID?.() ?? `device-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -83,7 +84,7 @@ export function useNurseNotifications({
   }, [currentUserId, navigate, setMessage, stopPushRegistration, sync]);
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform() || !token || !visitRemindersEnabled) return;
+    if (isDemo() || !Capacitor.isNativePlatform() || !token || !visitRemindersEnabled) return;
     void scheduleVisitReminders(visits).catch(() => setMessage(copy.messages.remindersRefreshFailed));
   }, [token, visitRemindersEnabled, visits, setMessage]);
 
@@ -117,7 +118,7 @@ export function useNurseNotifications({
   }, [setMessage, setVisitRemindersEnabled]);
 
   const loadInbox = useCallback(async () => {
-    if (import.meta.env.VITE_NURSE_INBOX_ENABLED !== 'true' || !navigator.onLine) return;
+    if (isDemo() || import.meta.env.VITE_NURSE_INBOX_ENABLED !== 'true' || !navigator.onLine) return;
     try {
       const result = await apiRequest<{ items: NurseInboxItem[] }>('/field/inbox');
       setInbox(result.items ?? []);
@@ -128,7 +129,7 @@ export function useNurseNotifications({
   }, [setInbox, setInboxMessage]);
 
   useEffect(() => {
-    if (token && import.meta.env.VITE_NURSE_INBOX_ENABLED === 'true') void loadInbox();
+    if (!isDemo() && token && import.meta.env.VITE_NURSE_INBOX_ENABLED === 'true') void loadInbox();
   }, [token, loadInbox]);
 
   return { registerPushIfOptedIn, stopPushRegistration, enableReminders, disableReminders, clearScheduledReminders, loadInbox };

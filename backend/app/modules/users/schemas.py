@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, BeforeValidator, EmailStr, Field, field_validator
 
 from app.core.password_policy import validate_password
+from app.modules.auth.scopes import ALL_SCOPE_IDS
 
 
 def _clean(value: str) -> str:
@@ -42,6 +43,14 @@ class UserInvite(BaseModel):
     # How the person is told: emailed link, texted link, and/or a temporary password shown to you.
     delivery: list[Delivery] = Field(default_factory=lambda: ["email"], min_length=1, max_length=4)
 
+    @field_validator("scopes")
+    @classmethod
+    def valid_scopes(cls, value: list[str]) -> list[str]:
+        unknown = sorted(set(value) - ALL_SCOPE_IDS)
+        if unknown:
+            raise ValueError(f"Unknown scope: {', '.join(unknown)}")
+        return value
+
 
 class ResetIn(BaseModel):
     delivery: list[Delivery] = Field(default_factory=lambda: ["email"], min_length=1, max_length=4)
@@ -65,7 +74,7 @@ class UserUpdate(BaseModel):
 
 
 class SetPasswordIn(BaseModel):
-    token: str = Field(min_length=1, max_length=400)
+    token: str = Field(min_length=24, max_length=400)
     password: str = Field(min_length=1, max_length=200)
 
     @field_validator("password")
@@ -75,7 +84,7 @@ class SetPasswordIn(BaseModel):
 
 
 class LinkCheckIn(BaseModel):
-    token: str = Field(min_length=1, max_length=400)
+    token: str = Field(min_length=24, max_length=400)
     purpose: Literal["invite", "reset"] | None = None
 
 

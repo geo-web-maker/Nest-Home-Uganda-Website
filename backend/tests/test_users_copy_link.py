@@ -32,7 +32,13 @@ def issued_link(monkeypatch):
     monkeypatch.setattr(users_service, "_issue_link", fake_issue)
     monkeypatch.setattr(users_service, "_send_link", fake_email)
     monkeypatch.setattr(users_service, "_send_sms_link", fake_sms)
-    monkeypatch.setattr(users_service, "_link", lambda raw, *, purpose="reset": f"https://admin.test/set-password?token={raw}&purpose={purpose}")
+    monkeypatch.setattr(
+        users_service,
+        "_link",
+        lambda raw, *, purpose="reset", nurse=False: (
+            f"https://admin.test/set-password?token={raw}&purpose={purpose}"
+        ),
+    )
     return calls
 
 

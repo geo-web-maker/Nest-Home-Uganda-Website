@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { InfoCard } from '../../../components/site/InfoCard';
+import { MapPlaceholder } from '../../../components/site/MapPlaceholder';
 import { PageHero } from '../../../components/site/PageHero';
 import { Seo } from '../../../components/site/Seo';
 import { Button } from '../../../components/ui/Button';
@@ -69,6 +70,7 @@ export function ContactPage() {
               <InfoCard label={t('contact.officeLabel')} value={office} />
               {hours ? <InfoCard label={t('contact.hoursLabel')} value={hours} /> : null}
             </div>
+            <MapPlaceholder label={t('contact.mapLabel')} description={t('contact.mapDescription')} />
           </Reveal>
           <Reveal className={styles.right} index={1}>
             <BookingForm

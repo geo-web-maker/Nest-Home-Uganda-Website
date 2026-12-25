@@ -64,6 +64,21 @@ describe('MailSettingsPage', () => {
     expect(screen.getByRole('checkbox', { name: 'Mail enabled' })).not.toBeChecked();
   });
 
+  it('marks the real setting row, editable control and newly available save button for the tour', async () => {
+    api();
+    const user = userEvent.setup();
+    setup();
+    const setting = await screen.findByRole('checkbox', { name: 'Mail enabled' });
+    const list = document.querySelector('[data-guide="admin.list"]');
+    expect(list).toContainElement(setting);
+    expect(setting.closest('[data-guide="admin.record"]')).toBeInTheDocument();
+    expect(setting.closest('[data-guide="admin.action"]')).toBeInTheDocument();
+
+    await user.click(setting);
+    const save = within(screen.getByRole('region', { name: 'General' })).getByRole('button', { name: 'Save (1)' });
+    expect(save).toHaveAttribute('data-guide', 'admin.dialogAction');
+  });
+
   it('never shows a stored secret and says only whether one is set', async () => {
     api();
     setup();

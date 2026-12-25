@@ -38,7 +38,7 @@ type BillingRecordsPanelProps = {
   onDeleteRecord: (kind: DocKind, doc: DocRef) => void;
 };
 
-const formatAmount = (value: number) => `UGX ${value.toLocaleString('en-UG')}`;
+const formatAmount = (value?: number | null) => `UGX ${(Number.isFinite(value) ? Number(value) : 0).toLocaleString('en-UG')}`;
 
 /** Invoice and receipt list screens. Query state and mutations remain in BillingPage. */
 export function BillingRecordsPanel({
@@ -167,6 +167,8 @@ export function BillingRecordsPanel({
             ]}
             rows={receiptRows}
             getRowKey={(row) => row.id}
+            guideList
+            guideRecordKey="DEMO-RECEIPT-001"
             loading={loading}
             labels={{
               caption: t('billing.receiptsTableCaption'),
@@ -195,6 +197,8 @@ export function BillingRecordsPanel({
             rows={rows}
             getRowKey={(row) => row.id}
             id="billing-record-list"
+            guideList
+            guideRecordKey="DEMO-INVOICE-001"
             getRowHref={(row) => `/billing?invoice=${row.id}`}
             loading={loading}
             labels={{

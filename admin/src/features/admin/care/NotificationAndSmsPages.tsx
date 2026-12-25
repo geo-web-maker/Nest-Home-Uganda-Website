@@ -34,7 +34,7 @@ export function NotificationLogPage() {
   }, []);
   useEffect(() => { void load(); }, [load]);
   return <div className="stage-page">
-    <PageHeader title="Notification delivery log" onRefresh={() => void load()} refreshing={loading} />
+    <PageHeader title="Notification delivery log" onRefresh={() => void load()} refreshing={loading} guideRefreshAction />
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}
     <section className="stage-panel"><SectionHeader title="Recent attempts" note={<>{loading ? <LoadingNote inline>Loading…</LoadingNote> : `${rows.length} attempt records (maximum 100)`}</>} />
       {rows.length === 0 && !loading ? <p className="stage-empty">No notification attempts have been recorded for the current log window.</p> : <DataTable
@@ -49,6 +49,8 @@ export function NotificationLogPage() {
     ]}
     rows={rows}
     getRowKey={(row) => row.id}
+      guideList
+      guideRecordKey="DEMO-NOTIFICATION-001"
     labels={{ caption: 'SMS send attempts', loading: 'Loading…', empty: 'Nothing to show.' }}
   />}
     </section>
@@ -111,8 +113,8 @@ export function SmsSettingsPage() {
     <PageHeader title="SMS provider & limits" onRefresh={() => void load()} refreshing={loading} refreshDisabled={saving} />
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}{notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}
     {loading ? <section className="stage-panel"><LoadingNote>Loading SMS configuration…</LoadingNote></section> : <>
-      <div className="stage-summary-strip"><div><strong>{snapshot?.provider === 'mambosms' ? 'MamboSMS' : 'Console'}</strong><span>Provider from deployment config</span></div><div><strong>{snapshot?.provider === 'mambosms' ? 'Provider-backed' : 'Dry-run'}</strong><span>Send behavior</span></div><div><strong>{snapshot?.delivery_receipts_supported ? 'Supported' : 'Not supported'}</strong><span>Delivery receipts</span></div><div><strong>{snapshot?.monthly_cap ?? '—'}</strong><span>Configured monthly cap</span></div></div>
-      <form className="stage-panel stage-form" onSubmit={(event) => void save(event)}>
+      <div className="stage-summary-strip" data-guide="admin.list"><div><strong>{snapshot?.provider === 'mambosms' ? 'MamboSMS' : 'Console'}</strong><span>Provider from deployment config</span></div><div><strong>{snapshot?.provider === 'mambosms' ? 'Provider-backed' : 'Dry-run'}</strong><span>Send behavior</span></div><div><strong>{snapshot?.delivery_receipts_supported ? 'Supported' : 'Not supported'}</strong><span>Delivery receipts</span></div><div><strong>{snapshot?.monthly_cap ?? '—'}</strong><span>Configured monthly cap</span></div></div>
+      <form className="stage-panel stage-form" data-guide="admin.record" onSubmit={(event) => void save(event)}>
         <h2>Configuration</h2>
         <div className="stage-settings-grid">
           <Field label="Provider (deployment only)" value={snapshot?.provider ?? '—'} readOnly />
@@ -120,7 +122,7 @@ export function SmsSettingsPage() {
           <Field label="Message category" kind="select" value={category} onChange={(event) => setCategory(event.target.value)} disabled={!canSystemManage}><option value="non_customised">Non-customised</option><option value="info">Info</option><option value="customised">Customised</option></Field>
           <Field label="Daily send limit" type="number" value={dailyLimit} min={1} max={10000} step={1} onChange={(event) => setDailyLimit(event.target.value)} disabled={!canSystemManage} />
           <Field label="Monthly care-SMS cap (0 pauses care SMS sending)" type="number" value={monthlyCap} min={0} max={100000} step={1} onChange={(event) => setMonthlyCap(event.target.value)} disabled={!canCareWrite} />
-          <Field label="Test destination number" value={testNumber} onChange={(event) => setTestNumber(event.target.value)} maxLength={20} disabled={!canCareWrite} placeholder="+256…" />
+          <div data-guide="admin.action"><Field label="Test destination number" value={testNumber} onChange={(event) => setTestNumber(event.target.value)} maxLength={20} disabled={!canCareWrite} placeholder="Use fictional demo destination only" /></div>
         </div>
         <div className="stage-form-columns">
           <Checkbox label="Staff SMS enabled" checked={staffEnabled} disabled={!canSystemManage} onChange={(event) => setStaffEnabled(event.target.checked)} />
@@ -128,7 +130,7 @@ export function SmsSettingsPage() {
         </div>
         <div><Field label="Visitor SMS text preview (maximum 160 characters)" kind="textarea" value={visitorText} maxLength={300} onChange={(event) => setVisitorText(event.target.value)} disabled={!canSystemManage} /><p className="stage-label-note"><span className="stage-count">{visitorText.length}/160</span> characters. {visitorText.length > 160 ? 'Over budget; save is blocked.' : 'No message body is stored in the notification log.'}</p></div>
         {!canSystemManage && <p className="stage-label-note">Sender ID, category, staff/visitor enablement, and visitor text are read-only because these global SMS settings require system:manage. Monthly cap and test destination require carecfg:write.</p>}
-        <ButtonGroup spaced><Button type="submit" disabled={saving || (!canCareWrite && !canSystemManage)}>{saving ? 'Saving…' : 'Save settings'}</Button></ButtonGroup>
+        <ButtonGroup spaced><Button type="submit" data-guide="admin.dialogAction" disabled={saving || (!canCareWrite && !canSystemManage)}>{saving ? 'Saving…' : 'Save settings'}</Button></ButtonGroup>
       </form>
     </>}
   </div>;

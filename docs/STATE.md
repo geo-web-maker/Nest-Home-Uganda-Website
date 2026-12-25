@@ -1,10 +1,53 @@
 # STATE (single page ledger; update at the end of every session; commit it)
 
-Last updated: 2026-12-19 by Claude (About page fix, image cache in Worker, frontend-thread docs)
-Branch: unavailable (source ZIP extraction; no `.git` metadata)   Last known CI: not run for these changes   Last commit: unavailable (no Git history in supplied archive)
+Last updated: 2026-12-23 (backend schema fixes and validation; previous: backend test setup)
+Branch: local continuation of supplied Phase 0 archive   Last known CI: NOT RUN   Last commit: corrective repair pending final commit
 
 ## Next action (exactly one)
-Apply this updated source tree to the working repository, then complete phone/tablet/desktop acceptance checks when device access is available. This archive extraction has no Git metadata. Tests, lint, typecheck, builds and device checks were intentionally NOT RUN for this task.
+Restore the pinned backend and app dependencies in an environment with package-index access, use Node >=22.22.2 and Python 3.12/3.13, then rerun the full backend pytest/Ruff and each app lint, semantic typecheck, Vitest suite and production build. MongoDB-backed, Playwright, Android/WebView and release acceptance must follow; keep all four demo device acceptance flags false and keep production demo launch disabled until independent security review and owner acceptance.
+
+
+## 2026-12-23 backend validation after test restriction was lifted
+
+Fixed two actual `users` schema failures found by running focused tests: invitation scopes are now validated against the central scope registry, and set-password/link-check tokens require at least 24 characters, preserving the existing 24-character password-policy compatibility test. Added a regression test for short link-check tokens. Fixed the Admin fallback URL path found by the nurse invite-link tests. Focused Python tests passed: user schemas 7, password policy 5, app-version rules 8, app-release pure/schema checks 9, enquiry rules 18, feedback rules 16, scope rules 19, and nurse invite link helpers 4 (86 total). Isolated tests used temporary Beanie/PyMongo import/model shims outside the repository only for loading model types and non-database helper code; no database behavior was stubbed or counted.
+
+Repository Node tests: 81/81 pass. Python compileall, repo-map check, Admin shared-copy sync, mail-rich sync and button-cluster audit pass. Full pytest currently stops before collection because the runtime lacks Beanie. Installing `backend/requirements.lock` failed because package-index DNS is unavailable, so the prior two historical collection errors and MongoDB tests cannot be rechecked here. Admin, Nurse and frontend-thread Vitest are blocked because dependencies are absent; offline npm installs fail with `ENOTCACHED`. Runtime Node is v22.16.0, below frontend-thread's >=22.22.2 requirement and some locked package engine requirements. Ruff is absent and package installation is blocked. Full app lint/typecheck/build, browser/device checks, bundle measurement and Ruff remain NOT RUN. See `TEST_VALIDATION_REPORT_2026-12-23.md`.
+
+## 2026-12-23 backend test setup
+
+Fixed a leak where `test_content_transfer.py` left shared parent models bound to its mock database, which made later permission tests return 401. Added `mongomock-motor`, `respx` and their dependencies to `requirements.lock`. Backend on Python 3.12 without MongoDB: 23 failed, 3,791 passed, 243 skipped, 2 files fail to load. `ruff check` and `ruff format --check` on the changed test file still report old errors. MongoDB tests NOT RUN. See `REMAINING_FIXES.md`.
+
+
+## 2026-12-22 Nest Guide fix guide
+
+Applied all six sections of the fix guide. Also fixed: the practice `/admin/settings` route returned the wrong shape for the Settings page, a click-gated step with no target advanced on any click, and several type errors the guide did not list. App Center has no scope, so the topics test now expects it for an account with no scopes.
+
+Results: typecheck, lint and build pass in `admin/` and `nurse/`; the three sync checks, repo map check and button audit pass. Vitest NOT RUN (owner's request), so the new and changed tests are unproven. Browser tour walk, Network tab check and Android check NOT RUN. Device acceptance flags stay false.
+
+Next: run `npm run test` in both apps, then walk every tour in a browser.
+
+
+## 2026-12-22 Phase 6 corrective repair
+
+Applied a focused repair pass for four defects found during review of the Phase 6 delivery. `admin/src/demo/main.tsx` now imports the tour runner from the Admin-local shared mirror. Removed AdminLayout DOM observation and runtime target guessing; real screen components declare explicit page/list/record/action/dialog-action anchors, and user-action steps wait for click/input/change. The Nurse Real emergency callback now opens the live SOS flow before immediately exiting practice without the usual close animation. Both Nurse and Admin Guide launchers now show an unconditional save-work confirmation before practice; Cancel prevents switching. This is a warning, not comprehensive dirty-form detection.
+
+Verification: no tests were executed for the final follow-up, at the owner's request. Test definitions were reviewed and strengthened to assert actual import resolution, explicit guide-target contracts, interaction gating, immediate SOS ordering and confirmation/cancel behaviour. Earlier work notes an individually run 79-test pass, but that predates the final test-source edits and is not claimed for this revision. The shared Guide mirror was regenerated. App semantic typecheck, ESLint, Vitest, Vite builds and browser/device acceptance remain NOT RUN. All `DEMO_DEVICE_ACCEPTANCE` values remain false. **Release remains NOT READY** pending app checks, browser/device acceptance and security-owner review of the required same-origin iframe design. See `docs/DEMO_PHASE1_6_ACCEPTANCE.md`.
+
+
+## 2026-12-21 Nest Guide remaining phases 1–6 continuation (supersedes earlier Guide/Demo status entries below)
+
+The owner requested phases 1–6 to be carried out consecutively, with issues documented rather than used as a reason to abandon the operation. The implementation has been extended from the Phase 0 archive. This is a best-effort source implementation, not a claim that all runtime/device acceptance criteria have passed. See `docs/DEMO_PHASE1_6_ACCEPTANCE.md` for detail.
+
+- **Phase 1, fixture expansion:** expanded nurse and admin fixture APIs beyond Today/Clients. Nurse practice fixtures include visit list/detail, a distinct active visit for forms/photos, documents, history, timesheets, mailbox, profile, sync and SOS practice data. Admin fixtures now include care queues and details, users/scopes, agreements and templates, billing records, mail, releases, backup/restore status, content transfer, reports, data requests, settings and diagnostics. Unknown/unconfigured API endpoints continue to be rejected. This coverage is source-implemented but not exhaustively browser-verified; uncovered real app API calls will show as blocked demo requests, not be sent to the live API.
+- **Phase 2, host and safety handling:** the host owns the persistent warning banner, Exit, close/skip/done flow, timeout, Escape and Android Back listener. The nurse Real emergency action exits practice and opens the existing live SOS confirmation sheet with its cancellation countdown. Admin’s live SOS queue remains polled by the parent app, newly observed live cases are surfaced in the host bar, a known open case blocks tour start, and an unverifiable queue warns without blocking. Android Back and SOS transitions are still NOT device-verified.
+- **Phase 3, shared tour engine:** added one shared route-aware runner with action-driven advancement, route changes, target highlighting, missing-anchor recovery, step navigation, Done/Skip/Stop/close, scope filtering, keyboard focus containment and reduced-motion handling. The guide card has 44 px minimum action targets and responsive height limits.
+- **Phase 4, nurse guide:** added all 13 requested nurse topics, task articles, scope-gated mail and SOS topics, and `data-guide` anchors on rendered Today, visit, active visit, forms, photo, document, history, timesheet, mail, sync, profile, SOS and app-update screens. History and timesheet flows include record inspection; practice uses a second active fixture so one tour does not consume the record needed by another.
+- **Phase 5, admin guide:** derives the guide catalogue from the actual navigation entries, provides an article for every visible Admin navigation destination, and defines a route tour for each destination except Guide itself. `visibleNav` and the same superadmin/settings rules control visibility; action steps carry write scopes. Admin actions avoid using destructive controls as generic action anchors.
+- **Phase 6, tests/docs:** added tests for tour content shape, scope filtering, runner action navigation/missing anchors, fake server unknown-route rejection, host frame flows and nurse SOS opening. Updated the guide gate test, generated mirrors and project-state documentation. Repository script tests pass 74/74. App Vitest, ESLint, semantic typecheck, production builds, browser network/offline checks and Android acceptance are NOT RUN because dependencies are not installed and registry packages are missing from the offline cache.
+
+**Release decision remains NOT READY.** All `DEMO_DEVICE_ACCEPTANCE` values remain false and production demo launch remains gated. The guide-mandated same-origin iframe without a `sandbox` attribute is a significant trust-boundary reduction; the frame’s ordinary API guards are not a security boundary against malicious code in the same-origin app. A security owner must explicitly accept or revise this design before production enablement. Also, the browser test must confirm the route fixtures for all visible pages; the current request catalogue is broader but not proven exhaustive.
+
+
 ## 2026-12-19 session
 - About page (frontend-thread): 404 from `/public/pages/about_*` is now an empty state, editor HTML renders through `RichText` (was shown as raw text), credentials section hides when empty. Added `dompurify@3.5.1` to frontend-thread (package-lock.json updated; pnpm-lock.yaml NOT regenerated). 6 About tests, RichText tests, tsc and eslint pass for the touched files. Full suite, build, Playwright NOT RUN.
 - Worker (all four apps, identical): public media cached one year; other API responses stay no-store. Worker drift test passes.
@@ -12,6 +55,13 @@ Apply this updated source tree to the working repository, then complete phone/ta
 - Image optimisation (backend, BOTH copies): WebP copies at 320/640/1024/1600 on upload, `?w=` serving, backfill of old uploads, delete removes copies, `pillow==12.2.0` pinned. Frontend `lib/media.ts` + srcset in service cards, service stack, team cards, hero. Worker cache key includes `?w=`. Optimiser, service and backfill tests pass without a database; 3 MongoDB-backed media tests, real storage and device timing NOT RUN. See docs/MEDIA_OPTIMISATION.md.
 - About page reordered: story with credentials card, promise, team band, call band.
 - Open: publish `about_story` and `about_credentials` in Admin; CI job for frontend-thread.
+
+## 2026-12-21 Nest Guide and Demo continuation
+- Owner asked to continue while retaining the preflight failure. The original npm registry, PyPI and Docker/test-service failures remain open; no environment gate is marked as passed.
+- Found the nurse/admin CSP used `frame-ancestors 'none'`, which blocked the required iframe. Changed app CSP sources to `frame-ancestors 'self'` only. The public website remains non-frameable.
+- Added an early `?demo=1` guard to both app theme scripts so the future demo frame does not read the live theme from localStorage. Added a four-case Node regression test. Focused test: 4 passed.
+- Broad script test run: 62 passed, 6 failed on existing admin dependency/lockfile drift, one existing button cluster, one nurse/admin mirror mismatch and four stale repo-map descriptions. Full details in `docs/BUILD_LOG.md`.
+- Phase 0 is still BLOCKED because the built apps have not been exercised in desktop, phone browser or Android WebView. Headless Chromium smoke attempt timed out. No `node_modules`, no `adb`, no Docker/test MongoDB/S3 endpoints, and no Nest Git metadata. No guide/demo runtime or tours were enabled.
 
 ## Steps S0 to S6
 | Step | Status (TODO, IN PROGRESS, DONE) | Commit | Notes |
@@ -142,3 +192,148 @@ Apply this updated source tree to the working repository, then complete phone/ta
 - 2026-12-14 admin mobile/content pass (written, NOT RUN by request). Added a reusable compact back button and native/Escape detail dismissal, with overlay-aware priority for the More action sheet; More now portals to a desktop popover/mobile bottom sheet so it does not resize action rows. The shared modal close control is an accessible icon by default. Content no longer has a standalone Media tab; service hero and thumbnail, team portrait and article image fields upload through the existing media admin endpoint. The backend now emits a stable application public URL for uploaded media and serves validated JPEG/PNG/WebP bytes via `/api/v1/public/media/{id}`; public service, team and article views resolve those saved IDs/URLs. Content, Agreements, Billing and Users switch to detail/editor-only layouts at mobile/tablet widths, with compact Back controls; billing clears the `?invoice=` query on close. Client photo permission layout and client/nurse/SOS/visit detail back controls were refined. Android manifest overrides now declare fine and coarse location permissions. Mail notification controls recognise native Android permission state and can register the device token when permission is enabled from Profile; native registration remains disabled in builds without the admin Firebase secret. New visit scheduling supports one-off, daily and selected-weekday series through an inclusive end date, creates individual visit records sequentially, and asks once to confirm all nurse-overlap conflicts. Regression tests were added/updated for back navigation, More overlay behavior, uploads, editor mode, image display, Android manifest permissions, modal close icon and repeat-series rules. Canonical shared frontend changes were synchronized to `admin/src/_shared` with `node scripts/sync-admin-shared.mjs`. No tests, lint, typecheck, build, button-cluster audit or device checks were run, by request.
 
 - 2026-12-15 admin setup screens and connection pass (written, NOT RUN by request). (1) One Refresh: icon-only `RefreshButton`, always last at the top right of the page header via `PageHeader` `onRefresh`/`refreshing`/`refreshDisabled`; every text Refresh button in admin was replaced (care pages, Mail mailboxes, App builds, care forms panels). (2) Title gap: `PageHeader` margin is now `var(--page-header-gap, 16px)`, and the grid pages (Governance, Users, Agreements, Billing) set it to 0 so it no longer adds to the grid gap. (3) Care readiness, Backups and hosting health, and Data and retention share one `ReadinessChecklist` (`care/ReadinessChecklist.tsx`, plain-language help in `care/readinessGuide.ts`): progress, a reason and steps for each missing item, and an inline control that saves the care setting. No new settings or backend routes. (4) Data requests picks the client from a name list (ID shown), with a typed-ID fallback if the list cannot load. (5) Connection: `pingServer` now checks the edge (`/api/edge-ping`, answered by the Worker) then the backend, with 10 s and 25 s limits instead of 4 s, and says whether the network or the server is the problem. Worker: 30 s per safe attempt, writes never retried, cron keep-warm (`wrangler.jsonc` `triggers.crons`). Tests written, not run: `RefreshButton`, `PageHeader`, `page-contract`, `ReadinessChecklist`, `CareDataRequestPanel`, `BackupsAndRetention`, `connection`, `worker`, and `e2e/care-setup-screens.spec.ts` (phone 390, tablet 820, desktop 1280). Backend: parity restored for the media public URL files (see `backend/SYNC_REQUIRED.md`).
+
+
+## 2026-12-21 all-phases continuation
+- Owner clarified that the request was to complete all remaining phases 1-7 together. The work was continued while preserving the original preflight failure.
+- Removed automatic tour start from both legacy guide providers. Tour start and overlay rendering now require the boot-time `?demo=1` query. Removed guide localStorage progress access and reset endpoint fetch from the providers so the future frame does not touch shared live storage.
+- This is a safety hardening slice, not completion of the requested feature. The providers remain unmounted; no isolated demo API/database/network guards, host iframe controller, banner, SOS handoff, Guide routes, complete topic registries or scope-aware articles were implemented.
+- Phases 0 and 3 remain partial; phases 1, 2, 4, 5 and 6 remain not done. Phase 7 is partial documentation only. See `docs/BUILD_LOG.md`.
+- Focused Node regression test for the new tour gate: 4 passed. App lint, typecheck, app unit tests, builds and device E2E are NOT RUN because dependencies and required browser/device/test services are unavailable. Git commits are unavailable because this ZIP extraction has no `.git` metadata.
+
+
+## 2026-12-21 Guide centre best-effort implementation
+- Added nurse and admin `/guide` centres with searchable task help. Nurse topics are filtered by the scopes claim in the access token (malformed token fails closed); admin topics derive from `ADMIN_NAV`/`visibleNav` so the same scope and superadmin restrictions apply.
+- Added operational task guidance and sensitive-action warnings. Demo-tour buttons remain disabled, and the legacy overlays now require iframe + `?demo=1` + `data-nest-demo-runtime="ready"`; no code currently sets the runtime marker.
+- Updated app route/navigation tests and wrote topic/scope/UI tests. App Vitest, lint, semantic typecheck and builds remain unrun because both app `node_modules` folders are absent. A syntax-only TS/TSX scan passed for 303 files.
+- Guide demo gate: 4/4 passed. Bare-button regression: 1/1 passed. Repo-map tests: 8/8 passed. Repo-map generation/check and admin shared-copy check pass. Broad Node script suite: 67 passed, 5 existing failures (admin exact pin/peer-dependency audit/lock metadata, client-detail button cluster, nurse/admin appCenter mirror drift).
+- Phases 4–6 have partial Guide-centre/topic coverage only. The actual demo host, fixture data/API, network and storage isolation, host-owned banner/exit/progress, emergency handoff and device acceptance remain outstanding. Release remains NOT READY; do not expose a demo entry point. See `docs/BUILD_LOG.md`.
+
+
+## 2026-12-21 Guide/Demo follow-up verification
+- Resolved the five remaining failures from the earlier standalone Node script run: admin `dompurify` exact pin and lock metadata, intentional generated `workbox-window` tooling, the client-place four-action cluster, and app-specific App Center helper import normalization.
+- `node --test scripts/__tests__/*.test.mjs`: **72 passed, 0 failed**.
+- `node scripts/sync-admin-shared.mjs --check`: **PASS** (128 files across 10 groups).
+- `node scripts/generate-repo-map.mjs --check`: **PASS**.
+- TypeScript/TSX syntax transpilation: **938 files, 0 syntax errors**; this is not semantic typechecking.
+- Nurse/admin lint, semantic typecheck, Vitest and builds remain NOT RUN because app dependencies are absent. Phase 0 device acceptance and all isolated demo/emergency requirements remain open. Release is still NOT READY.
+
+## Demo safety core (written, NOT RUN by request)
+
+- Added `shared/guide/`: message protocol, demo lockdown, in-memory demo API, DemoHost overlay and tests. Not imported by either app, so demo tours stay disabled.
+- Outstanding: sync script and CI entry, boot wiring, isolated Dexie database, fixtures and routes, Android Back and native plugin stubs, SOS wiring, tour engine, device tests. The test runner does not yet pick up `shared/guide/__tests__`. Release is NOT READY.
+
+
+## 2026-12-21 Isolated Nest practice demo continuation
+
+This section supersedes the earlier Guide/Demo status notes above for the code state in this archive. It does not supersede the release gate: the interactive demo remains disabled. The original `NEST_GUIDE_AND_DEMO_TOUR_SPEC.md` named in the handoff PDF was not present in the supplied repository archive, so implementation followed the handoff's explicit outstanding-work list and the source patterns available here.
+
+### Implemented in source
+
+- Added a shared host/frame protocol using an unpredictable per-session nonce, exact iframe/parent window checks, opaque-origin validation and a second acknowledgement that confirms the requested tour actually started before the host reveals the frame. The child can request exit (including Escape from inside the iframe), but the parent performs the close.
+- Added a persistent parent-owned demo banner, Exit control, timeout/failure handling, focus return, host Escape handling and Capacitor Android Back handling. The iframe sandbox is `allow-scripts` only, with no same-origin, forms, popups, top navigation or device permissions.
+- Added fail-closed browser/native API lockdown before the practice UI mounts. The demo blocks network APIs, browser storage, IndexedDB, Cache Storage, service workers, messaging channels, location/media/credential/clipboard APIs and known Capacitor/native bridge globals. Its CSP is the primary network boundary.
+- Added a standalone practice-only React entry for Nurse and Admin. The practice UI uses fictional fixtures and in-memory React state, does not open the live API/database clients, and discards edits when the frame is exited. Unknown demo API routes throw instead of falling through to a live backend.
+- Added Nurse and Admin tour registries and scope-filtered demo navigation. Admin Settings honours the same `settings:read` or `system:manage` alternative as the live navigation. Unimplemented Admin sections now display an explicit read-only preview instead of silently showing the dashboard.
+- Added a deliberate parent-side Nurse SOS handoff to the existing live SOS control. The demo itself cannot send SOS; the real control remains idle until the user holds it, and the existing cancellation period remains in charge.
+- Added Admin live-SOS priority gating. Practice does not launch while the real SOS queue is loading, cannot be verified, or contains a non-test open case. A live priority action remains outside the iframe.
+- Added dedicated classic-script demo bundles and static `demo.html`/CSS output for each app, restrictive route-specific CSP headers, service-worker navigation-fallback exclusions and precache patterns. Added a shared-source mirror script and CI mirror checks.
+- Added unit tests for protocol checks, lockdown, memory-only API behaviour, access-scope filtering, host handshake/timeout/SOS handoff, and Admin SOS queue status. Added browser E2E isolation specifications for both apps and a real-device Phase 0 acceptance checklist.
+- Kept all four `DEMO_DEVICE_ACCEPTANCE` values false. No release flag was enabled.
+
+### Validation and what was not done
+
+- Shared-source mirror synchronization and the repository-map generation/check are administrative source-maintenance commands and may be run in this workspace.
+- Per the handoff instruction, **no tests were run**. No app build, TypeScript semantic check, lint, E2E, browser smoke test, APK test or device test was run either. The supplied PDF explicitly said to write tests without running them.
+- Desktop browser, phone browser, Nurse Android and Admin Android acceptance are still outstanding. The iframe, service-worker, CSP and bridge behaviour must be checked in the actual deployed hosts and packaged WebViews before release.
+- The full original tour specification was absent from the archive, so the result is best-effort against the visible requirements in the handoff PDF, not a claim of exact specification completeness.
+
+**Release decision: NOT READY.** The Guide help remains usable; interactive demo launch remains disabled until all four acceptance records are completed and independently reviewed, and the unrun app/test/build gates are executed by the project owner.
+
+
+- 2026-12-21 Demo practice Phase 0 implementation (best-effort source change; browser/device acceptance NOT RUN). Replaced the drawn `DemoFrame` and separate demo HTML/classic-script build with a same-origin named iframe host and guarded `entry.ts` boot paths for both apps. Added the pre-import lockdown, real `Response` fake API with unknown-route recording/rejection, frame-local memory storage, `nest-demo-` IndexedDB prefixing and an in-frame `connect-src 'none'` meta policy. Phase 0 fixtures feed the existing nurse Today screen and admin Clients workspace; the demo data uses `DEMO-` IDs, fictional labels and `.invalid` email values. Background session restoration, sync polling, version checks, heartbeat/tracking, push and service-worker registration are skipped in the demo. Restored both app build commands to `tsc --noEmit && vite build`; removed the separate demo HTML/config/builder and obsolete isolation Playwright specs; removed `/demo.html` header blocks and service-worker exclusions. `VITE_DEMO_PREVIEW=true` is committed only in `.env.preview`, and `DEMO_DEVICE_ACCEPTANCE` remains all false. **Security risk recorded:** the uploaded guide requires same-origin/no-sandbox; this allows frame JavaScript to access the parent DOM and is not a hard security boundary. Owner/security review is required before production enablement. Checks: Node repository suite 74/74 PASS; source sync, repository-map check and `git diff --check` PASS; syntax transpilation 56 changed TypeScript files, 0 syntax diagnostics. `npm ci --offline` for both apps is BLOCKED by `ENOTCACHED` (missing lockfile tarballs) and the workspace Node v22.16.0 is below some package engine requirements. App ESLint, semantic TypeScript, Vitest and Vite build are NOT RUN. Network-tab verification, offline web acceptance, Android/WebView checks and the real emergency transition are also NOT RUN. Phase 0 is code-complete only to the extent documented in `docs/DEMO_PHASE0_ACCEPTANCE.md`; later guide phases remain outstanding.
+
+## 2026-12-22 corrective repair after Phase 6 (supersedes earlier open-item notes for these four defects)
+
+- Corrected Admin demo runner import to the app-local `admin/src/shared/guide/TourRunner.tsx` mirror.
+- Removed runtime DOM target guessing from `AdminLayout`. Added explicit anchors to real Admin headings, list containers, exact fictional records, record links, action controls and confirmation controls. PageHeader no longer marks its whole action toolbar as a generic target; actions are marked on the actual button, field, mail record or primary Reply control. Admin action steps include click/input/change advance conditions, including a staged mail-setting edit and save. Tour and component regression tests were strengthened to specify these contracts.
+- Real-emergency host action now invokes live SOS and immediate demo exit synchronously, bypassing the ordinary 900 ms close animation. The standard exit animation remains for non-emergency flows.
+- Nurse and Admin Guide launch actions now show a mandatory save-live-work confirmation; cancelling prevents practice launch. This is an unconditional warning, not state-aware unsaved-form detection.
+- Per the owner's request, **no tests were run for this corrective repair**. Test sources were updated and reviewed but are unverified. `git diff --check` passed and shared Guide source/mirror contents were compared. App lint, semantic typecheck, builds, browser acceptance and Android/WebView checks remain NOT RUN. Device acceptance stays false; security review and release approval remain outstanding.
+
+
+2026-12-22 follow-up: completed the two missing Admin mail-tour fixture shapes (`/mail/shared`, `/mail/settings`, `/mail/usage`), explicit member-select then Assign targets, and in-memory practice updates for shared mailbox membership and editable mail settings. Regression coverage was added for these fixtures and for TourRunner's staged change-then-save interaction. No tests were run, per owner instruction.
+
+2026-12-22 corrective source review (tests NOT RUN by owner request): corrected the Admin demo `TourRunner` import to its app-local React-resolvable mirror; removed AdminLayout DOM mutation/guessing and placed route-owned explicit anchors on real headings, lists, selected demo records, action controls and confirmations; changed Admin action steps to wait for click/input/change and made page/list/record steps manually advanceable; fixed the App Releases fixture row key to match numeric `BuildRun.id`; aligned dashboard tour wording; made Real emergency call live SOS and immediate frame exit synchronously; added an unconditional save-work confirmation before both Nurse and Admin practice launches (not a dirty-form detector). Further fixture audit caught and removed duplicate SMS GET and duplicate client-place POST route declarations; the sole SMS GET now returns the complete typed practice snapshot, and SMS setting PUT updates both catalogue and snapshot state in memory. Added typed Careers/Applications fixtures and unknown-applicant message 404 behaviour. Source tests were expanded for these contracts but intentionally not run. Non-test checks: shared Guide, mail-rich and Admin shared mirror checks PASS; repository-map check PASS; `git diff --check` PASS. App lint, semantic typecheck, build, browser and Android acceptance remain NOT RUN. Device acceptance flags remain false. Same-origin/no-sandbox security review and state-aware dirty-form detection remain open.
+
+## 2026-12-22 practice-mode follow-up patch and tour-anchor coverage
+
+- Used the latest delivered `nest-phase6-repaired.zip` as the repository base because the separately named `nest-phase6-fixed` archive referenced by `CHATGPT_TASK.md` was not attached in this turn. The supplied `nest-practice-leak-fix.patch` was applied first with `git apply`; it applied cleanly.
+- Reviewed, rather than reimplemented, the supplied patch changes: Nurse/Admin `apiAssetUrl` returns the local practice placeholder image; the Admin last-seen map does not load OpenStreetMap in practice; practice CSP constrains image and frame sources to this origin; `Capacitor` remains writable in lockdown; `BroadcastChannel` is replaced by an inert stub. Existing regression sources in the patch were retained.
+- Ran `node scripts/sync-guide.mjs` after patch application and again after the follow-up test edits. The shared Guide source remains canonical under `shared/guide`; generated Nurse/Admin mirrors were synchronized by the script.
+- Added `admin/src/demo/anchors.test.tsx`. It mounts the real Admin app with the app-local `GuideTourRunner`, sets a fictional superadmin session, visits every `ADMIN_TOURS` definition and checks every anchored step for a rendered visible `data-guide` target. It performs click/input/change/focus actions against the actual marked controls before advancing. For `admin.dialogAction`, it verifies that a preceding `admin.action` step with an advance event is performed before checking the dialog target. It asserts that the fake server recorded no unknown/unconfigured routes and that intercepted fetch requests remain same-origin `/api/v1/` calls.
+- Added `nurse/src/demo/anchors.test.tsx`. It seeds the real demo Dexie fixture data, installs a fictional Nurse token and mounts the real Nurse app with each `NURSE_TOURS` definition. It exercises declared user actions before checking the next screen target, checks route transitions and visible anchors, and asserts that the fake server recorded no unconfigured routes and intercepted fetch requests remain same-origin `/api/v1/` calls.
+- The new tests deliberately do not skip target checks. Conditional targets are checked on the next step after the preceding action has been executed. The tests are part of the app Vitest include patterns, but **no test suites were run**, per owner instruction.
+- `node scripts/sync-guide.mjs`: PASS. `node scripts/generate-repo-map.mjs --check`: PASS. `git diff --check`: PASS.
+- Dependency install was attempted with `npm ci --no-audit --no-fund` in both apps but did not complete; it was stopped after stalling. The available Node runtime is v22.16.0, below several locked dependencies' declared engine ranges (including jsdom and undici). The partially created `node_modules` directories contain no executable dependencies.
+- Admin/Nurse `npm run typecheck` were attempted and blocked by missing type packages (`@testing-library/jest-dom`, `@types/node`, `vite/client`, `vitest/globals` for Admin; `vitest/globals` for Nurse). Both `npm run lint` attempts were blocked because `eslint` is unavailable. Both `npm run build` attempts stopped at the same missing TypeScript type definitions before Vite could run. These are environment/dependency blockers, not passed checks.
+- Real-browser walkthrough of every Admin and Nurse tour: **NOT RUN**. Chromium is installed, but the apps could not be built or served because dependencies could not be installed. Consequently, browser page errors, rendered missing-target counts and real browser Network-panel observations (including requests leaving the origin or reaching `/api/`) are **NOT RUN**. The DOM screen-target tests are not represented as a substitute for browser acceptance.
+- Android/WebView and offline acceptance remain **NOT RUN**. The earlier same-origin iframe security review and state-aware unsaved-form detection remain outstanding. Keep device acceptance flags false and release status NOT READY until owner/browser acceptance is completed.
+
+### 2026-12-22 practice-tour target test hardening (test suites NOT RUN)
+- Hardened both new rendered-screen tour tests so their fetch boundary accepts the app's root `/api/v1/` path or a configured same-origin mount prefix such as `/nest/api/v1/`, while any cross-origin or non-API fetch is both recorded as a test issue and rejected.
+- Admin test now clears every QueryClient in `afterEach`, including when an assertion fails, so query timers/cache state do not leak between the 48 route tours.
+- Reviewed the test flow against `GuideTourRunner`: each step's target is checked before it is advanced; click/input/change steps exercise the actual marked control; focus steps focus the control and then use the now-enabled Next/Done button; conditional `admin.dialogAction` targets are checked only after the immediately preceding `admin.action` has been performed. No target checks are skipped.
+- Confirmed the new screen tests are included by the existing Admin and Nurse Vitest globs and their Testing Library/fake-indexeddb dependencies are already declared. A source scan found no skipped test cases in the new follow-up tests.
+- `node scripts/sync-guide.mjs`: PASS. `node scripts/generate-repo-map.mjs --check`: PASS. `git diff --check`: PASS. Global TypeScript `transpileModule` syntax-only scan: 16 changed TS/TSX files, 0 syntax errors. This does not establish semantic type correctness.
+- Per owner instruction, **no test suite was run**. Admin/Nurse dependency installation remains incomplete; typecheck, lint and build were attempted but are blocked by missing packages and the available Node v22.16.0 being below some locked package engine requirements.
+- Full real-browser walkthrough of every tour, rendered target observations, browser console/page errors and Network-panel verification of requests leaving the origin or reaching the live API: **NOT RUN** because the app dependencies could not be installed, so the apps could not be built or served. Chromium is present but not usable for application acceptance without the built apps. Android/WebView and offline acceptance remain NOT RUN.
+- Keep device acceptance disabled and release status NOT READY until owner-run browser, network, offline and device checks are complete.
+
+### 2026-12-22 review of the follow-up work
+The returned archive was built on the older `repaired` base, so only its two screen-target tests and notes were carried onto the `fixed` base. Admin and Nurse: type check, lint and preview build PASS. Guide mirror check PASS. Test suites and browser walk NOT RUN. The notes above about blocked dependency installs apply to the other environment only.
+
+
+## 2026-12-22 targeted repair continuation
+- Reviewed the supplied local Vitest output (admin: 40 failures and 9 unhandled errors across 13 files; nurse: 6 failures and 2 unhandled errors across 5 files).
+- Applied source-level fixes without running tests or builds: made admin friendly error handling work with partial API mocks, moved mail detail toggles to shared buttons, converted content transfer progress to the shared Modal and filters to Field, converted content selection controls and applicant checkboxes to shared components, removed obsolete admin spacing CSS, improved password validation order and password toggle accessible names, hardened report/care/billing/feedback rendering against incomplete demo fixtures, and caught best-effort nurse mail cache/queue persistence failures.
+- Added missing nurse guide gate wording and preserved the explicit practice-only warning.
+- Tests, lint, typecheck and builds were NOT RUN at the owner's request; local verification remains with the owner. Remaining practice-tour anchor and shared-guide construction failures need further route-by-route work.
+
+## 2026-12-23 repair continuation from remaining-fixes item 3
+
+This pass starts at item 3 in `REMAINING_FIXES.md`; items 1 and 2 were already marked complete in the supplied handoff and were not reopened.
+
+### Changes made
+
+- Nurse account invite/reset links now select `NEST_NURSE_FRONTEND_URL` / `NURSE_FRONTEND_URL` when `user.kind == 'nurse'`. The selected destination is used consistently for copied links, email and SMS. The nurse invite/resend call sites pass the nurse flag. Nurse invitation copy names the nurse app rather than the Admin app. `_deliver` tolerates lightweight user fixtures without a `kind` attribute, and the copy-link test fixture accepts the new keyword argument.
+- Admin applicant-note tests now target the current “Add note” action. The Readiness Checklist's “Privacy notice version” input label now distinguishes the value field from its card heading.
+- The public Contact page now renders the documented map placeholder; it does not fabricate a business address or map pin.
+- The public Privacy page shows clearly marked “client to supply” sections and a Ugandan legal-review notice while the API has no privacy content. Supplied API content remains authoritative; the page does not invent policy wording. The render branches preserve the rich-section type and avoid showing draft placeholders when actual content exists.
+- Application-form required-field ordering now reports a missing professional registration number before later availability/consent checks. The form tests supply the required availability where they are testing honeypot handling.
+- Job-detail tests now mock `/public/areas` separately from job-detail requests, and the endpoint-error/general-interest cases no longer depend on React Query request order.
+- The Nurse practice-tour test clears the existing Dexie tables in a transaction rather than deleting/reopening the database while mounted app work may still be pending. This is intended to remove the `DatabaseClosedError` race; the Vitest suite was not runnable here.
+- The four API-proxy Worker source copies were synchronized from the Admin Worker. Guide-demo source assertions now match the asynchronous confirmation and explicit action-anchor implementation. The repository map was regenerated after removing the stale egg-info folder description.
+- Both the root and `frontend-thread` external-link checkers now ignore URL text in plain-text licence notices while continuing to inspect executable assets and deployment headers.
+
+### Validation completed in this workspace
+
+- `node --test scripts/__tests__/*.test.mjs`: **81 passed, 0 failed**.
+- `node scripts/generate-repo-map.mjs --check`: PASS.
+- Python `compileall` over `backend/app` and `backend/tests`: PASS (syntax compilation only).
+- TypeScript/TSX syntax-only transpilation: **1,044 files, 0 syntax diagnostics**. This is not a semantic typecheck.
+- `node --check frontend-thread/scripts/check-no-external.mjs`: PASS.
+- Worker parity and the Guide regression checks are included in the passing Node suite.
+
+### Still outstanding / not validated
+
+- Backend item 3 is only partially addressed (nurse invite links). The users-schema, app-release, enquiries, HTTP-contract, feedback-rule, other isolated backend failures and the two collection errors still need their actual pytest run and any resulting repairs. Backend pytest and MongoDB-dependent tests were not run because the archive environment does not have the required installed backend dependencies (including Beanie) or a MongoDB service; package installation could not reach the package index.
+- Admin practice-tour screen tests and the two Client location-editor failures were not run. The updated tour/anchor test sources and client-location UI therefore remain unverified. Backup diagnostics are source-guarded by `system:manage`; the existing test covers the expected restriction, but it was not run in this workspace.
+- The public-page changes and test updates (application form, privacy, job details, Contact map and article formatting) were not run under Vitest or Playwright. The Article rich-content renderer was left as-is; it still needs its listed formatting test.
+- The Nurse DB-close test change is not a substitute for executing Nurse Vitest.
+- The Nurse bundle over-budget result (405,359 vs 368,640 gzip bytes in the handoff) remains unresolved. There was no built `nurse/dist` to measure, and dependencies could not be installed; code splitting alone would not reduce the aggregate compressed-size guard. The budget was not raised.
+- The `ruff-format.patch` named in the handoff is not in the archive (only `docs/archive/nurse-mail-fixes.patch` is present), and Ruff is not installed. No formatting or lint pass is claimed.
+- Full Admin/Nurse/frontend-thread builds, semantic TypeScript checks, ESLint, Vitest, Playwright/browser checks, MongoDB tests, Android/WebView checks and the final bundle measurement remain NOT RUN. The workspace Node runtime is v22.16.0, below `frontend-thread`'s declared v22.22.2 minimum, and the app `node_modules` directories are absent.
+- The extracted repository has no `.git` metadata, so no Git commits were created.
+
+**Status: partial completion, not release-ready.** The 81 passing repository scripts are a useful validation gate, but they do not clear the outstanding backend, app-test, build, browser, bundle or Ruff checks above.

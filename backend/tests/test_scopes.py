@@ -11,7 +11,7 @@ EXPECTED = {
     "applications:read", "applications:write", "content:read", "content:write",
     "content:publish", "media:write", "translations:write", "translations:review",
     "settings:read", "settings:write", "users:read", "users:write", "reports:read",
-    "reports:export", "activity:read", "system:manage",
+    "reports:export", "activity:read", "system:manage", "push:diagnostics",
     "field:use", "flags:read", "flags:write", "sos:send",
     "nurses:read", "nurses:write", "carecfg:read", "carecfg:write",
     "clients:read", "clients:write", "places:read", "places:write",

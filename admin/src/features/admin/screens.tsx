@@ -30,6 +30,7 @@ import type { AdminNavItem } from './nav';
 import { AppCenterPanel } from './AppCenterPanel';
 import { CrossAppAuthPage } from './CrossAppAuthPage';
 import { AppReleasesPage, BackupsHealthPage, PermissionsPage, CareSettingCataloguePage, DataRetentionPage } from './GovernancePages';
+import { GuidePage } from '../../guide/GuidePage';
 
 /**
  * Admin screens by nav path. A screen that is not listed here shows the placeholder below.
@@ -56,6 +57,7 @@ export const adminScreens: Partial<Record<string, ComponentType>> = {
   '/permissions': PermissionsPage,
   '/cross-app-auth': CrossAppAuthPage,
   '/app-center': () => <section className="admin-page admin-profile"><AppCenterPanel /></section>,
+  '/guide': GuidePage,
   '/app-releases': AppReleasesPage,
   '/backups': BackupsHealthPage,
   '/care/setting-catalogue': CareSettingCataloguePage,

@@ -26,8 +26,8 @@ export function ActiveVisit({ visit, onNote, onPhoto, onLeave, photosEnabled, em
     </header>
     {visit.place_address_text && <p className="mk-active-address"><Icon name="pin" />{visit.place_address_text}</p>}
     {visit.instructions && <Card className="mk-active-instructions"><p className="eyebrow">{copy.visit.instructions}</p><p>{visit.instructions}</p></Card>}
-    <div className="mk-timer-panel"><Timer startedAt={start} size="lg" /><p>{copy.active.timerExplanation}</p></div>
-    {photosEnabled && visit.photo_rules?.allowed && <Card className="active-section mk-active-section">
+    <div className="mk-timer-panel" data-guide="active.timer"><Timer startedAt={start} size="lg" /><p>{copy.active.timerExplanation}</p></div>
+    {photosEnabled && visit.photo_rules?.allowed && <Card className="active-section mk-active-section" data-guide="active.photo">
       <div className="mk-section-title"><p className="eyebrow">{copy.active.photosTitle} ({photoCount} of 5)</p></div>
       <div className="photo-strip mk-photo-strip">
         {Array.from({ length: Math.min(photoCount, 2) }, (_, index) => <span key={index} className="photo-thumb" aria-label={`${copy.photos.registeredPhoto} ${index + 1}`}><Icon name="check" /></span>)}
@@ -35,12 +35,12 @@ export function ActiveVisit({ visit, onNote, onPhoto, onLeave, photosEnabled, em
       </div>
     </Card>}
     <CareFormsCard visit={visit} />
-    <Card className="active-section mk-active-section">
+    <Card className="active-section mk-active-section" data-guide="active.note">
       <p className="eyebrow">{copy.active.quickNoteTitle}</p>
       <ButtonRow><button type="button" className="quick-note-input mk-quick-note" onClick={() => onNote(visit)}>{copy.active.quickNotePlaceholder}</button>
       <PillButton tone="ghost" showArrow={false} onClick={() => onNote(visit)}>{copy.active.addNote}</PillButton></ButtonRow>
     </Card>
-    <div className="detail-primary-action mk-detail-actions"><PillButton tone="gold" onClick={() => onLeave(visit)}>{copy.active.leave}</PillButton></div>
+    <div className="detail-primary-action mk-detail-actions" data-guide="active.leave"><PillButton tone="gold" onClick={() => onLeave(visit)}>{copy.active.leave}</PillButton></div>
     {embedded
       ? <PillLink to={`/active/${encodeURIComponent(visit.id)}`} icon="arrow-up-right">{copy.active.openFullView}</PillLink>
       : <PillLink to={`/visit/${encodeURIComponent(visit.id)}`} icon="arrow-left">{copy.active.back}</PillLink>}

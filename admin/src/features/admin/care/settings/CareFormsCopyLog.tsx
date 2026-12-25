@@ -35,6 +35,7 @@ export function CareFormsCopyLog() {
       ]}
       rows={items}
       getRowKey={(row) => `${row.instance_id}:${row.at}`}
+      guideList
       loading={loading}
       labels={{ caption: 'Automatic client-copy delivery log', loading: 'Loading copy log…', empty: 'No automatic copies have been attempted.' }}
     />}

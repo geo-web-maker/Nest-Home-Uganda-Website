@@ -17,6 +17,8 @@ export type MessageActionBarProps = {
   disabled?: boolean;
   /** The message replaces the list (the phone app), so the back arrow stays at every width. Without it the arrow hides on wide screens where the list sits beside the message. */
   singlePane?: boolean;
+  /** Marks the primary reply/edit button as a guided practice action in Admin. */
+  guidePrimaryAction?: boolean;
   onBack: () => void;
   onEditDraft?: () => void;
   onReply: () => void;
@@ -56,10 +58,10 @@ export function MessageActionBar(props: MessageActionBarProps) {
     <div className={props.singlePane ? 'mr-bar mr-bar-single' : 'mr-bar'} role="toolbar" aria-label={labels.actions}>
       <button type="button" className="mr-bar-icon mr-bar-back" aria-label={labels.back} title={labels.back} onClick={props.onBack}>{ICON.back}</button>
       {props.isDraft ? (
-        <button type="button" className="mr-bar-primary" disabled={disabled} onClick={props.onEditDraft}>{labels.editDraft}</button>
+        <button type="button" className="mr-bar-primary" data-guide={props.guidePrimaryAction ? 'admin.action' : undefined} disabled={disabled} onClick={props.onEditDraft}>{labels.editDraft}</button>
       ) : (
         <>
-          <button type="button" className="mr-bar-primary" disabled={disabled} onClick={props.onReply}>{ICON.reply}<span>{labels.reply}</span></button>
+          <button type="button" className="mr-bar-primary" data-guide={props.guidePrimaryAction ? 'admin.action' : undefined} disabled={disabled} onClick={props.onReply}>{ICON.reply}<span>{labels.reply}</span></button>
           <button type="button" className="mr-bar-text" disabled={disabled} aria-label={labels.replyAll} title={labels.replyAll} onClick={props.onReplyAll}>{ICON.replyAll}<span className="mr-bar-label">{labels.replyAll}</span></button>
           <button type="button" className="mr-bar-text" disabled={disabled} aria-label={labels.forward} title={labels.forward} onClick={props.onForward}>{ICON.forward}<span className="mr-bar-label">{labels.forward}</span></button>
         </>

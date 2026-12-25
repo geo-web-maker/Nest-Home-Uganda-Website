@@ -11,7 +11,7 @@ const TOOLING = new Set([
   'jsdom', '@testing-library/dom', '@testing-library/jest-dom', '@testing-library/react',
   '@testing-library/user-event', '@types/node', '@types/react', '@types/react-dom', 'vitest',
   '@playwright/test', 'vite-plugin-pwa', 'dexie', 'fake-indexeddb', '@axe-core/playwright',
-  '@types/leaflet', 'globals', 'prettier', 'openapi-typescript', 'ajv',
+  '@types/leaflet', 'globals', 'prettier', 'openapi-typescript', 'ajv', 'workbox-window',
 ]);
 
 function sources(dir, output = []) {

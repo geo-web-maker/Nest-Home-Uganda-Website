@@ -614,3 +614,10 @@
 }
 
 .badgeUrgent { background: var(--danger); color: var(--on-danger); }
+
+.guideFirstSignIn { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 0 18px; padding:14px 16px; border:1px solid var(--border, var(--line)); border-radius:14px; background:var(--surface, white); color:var(--text, inherit); }
+.guideFirstSignIn p { margin:4px 0 0; color:var(--muted, inherit); font-size:.9rem; }
+.guideFirstSignInActions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.guideFirstSignInActions a, .guideFirstSignInActions button { display:inline-flex; min-height:44px; align-items:center; justify-content:center; padding:0 12px; border:1px solid var(--border, var(--line)); border-radius:999px; background:transparent; color:inherit; font:inherit; font-weight:650; text-decoration:none; cursor:pointer; }
+.guideFirstSignInActions a { background:var(--primary, #315d4d); color:white; border-color:var(--primary, #315d4d); }
+@media (max-width:600px) { .guideFirstSignIn { align-items:flex-start; flex-direction:column; } }

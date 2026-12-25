@@ -1,0 +1,100 @@
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { PageHeader } from '../components/admin/PageHeader';
+import { useAuth } from '../features/admin/auth/useAuth';
+import { adminGuideTopicsForUser } from './topics';
+import { DemoHost } from '../shared/guide/DemoHost';
+import { DEMO_CAN_LAUNCH } from '../shared/guide/releaseGate';
+import { DEMO_COPY } from '../shared/guide/copy';
+import { dialogs } from '@shared/lib/dialogs';
+import { confirmDemoSwitch } from '../shared/guide/confirmSwitch';
+import { hasScopes } from '../features/admin/auth/hasScopes';
+import { ADMIN_NAV } from '../features/admin/nav';
+import { useOpenSosPriority } from '../features/admin/care/useOpenSosCount';
+import { ADMIN_GUIDE_COPY as copy } from './copy';
+import styles from './GuidePage.module.css';
+
+const GROUPS = ['website', 'careOperations', 'monitoring', 'safety', 'setup'] as const;
+
+export function GuidePage() {
+  const { t } = useTranslation('admin');
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const [activeTour, setActiveTour] = useState<string | null>(null);
+  const [demoError, setDemoError] = useState('');
+  const canReadSos = hasScopes(user, ['alerts:read']);
+  const demoScopes = useMemo(() => user?.is_superadmin
+    ? [...new Set(ADMIN_NAV.filter((item) => !item.superadminOnly).flatMap((item) => [
+      ...item.scopes, ...(item.path === '/settings' ? ['settings:read'] : []),
+    ]))]
+    : user?.scopes ?? [], [user]);
+  const sosPriority = useOpenSosPriority(canReadSos);
+  const openSosCount = sosPriority.count;
+  const liveSosPending = canReadSos && openSosCount > 0;
+  const sosQueueUnverified = canReadSos && sosPriority.status !== 'ready';
+  const startDemo = (tour: string) => {
+    void confirmDemoSwitch(() => setActiveTour(tour), (message) => dialogs.confirm(message));
+  };
+  const topics = useMemo(() => adminGuideTopicsForUser(user), [user]);
+  const normalized = query.trim().toLocaleLowerCase();
+  const filtered = topics.filter((topic) => {
+    const title = t(`nav.${topic.titleKey}`);
+    const group = t(`groups.${topic.group}`);
+    return `${title} ${topic.summary} ${group}`.toLocaleLowerCase().includes(normalized);
+  });
+
+  return <section className={styles.page}>
+    <PageHeader title={copy.title} />
+    <p className={styles.intro}>{copy.intro}</p>
+    {sosQueueUnverified && <div className={styles.liveSosPriority} role="alert">
+      <div><strong>{sosPriority.status === 'loading' ? 'Checking the live SOS queue.' : 'Live SOS status could not be verified.'}</strong><span> You can still practice, but leave practice to check the live safety queue.</span></div>
+      <button type="button" onClick={() => navigate('/care/sos')}>Open live SOS console</button>
+    </div>}
+    {liveSosPending && <div className={styles.liveSosPriority} role="alert">
+      <div><strong>{openSosCount} live SOS {openSosCount === 1 ? 'case needs' : 'cases need'} attention.</strong><span> Handle the real safety queue before starting a practice tour.</span></div>
+      <button type="button" onClick={() => navigate('/care/sos')}>Open live SOS console</button>
+    </div>}
+    <section className={styles.tourNotice} aria-labelledby="guide-tour-title">
+      <div>
+        <h2 id="guide-tour-title">{copy.toursTitle}</h2>
+        <p>{copy.toursNotice}</p>
+      </div>
+      <button type="button" className={styles.disabledAction} disabled={!DEMO_CAN_LAUNCH || liveSosPending} onClick={() => startDemo('all')}>{copy.fullTour}</button>
+      <p className={styles.gate} role="note">{DEMO_CAN_LAUNCH ? 'Practice tours use the real admin screens with fictional records.' : DEMO_COPY.notAvailable}</p>
+    </section>
+    <label className={styles.search}>
+      <span>{copy.searchLabel}</span>
+      <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.searchPlaceholder} />
+    </label>
+    {filtered.length === 0 ? <p className={styles.empty} role="status">{copy.noResults}</p> : GROUPS.map((group) => {
+      const groupTopics = filtered.filter((topic) => topic.group === group);
+      if (!groupTopics.length) return null;
+      return <section className={styles.group} key={group} aria-label={t(`groups.${group}`)}>
+        <h2>{t(`groups.${group}`)}</h2>
+        <div className={styles.topics}>
+          {groupTopics.map((topic) => (
+            <details className={styles.topic} key={topic.key}>
+              <summary><span><strong>{t(`nav.${topic.titleKey}`)}</strong><small>{topic.summary}</small></span></summary>
+              <ol>{topic.steps.map((step, index) => <li key={`${topic.key}-${index}`}>{step}</li>)}</ol>
+              {topic.warning && <p className={styles.warning}><strong>{copy.important}</strong> {topic.warning}</p>}
+              <div className={styles.actions}>
+                <Link to={topic.path}>{copy.openSection}</Link>
+                <button type="button" className={styles.disabledAction} disabled={!DEMO_CAN_LAUNCH || liveSosPending} onClick={() => startDemo(topic.path)}>{copy.showDemo}</button>
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>;
+    })}
+    {demoError && <p role="alert">{demoError}</p>}
+    {activeTour && DEMO_CAN_LAUNCH && !liveSosPending && <DemoHost app="admin" userId={user?.id ?? 'unknown'} tour={activeTour} scopes={demoScopes} name={user?.name ?? 'Demo Administrator'} isSuperadmin={Boolean(user?.is_superadmin)} onExit={() => setActiveTour(null)} onFail={setDemoError}
+      emergency={canReadSos ? {
+        label: liveSosPending ? `Open live SOS console (${openSosCount})` : 'Open live SOS console',
+        alert: liveSosPending ? 'An active live SOS case is waiting. Leave practice to handle the real case.' : sosQueueUnverified ? 'The live SOS queue could not be verified. Leave practice to check the real safety queue.' : undefined,
+        open: () => navigate('/care/sos'),
+      } : undefined} />}
+  </section>;
+}

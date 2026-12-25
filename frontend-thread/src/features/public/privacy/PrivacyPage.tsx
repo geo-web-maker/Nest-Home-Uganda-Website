@@ -20,6 +20,15 @@ export function PrivacyPage() {
   const suppliedBody = page.data?.body?.trim() ?? '';
   const parts = useMemo(() => splitRichSections(suppliedBody), [suppliedBody]);
   const hasContent = parts.intro.length > 0 || parts.sections.length > 0;
+  const draftSections = [
+    { id: 'draft-collect', heading: t('privacy.collectHeading') },
+    { id: 'draft-use', heading: t('privacy.useHeading') },
+    { id: 'draft-choices', heading: t('privacy.choicesHeading') },
+    { id: 'draft-cookies', heading: t('privacy.cookiesHeading') },
+    { id: 'draft-retention', heading: t('privacy.retentionHeading') },
+    { id: 'draft-contact', heading: t('privacy.contactHeading') },
+  ];
+  const sections = hasContent ? parts.sections : draftSections;
   return (
     <>
       <Seo
@@ -37,11 +46,11 @@ export function PrivacyPage() {
         <div className="container">
           <div className={styles.body}>
             {page.isError && <p role="alert">{t('privacy.error')}</p>}
-            {parts.sections.length > 1 ? (
+            {sections.length > 1 ? (
               <nav className={styles.toc} aria-label={t('privacy.onThisPage')}>
                 <p>{t('privacy.onThisPage')}</p>
                 <ol>
-                  {parts.sections.map((section) => (
+                  {sections.map((section) => (
                     <li key={section.id}>
                       <a href={`#${section.id}`}>{section.heading}</a>
                     </li>
@@ -54,15 +63,24 @@ export function PrivacyPage() {
                 <RichNodes nodes={parts.intro} keyPrefix="i" />
               </div>
             ) : null}
-            {parts.sections.map((section) => (
-              <section className={styles.block} key={section.id} id={section.id}>
-                <Reveal>
-                  <h2>{section.heading}</h2>
-                  <RichNodes nodes={section.nodes} keyPrefix={section.id} />
-                </Reveal>
-              </section>
-            ))}
-            {!page.isError && !hasContent ? <p>{t('privacy.empty')}</p> : null}
+            {hasContent
+              ? parts.sections.map((section) => (
+                  <section className={styles.block} key={section.id} id={section.id}>
+                    <Reveal>
+                      <h2>{section.heading}</h2>
+                      <RichNodes nodes={section.nodes} keyPrefix={section.id} />
+                    </Reveal>
+                  </section>
+                ))
+              : draftSections.map((section) => (
+                  <section className={styles.block} key={section.id} id={section.id}>
+                    <Reveal>
+                      <h2>{section.heading}</h2>
+                      <p>{t('privacy.clientToSupply')}</p>
+                    </Reveal>
+                  </section>
+                ))}
+            {!hasContent ? <p className={styles.notice}>{t('privacy.reviewNotice')}</p> : null}
           </div>
         </div>
       </section>

@@ -24,25 +24,30 @@ describe('mockup-aligned admin navigation', () => {
   });
 
   it('declares implemented screens in the reference information architecture', () => {
-    expect(ADMIN_NAV).toHaveLength(48);
-    expect(Object.fromEntries(['website', 'careOperations', 'monitoring', 'safety', 'setup'].map((group) => [group, ADMIN_NAV.filter((item) => item.group === group).length]))).toEqual({ website: 13, careOperations: 10, monitoring: 8, safety: 4, setup: 13 });
-    expect(paths(visibleNav(user([], true)))).toHaveLength(48);
+    expect(ADMIN_NAV).toHaveLength(49);
+    expect(Object.fromEntries(['website', 'careOperations', 'monitoring', 'safety', 'setup'].map((group) => [group, ADMIN_NAV.filter((item) => item.group === group).length]))).toEqual({ website: 14, careOperations: 10, monitoring: 8, safety: 4, setup: 13 });
+    expect(paths(visibleNav(user([], true)))).toHaveLength(49);
     expect(visibleNav(user([], true)).some((item) => item.path.includes('/care/patients'))).toBe(false);
+  });
+
+  it('keeps Guide available to every signed-in account without granting access to other areas', () => {
+    expect(paths(visibleNav(user([])))).toEqual(['/app-center', '/guide']);
   });
 
   it('shows only reachable items and hides a write-only scope holder', () => {
     expect(paths(visibleNav(user(['enquiries:read', 'reports:read'])))).toEqual([
       '/app-center',
+      '/guide',
       '/enquiries',
       '/reports',
     ]);
-    expect(paths(visibleNav(user(['enquiries:write'])))).toEqual(['/app-center']);
+    expect(paths(visibleNav(user(['enquiries:write'])))).toEqual(['/app-center', '/guide']);
     expect(visibleNav(null)).toEqual([]);
   });
 
   it('lets system managers reach system controls and data requests without general settings access', () => {
     const systemManager = user(['system:manage']);
-    expect(paths(visibleNav(systemManager))).toEqual(['/app-center', '/settings', '/care/data-requests', '/app-releases', '/backups', '/diagnostics']);
+    expect(paths(visibleNav(systemManager))).toEqual(['/app-center', '/guide', '/settings', '/care/data-requests', '/app-releases', '/backups', '/diagnostics']);
     expect(paths(visibleNav(systemManager))).not.toContain('/cross-app-auth');
     expect(firstReachablePath(systemManager)).toBe('/settings');
   });
@@ -55,6 +60,7 @@ describe('mockup-aligned admin navigation', () => {
   it('shows only the care routes granted by the assigned read scopes', () => {
     expect(paths(visibleNav(user(['visits:read'])))).toEqual([
       '/app-center',
+      '/guide',
       '/care/visits',
       '/care/schedule',
       '/care/team',
@@ -62,11 +68,12 @@ describe('mockup-aligned admin navigation', () => {
     ]);
     expect(paths(visibleNav(user(['alerts:read'])))).toEqual([
       '/app-center',
+      '/guide',
       '/care/alerts',
       '/care/sos',
       '/care/sos/history',
     ]);
-    expect(paths(visibleNav(user(['clients:read'])))).toEqual(['/app-center', '/care/clients']);
+    expect(paths(visibleNav(user(['clients:read'])))).toEqual(['/app-center', '/guide', '/care/clients']);
   });
 
   it('puts the reference shortcuts on mobile and leaves the other screens under More', () => {
@@ -77,8 +84,8 @@ describe('mockup-aligned admin navigation', () => {
       '/care/alerts',
       '/care/sos',
     ]);
-    expect(bottomNav(all).more).toHaveLength(44);
-    expect(paths(bottomNav(user(['content:read'])).primary)).toEqual(['/app-center', '/content']);
+    expect(bottomNav(all).more).toHaveLength(45);
+    expect(paths(bottomNav(user(['content:read'])).primary)).toEqual(['/app-center', '/guide', '/content']);
     expect(bottomNav(user(['content:read'])).more).toEqual([]);
   });
 
@@ -88,6 +95,7 @@ describe('mockup-aligned admin navigation', () => {
   });
 
   it('gives route config the scopes for a path and throws for an unknown one', () => {
+    expect(scopesFor('/guide')).toEqual([]);
     expect(scopesFor('/users')).toEqual(['users:read']);
     expect(scopesFor('/care/visits')).toEqual(['visits:read']);
     expect(scopesFor('/care/schedule')).toEqual(['visits:read']);
@@ -156,7 +164,7 @@ describe('mail navigation', () => {
     expect(scopesFor('/agreements')).toEqual(['agreements:read']);
     expect(scopesFor('/billing')).toEqual(['billing:read']);
     expect(scopesFor('/billing/receipts')).toEqual(['billing:read']);
-    expect(paths(visibleNav(user(['mail:use'])))).toEqual(['/app-center', '/mail']);
+    expect(paths(visibleNav(user(['mail:use'])))).toEqual(['/app-center', '/guide', '/mail']);
     expect(navItemFor('/mail/settings')?.path).toBe('/mail/settings');
     expect(navItemFor('/mail')?.path).toBe('/mail');
   });

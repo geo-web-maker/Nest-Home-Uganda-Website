@@ -41,7 +41,7 @@ export function CrossAppAuthPage() {
   const pending = master.isPending || perUser.isPending;
   const failure = settings.error || master.error || perUser.error;
 
-  return <section className={styles.page}>
+  return <section className={styles.page} data-guide="admin.page">
     <SectionHeader title="Cross-app authentication" note="Control automatic sign-in between the Nest admin and nurse applications." />
     <Notice tone="warning"><strong>Automatic SSO is disabled by default.</strong><p>Keep the master switch off to prevent automatic cross-app sign-in for everyone. Manual, user-initiated app switching remains available. Enabling the master switch alone does not opt every user in.</p></Notice>
     {failure ? <Notice tone="error"><p>{friendlyError(failure, 'The cross-app authentication settings could not be loaded or saved.')}</p><ButtonGroup><Button variant="outline" size="compact" onClick={() => void settings.refetch()}>Retry</Button></ButtonGroup></Notice> : null}
@@ -51,7 +51,7 @@ export function CrossAppAuthPage() {
         <p>When OFF, no user's preference can enable automatic SSO. When ON, Superadmin must also allow the individual account and that user must opt in.</p>
         <div className={styles.masterRow}>
           <strong>Master switch: {data.master_enabled ? 'ON' : 'OFF'}</strong>
-          <Button disabled={pending} variant={data.master_enabled ? 'outline' : 'primary'} onClick={() => master.mutate(!data.master_enabled)}>
+          <Button data-guide="admin.action" disabled={pending} variant={data.master_enabled ? 'outline' : 'primary'} onClick={() => master.mutate(!data.master_enabled)}>
             {master.isPending ? 'Saving…' : data.master_enabled ? 'Turn master switch off' : 'Turn master switch on'}
           </Button>
         </div>
@@ -61,7 +61,7 @@ export function CrossAppAuthPage() {
         <p>This controls whether Superadmin permits automatic SSO for each account. The user must separately opt in on their profile; the master switch must also be ON.</p>
         <Field label="Find a user" type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Name or email" />
         <p>{data.total} account(s) · Page {data.page}</p>
-        {data.items.length === 0 ? <p>No users match this search.</p> : <div className={styles.userList}>
+        {data.items.length === 0 ? <p>No users match this search.</p> : <div className={styles.userList} data-guide="admin.list">
           {data.items.map((person) => <div key={person.id} className={styles.userRow}>
             <div><strong>{person.name}</strong><small>{person.email}{person.is_superadmin ? ' · Superadmin' : ''}{!person.active ? ' · Inactive' : ''}</small><small>User preference: {person.auto_sso_enabled ? 'ON' : 'OFF'} · Effective: {person.effective_enabled ? 'ON' : 'OFF'}</small></div>
             <Checkbox label="Superadmin allows automatic SSO" checked={person.auto_sso_allowed} disabled={pending || !person.active} onChange={(event) => perUser.mutate({ id: person.id, enabled: event.target.checked })} />

@@ -1,0 +1,2 @@
+.nest-demo-notice:empty { display: none; }
+.nest-demo-notice { position: fixed; z-index: 2147483000; left: 50%; bottom: 1rem; transform: translateX(-50%); max-width: min(90vw, 36rem); padding: .75rem 1rem; border-radius: .75rem; background: var(--nest-surface, #fff); color: var(--nest-text, #172b28); box-shadow: 0 4px 24px #0003; }

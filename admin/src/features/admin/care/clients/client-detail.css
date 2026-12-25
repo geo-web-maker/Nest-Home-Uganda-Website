@@ -34,6 +34,7 @@
 .client-tag { padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: .78rem; font-weight: 700; }
 .client-tag.is-live { border-color: var(--forest); background: color-mix(in srgb, var(--leaf) 14%, transparent); }
 .client-place-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.client-place-action-group { display: flex; flex-wrap: wrap; gap: 8px; }
 .client-places .client-stay-history { margin-top: 0; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
 .client-places .client-stay-history h3 { margin: 0 0 8px; }
 .client-places .client-stay:first-of-type { border-top: 0; }

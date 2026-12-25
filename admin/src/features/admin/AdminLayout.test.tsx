@@ -63,10 +63,15 @@ afterEach(() => {
 });
 
 describe('AdminLayout navigation', () => {
+  it('does not use the application shell as a guessed page anchor', () => {
+    setup('/enquiries', ['enquiries:read']);
+    expect(screen.getByRole('main')).not.toHaveAttribute('data-guide');
+  });
+
   it('shows only reachable items in the reference Website group', () => {
     setup('/enquiries', ['enquiries:read', 'reports:read']);
     const links = within(sidebar()).getAllByRole('link');
-    expect(links.map((a) => a.textContent)).toEqual(['App Center', 'Enquiries', 'Reports']);
+    expect(links.map((a) => a.textContent)).toEqual(['App Center', 'Guide', 'Enquiries', 'Reports']);
     expect(within(sidebar()).getByText('Website')).toBeInTheDocument();
     expect(within(sidebar()).queryByText('Monitoring')).not.toBeInTheDocument();
     expect(within(sidebar()).queryByText('Careers')).not.toBeInTheDocument();
@@ -180,6 +185,7 @@ describe('AdminLayout phone navigation', () => {
         .map((a) => a.textContent),
     ).toEqual([
       'App Center',
+      'Guide',
       'Enquiries',
       'Feedback',
       'Careers',

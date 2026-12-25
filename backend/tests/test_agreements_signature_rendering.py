@@ -25,7 +25,7 @@ def _sig(role: str, method: str, **extra) -> AgreementSignature:
 def _agreement(signatures: list[AgreementSignature]):
     return SimpleNamespace(
         reference="BHC-2026-0001", fields={}, signatures=signatures, schedule_b_computed={},
-        created_at=datetime(2026, 11, 7, tzinfo=UTC), variation_clause=None, parent_reference=None,
+        created_at=datetime(2026, 11, 7, tzinfo=UTC), variation_clause=None, parent_reference=None, is_test=False,
     )
 
 

@@ -491,7 +491,7 @@ export function BillingPage() {
         subtitle={t('billing.intro')}
         actions={
           canWrite && !receiptsView ? (
-            <Button onClick={startNew}>{t('billing.newInvoice')}</Button>
+            <Button onClick={startNew} data-guide="admin.action">{t('billing.newInvoice')}</Button>
           ) : undefined
         }
       />

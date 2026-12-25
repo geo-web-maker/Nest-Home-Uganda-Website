@@ -58,3 +58,19 @@ describe('SOS follow-up controls', () => {
     expect(onSafeNow).toHaveBeenCalledWith('case-id-0001');
   });
 });
+
+describe('practice emergency handoff', () => {
+  it('opens the live SOS confirmation and starts its cancellation window after the host handoff event', () => {
+    vi.useFakeTimers();
+    render(<SosControl enabled smsHref="sms:?body=help" onSend={vi.fn(async () => undefined)} />);
+    act(() => { window.dispatchEvent(new CustomEvent('nest:open-sos')); });
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+    expect(screen.getByText(/alert will be sent in 5 seconds/i)).toBeTruthy();
+  });
+
+  it('does not open the SOS sheet when the live feature is disabled', () => {
+    render(<SosControl enabled={false} smsHref="sms:?body=help" onSend={vi.fn(async () => undefined)} />);
+    act(() => { window.dispatchEvent(new CustomEvent('nest:open-sos')); });
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+});

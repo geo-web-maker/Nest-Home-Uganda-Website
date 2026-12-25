@@ -21,6 +21,11 @@ function setup() {
     </MemoryRouter>,
   );
 }
+function fillAvailability() {
+  fireEvent.change(screen.getByLabelText(/^Availability and expected start/), {
+    target: { value: 'Immediately' },
+  });
+}
 function fillEducation() {
   fireEvent.change(screen.getByLabelText(/^Level/), { target: { value: 'uce' } });
   fireEvent.change(screen.getByLabelText(/^School or institution/), {
@@ -128,6 +133,7 @@ describe('ApplicationForm', () => {
     vi.stubGlobal('fetch', fetchMock);
     setup();
     fillEducation();
+    fillAvailability();
     fireEvent.change(screen.getByLabelText('Leave this field empty'), {
       target: { value: 'http://spam.example' },
     });
@@ -149,6 +155,7 @@ describe('ApplicationForm', () => {
     vi.stubGlobal('fetch', fetchMock);
     setup();
     fillEducation();
+    fillAvailability();
     fireEvent.change(screen.getByLabelText(/^Professional registration number/), {
       target: { value: 'RN-1' },
     });

@@ -45,6 +45,7 @@ blob-report/
 .env.*
 !.env.example
 !.env.production.example
+!.env.preview
 .dev.vars
 *.pem
 

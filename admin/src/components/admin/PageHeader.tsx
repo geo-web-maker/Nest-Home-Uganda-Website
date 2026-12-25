@@ -18,21 +18,23 @@ interface PageHeaderProps {
   refreshing?: boolean;
   /** Blocks Refresh while something else is busy, such as an unsaved form being saved. */
   refreshDisabled?: boolean;
+  /** Whether the Refresh control is the action target when the page has no better action. */
+  guideRefreshAction?: boolean;
 }
 
 /** Admin page title row (spec 4.19). Renders the page's one h1. */
-export function PageHeader({ title, subtitle, actions, onBack, backLabel, onRefresh, refreshing, refreshDisabled }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, actions, onBack, backLabel, onRefresh, refreshing, refreshDisabled, guideRefreshAction = false }: PageHeaderProps) {
   return (
     <div className={styles.header} data-page-header>
       {onBack && <div className={styles.back}><BackButton onClick={onBack} label={backLabel} /></div>}
       <div className={styles.text}>
-        <h1 className={styles.title}>{title}</h1>
+        <h1 className={styles.title} data-guide="admin.page">{title}</h1>
         {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
       </div>
       {(actions || onRefresh) && (
         <div className={styles.actions}>
           {actions}
-          {onRefresh && <RefreshButton onClick={onRefresh} loading={refreshing} disabled={refreshDisabled} />}
+          {onRefresh && <RefreshButton onClick={onRefresh} loading={refreshing} disabled={refreshDisabled} guideAction={guideRefreshAction} />}
         </div>
       )}
     </div>

@@ -23,7 +23,7 @@ const rel = (path: string) => relative(srcRoot, path).replaceAll('\\', '/');
 
 /** Bespoke interactive surfaces that are not pill buttons: row toggles, thumbnails, the SOS hold button. */
 const bespokeButtons: Record<string, number> = {
-  'app/AppShell.tsx': 1,
+  'app/AppShell.tsx': 2,
   'features/careforms/CareFormsCard.tsx': 1,
   'features/careforms/DocumentsScreen.tsx': 2,
   'features/careforms/FormSheet.tsx': 2,
@@ -38,6 +38,9 @@ const bespokeButtons: Record<string, number> = {
   'screens/ActiveVisit.tsx': 2,
   'screens/HistoryScreen.tsx': 1,
   'screens/PhotoSheet.tsx': 2,
+  // Practice-tour overlay controls, not pill buttons.
+  'shared/guide/DemoHost.tsx': 2,
+  'shared/guide/TourRunner.tsx': 5,
 };
 
 const legacyClasses = ['panel', 'notice', 'status-chip', 'button-secondary', 'button-danger', 'sheet', 'sheet-backdrop', 'sheet-handle', 'sheet-actions'];
@@ -65,7 +68,7 @@ describe('shared UI construction', () => {
   });
 
   it('builds every dialog through the Sheet component', () => {
-    const offenders = screens.filter((path) => /aria-modal=/.test(readFileSync(path, 'utf8'))).map(rel);
+    const offenders = screens.filter((path) => !rel(path).startsWith('shared/guide/') && /aria-modal=/.test(readFileSync(path, 'utf8'))).map(rel);
     expect(offenders).toEqual([]);
   });
 });

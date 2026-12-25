@@ -111,16 +111,16 @@ export function ApplicationForm({ jobs, selectedJobId = null, areaSuggestions = 
       setFieldError('Your files are too large together. Keep them under 20 MB.');
       return;
     }
+    if (registrationRequired && !values.registration_number.trim()) {
+      setFieldError(t('careers.form.registrationRequired'));
+      return;
+    }
     if (!values.availability) {
       setFieldError(t('careers.form.startRequired'));
       return;
     }
     if (!values.consent) {
       setFieldError(t('careers.form.consentRequired'));
-      return;
-    }
-    if (registrationRequired && !values.registration_number.trim()) {
-      setFieldError(t('careers.form.registrationRequired'));
       return;
     }
     if (security.blocked) return;

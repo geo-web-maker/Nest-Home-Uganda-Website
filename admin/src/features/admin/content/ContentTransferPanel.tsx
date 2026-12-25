@@ -1,9 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@shared/components/ui/Button';
+import { Field } from '@shared/components/ui/Field';
+import { Modal } from '@shared/components/dialogs/Modal';
 import { ApiError, apiClient } from '@shared/lib/api/client';
 import { dialogs } from '@shared/lib/dialogs';
 import { ExportSectionPicker, type ArchivePreviewData } from './ContentSections';
+import { friendlyError } from '../../../admin-native/connection';
 import styles from './ContentPage.module.css';
 
 type Action = 'new' | 'replace' | 'unchanged';
@@ -62,7 +65,7 @@ function describeTransferError(error: unknown, title = 'Transfer failed'): Trans
   }
   return {
     title,
-    message: error instanceof Error && error.message ? error.message : 'The operation could not be completed.',
+    message: friendlyError(error, 'The operation could not be completed.'),
   };
 }
 
@@ -139,9 +142,8 @@ function ImportLoadingScreen({ progress }: { progress: ImportProgressState }) {
   const completed = progress.sections.reduce((sum, section) => sum + (section.status === 'complete' ? section.total : section.completed), 0);
   const completeSections = progress.sections.filter((section) => section.status === 'complete').length;
   return (
-    <div className={styles.loadingOverlay} role="dialog" aria-modal="true" aria-labelledby="content-import-loading-title" aria-live="polite">
-      <div className={styles.loadingCard}>
-        <h3 id="content-import-loading-title">Importing content</h3>
+    <Modal id="content-import-loading-title" title="Importing content" onClose={() => undefined} hideClose className={styles.loadingCard}>
+      <div aria-live="polite">
         <p>{progress.filename}</p>
         {progress.phase === 'uploading' ? (
           <>
@@ -170,7 +172,7 @@ function ImportLoadingScreen({ progress }: { progress: ImportProgressState }) {
         )}
         <p className={styles.help}>Elapsed: {elapsed}s. Keep this page open until the server confirms that the import is complete.</p>
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -227,19 +229,13 @@ export function ImportReview({ data, filename }: { data: Validated; filename: st
         <p className={styles.blocker} role="alert"><strong>Images cannot be saved, so this import is blocked.</strong> {data.storage_error} Then choose the ZIP again.</p>
       ) : null}
       <div className={styles.reviewTools}>
-        <label>
-          Show
-          <select value={filter} onChange={(event) => setFilter(event.target.value as 'all' | Action)}>
-            <option value="all">Everything</option>
-            <option value="new">New only</option>
-            <option value="replace">Replaced only</option>
-            <option value="unchanged">Unchanged only</option>
-          </select>
-        </label>
-        <label>
-          Search records
-          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
-        </label>
+        <Field kind="select" label="Show" value={filter} onChange={(event) => setFilter(event.target.value as 'all' | Action)}>
+          <option value="all">Everything</option>
+          <option value="new">New only</option>
+          <option value="replace">Replaced only</option>
+          <option value="unchanged">Unchanged only</option>
+        </Field>
+        <Field type="search" label="Search records" value={search} onChange={(event) => setSearch(event.target.value)} />
       </div>
       {sections.map((section) => (
         <details key={section.section} className={styles.reviewSection} open={section.replace + section.new > 0 && sections.length <= 3}>

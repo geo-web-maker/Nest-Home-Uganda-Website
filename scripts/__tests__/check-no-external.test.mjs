@@ -27,3 +27,17 @@ test('an allowlisted host followed by a semicolon (CSP header) is not reported',
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /evil\.example\.com/);
 });
+
+
+test('ignores upstream URLs in licence notices but still checks executable assets', () => {
+  const script = path.resolve('scripts/check-no-external.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'external-check-'));
+  fs.writeFileSync(path.join(dir, 'LICENSES.txt'), 'Font licence: https://fonts.example.org/licence');
+  const licence = spawnSync(process.execPath, [script, dir], { encoding: 'utf8' });
+  assert.equal(licence.status, 0, licence.stderr);
+  fs.writeFileSync(path.join(dir, 'app.js'), 'fetch("https://fonts.example.org/licence")');
+  const executable = spawnSync(process.execPath, [script, dir], { encoding: 'utf8' });
+  fs.rmSync(dir, { recursive: true, force: true });
+  assert.equal(executable.status, 1);
+  assert.match(executable.stderr, /fonts\.example\.org/);
+});

@@ -25,7 +25,7 @@ export function VisitCard({ visit, selected = false }: Props) {
   const start = visit.check_in_at ?? visit.scheduled_start;
   const status = statusText(visit.status, visit.verification_label);
   return (
-    <Link to={href} className="visit-card-link" aria-label={`${visit.client_display_name}, ${status}, ${formatKampalaTime(visit.scheduled_start)}`}>
+    <Link to={href} className="visit-card-link" data-guide={visit.id === 'DEMO-VISIT-001' ? 'visit.open' : undefined} aria-label={`${visit.client_display_name}, ${status}, ${formatKampalaTime(visit.scheduled_start)}`}>
       <article className={`mk-card mk-card--link visit-card visit-card--${visit.status}${visit.status === 'in_progress' ? ' mk-card--hot' : ''}${selected ? ' is-selected' : ''}`}>
         <div className="mk-card__in">
           <div className="visit-card-heading">

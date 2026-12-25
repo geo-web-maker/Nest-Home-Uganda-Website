@@ -50,10 +50,12 @@ function ActivityPageContent() {
   return (
     <>
       <PageHeader title={t('nav.activity')} />
+      <div data-guide="admin.list">
+      <div data-guide="admin.record">
       <FilterBar
         label={t('activity.filtersLabel')}
         onSubmit={() => setPage(1)}
-        actions={<Button type="submit">{t('activity.apply')}</Button>}
+        actions={<Button type="submit" data-guide="admin.action">{t('activity.apply')}</Button>}
       >
         <Field
           label={t('activity.from')}
@@ -76,6 +78,8 @@ function ActivityPageContent() {
           }}
         />
       </FilterBar>
+      </div>
+      </div>
       {activity.isError ? (
         <div className={styles.error} role="alert">
           <p>{t('activity.error')}</p>
@@ -89,6 +93,8 @@ function ActivityPageContent() {
             columns={columns}
             rows={activity.data?.items ?? []}
             getRowKey={(item) => item.id}
+            guideList
+            guideRecordKey="DEMO-ACTIVITY-001"
             loading={activity.isFetching}
             labels={{
               caption: t('activity.table.caption'),

@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     # WebAuthn (device biometric signing). Empty = derive from frontend_url.
     webauthn_rp_id: str = ""
     webauthn_origins: str = ""  # comma-separated; empty = frontend_url
-    # Optional. Base URL put in nurse invite and reset emails; empty falls back to frontend_url.
+    # Optional nurse-app origin for nurse invite/reset links; empty uses the /admin path on the public origin.
     nurse_frontend_url: str = Field("", validation_alias=AliasChoices("NEST_NURSE_FRONTEND_URL", "NURSE_FRONTEND_URL"))
     # Cross-app sign-in is independent of the normal rotating refresh-token sessions.
     handoff_enabled: bool = True

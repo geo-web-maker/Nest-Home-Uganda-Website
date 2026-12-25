@@ -18,11 +18,11 @@ const amina = { user_id: 'u1', role: 'owner', name: 'Amina', email: 'amina@bhcug
 const ghost = { user_id: '6aedd653155add4646050cb6', role: 'send_as', name: null, email: null, is_active: false, missing: true };
 const box = { id: 'b1', local_part: 'info', address: 'info@bhcug.com', display_name: 'Info desk', members: [amina] };
 
-function api(options: { sharedFail?: boolean; members?: unknown[] } = {}) {
+function api(options: { sharedFail?: boolean; members?: unknown[]; mailbox?: Partial<typeof box> } = {}) {
   vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
     if (path === '/mail/shared') {
       if (options.sharedFail) throw new Error('totp required');
-      return { items: [{ ...box, members: options.members ?? box.members }], assignable_users: people };
+      return { items: [{ ...box, ...options.mailbox, members: options.members ?? box.members }], assignable_users: people };
     }
     throw new Error(`unexpected GET ${path}`);
   });
@@ -50,6 +50,26 @@ describe('SharedMailboxesPage', () => {
     setup();
     expect(await screen.findByRole('region', { name: 'info@bhcug.com' })).toBeInTheDocument();
     expect(await screen.findByText(/Amina \(amina@bhcug.com\)/)).toBeInTheDocument();
+  });
+
+  it('marks the Demo mailbox, member selection and Assign control as distinct tour targets', async () => {
+    api({ mailbox: { id: 'DEMO-MAILBOX-001', address: 'practice@example.invalid', local_part: 'practice' } });
+    const user = userEvent.setup();
+    setup();
+    const mailbox = await screen.findByRole('region', { name: 'practice@example.invalid' });
+    expect(mailbox).toHaveAttribute('data-guide', 'admin.record');
+    expect(mailbox.closest('[data-guide="admin.list"]')).toBeInTheDocument();
+
+    const memberSelect = screen.getByLabelText('Person (practice@example.invalid)');
+    expect(memberSelect.closest('[data-guide="admin.action"]')).toBeInTheDocument();
+    const assign = screen.getByRole('button', { name: 'Assign (practice@example.invalid)' });
+    expect(assign).toHaveAttribute('data-guide', 'admin.dialogAction');
+    expect(assign).toBeDisabled();
+
+    await user.selectOptions(memberSelect, 'u2');
+    expect(assign).toBeEnabled();
+    await user.click(assign);
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalledWith('/mail/shared/DEMO-MAILBOX-001/members/u2', { role: 'send_as' }));
   });
 
   it('creates a shared mailbox with a lower-case address name', async () => {

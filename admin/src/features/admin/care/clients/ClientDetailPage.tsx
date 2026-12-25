@@ -306,7 +306,7 @@ export function ClientDetailPage() {
     <section className="admin-page client-detail" aria-labelledby="client-detail-title">
       <BackButton onClick={() => navigate('/care/clients')} label="Back to clients" />
       <header className="page-header">
-        <div><p className="eyebrow">Client profile</p><h1 id="client-detail-title">{client.display_name}</h1><p>{client.id} · {client.status ?? 'active'}</p></div>
+        <div><p className="eyebrow">Client profile</p><h1 id="client-detail-title" data-guide="admin.page">{client.display_name}</h1><p>{client.id} · {client.status ?? 'active'}</p></div>
       </header>
       {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}
       {notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}
@@ -372,10 +372,14 @@ export function ClientDetailPage() {
                       <p>Arrival radius: {place.radius_m ?? 150} m · Location: {SOURCE_LABEL[place.location_source ?? 'unknown']}</p>
                     </div>
                     <div className="client-place-actions">
-                      {canEditPlace && <Button variant="outline" size="compact" onClick={() => editPlace(place)}>Edit</Button>}
-                      {canMoveClient && currentPlaceId !== place.id && <Button variant="outline" size="compact" onClick={() => { setMovePlaceId(place.id); setMoveOpen(true); }}>Move client here</Button>}
-                      {canEditPlace && !place.is_primary && <Button variant="outline" size="compact" disabled={busy} onClick={() => void makePrimary(place)}>Make primary</Button>}
-                      {mapLink(place) && <Button variant="outline" size="compact" href={mapLink(place) ?? ''} target="_blank" rel="noreferrer">Open in Maps</Button>}
+                      <div className="client-place-action-group">
+                        {canEditPlace && <Button variant="outline" size="compact" onClick={() => editPlace(place)}>Edit</Button>}
+                        {canMoveClient && currentPlaceId !== place.id && <Button variant="outline" size="compact" onClick={() => { setMovePlaceId(place.id); setMoveOpen(true); }}>Move client here</Button>}
+                      </div>
+                      <div className="client-place-action-group">
+                        {canEditPlace && !place.is_primary && <Button variant="outline" size="compact" disabled={busy} onClick={() => void makePrimary(place)}>Make primary</Button>}
+                        {mapLink(place) && <Button variant="outline" size="compact" href={mapLink(place) ?? ''} target="_blank" rel="noreferrer">Open in Maps</Button>}
+                      </div>
                     </div>
                   </article>
                 ))}

@@ -24,7 +24,7 @@ export function MailRow({ message, onOpen, onSwipe }: Props) {
   const swipe = useSwipe(onSwipe);
   const sender = message.from_name || message.from_address || '?';
   return <li className="mail-item" {...swipe}>
-    <PillButton type="button" tone="ghost" size="full" showArrow={false} className={`mail-row${message.is_read ? '' : ' mail-row--unread'}`} onClick={onOpen} title={new Date(message.received_at).toLocaleString()}>
+    <PillButton type="button" data-guide={message.mailbox_message_id === 'DEMO-MESSAGE-001' ? 'mail.record' : undefined} tone="ghost" size="full" showArrow={false} className={`mail-row${message.is_read ? '' : ' mail-row--unread'}`} onClick={onOpen} title={new Date(message.received_at).toLocaleString()}>
       <span className="mail-row__avatar" aria-hidden="true">{sender.trim().charAt(0).toUpperCase()}</span>
       <span className="mail-row__main">
         <span className="mail-row__top">

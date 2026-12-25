@@ -6,6 +6,7 @@ import { PageHeader } from '../../../components/admin/PageHeader';
 import { Badge } from '@shared/components/ui/Badge';
 import { Button } from '@shared/components/ui/Button';
 import { Field } from '@shared/components/ui/Field';
+import { Checkbox } from '@shared/components/ui/Checkbox';
 import { apiClient } from '@shared/lib/api/client';
 import { formatUgPhone } from '@shared/lib/phone';
 import type {
@@ -47,11 +48,11 @@ export function ApplicantDetailPage() {
   const canWrite = hasScopes(user, ['applications:write']);
   const canMail = hasScopes(user, ['mail:use']);
   const [stage, setStage] = useState<ApplicationStage | null>(null);
-  const [send, setSend] = useState(true);
+  const [send, setSend] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [location, setLocation] = useState('');
   const [when, setWhen] = useState('');
-  const [createAccount, setCreateAccount] = useState(true);
+  const [createAccount, setCreateAccount] = useState(false);
   const [rating, setRating] = useState('');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
@@ -132,7 +133,7 @@ export function ApplicantDetailPage() {
         })}
         actions={<Badge>{t(`applications.stages.${application.stage}`)}</Badge>}
       />
-      <section className={styles.panel} aria-label="Hiring progress">
+      <section className={styles.panel} aria-label="Hiring progress" data-guide="admin.record">
         <ol className={styles.steps}>
           {pipeline.map((value, index) => (
             <li
@@ -148,6 +149,7 @@ export function ApplicantDetailPage() {
           <ButtonGroup flush><Button
             type="button"
             disabled={update.isPending}
+            data-guide="admin.action"
             onClick={() => {
               setStage(nextStage);
               setDraft(null);
@@ -279,16 +281,19 @@ export function ApplicantDetailPage() {
             className={styles.form}
             onSubmit={(event) => {
               event.preventDefault();
-              update.mutate({
+              const body: ApplicationUpdate = {
                 stage: selectedStage,
                 rating: rating ? Number(rating) : application.rating,
                 decline_reason: selectedStage === 'declined' ? reason : null,
-                notify: send,
-                message: draft ?? '',
-                interview_location: location,
-                interview_when: when,
-                create_account: createAccount,
-              });
+              };
+              if (moving && send) {
+                body.notify = true;
+                body.message = draft ?? '';
+                body.interview_location = location;
+                body.interview_when = when;
+              }
+              if (moving && selectedStage === 'hired') body.create_account = createAccount;
+              update.mutate(body);
             }}
           >
             <Field
@@ -344,9 +349,7 @@ export function ApplicantDetailPage() {
                 {selectedStage === 'offer' && (
                   <Field type="date" label="Start date (optional)" value={when} onChange={(event) => { setWhen(event.target.value); setDraft(null); }} />
                 )}
-                <label>
-                  <input type="checkbox" checked={send} onChange={(event) => setSend(event.target.checked)} /> Email and SMS the applicant
-                </label>
+                <Checkbox checked={send} onChange={(event) => setSend(event.target.checked)} label="Email and SMS the applicant" />
                 {send && (
                   <>
                     <Field
@@ -362,15 +365,14 @@ export function ApplicantDetailPage() {
                   </>
                 )}
                 {selectedStage === 'hired' && (
-                  <label>
-                    <input type="checkbox" checked={createAccount} onChange={(event) => setCreateAccount(event.target.checked)} /> Create a nurse account and send the link
-                  </label>
+                  <Checkbox checked={createAccount} onChange={(event) => setCreateAccount(event.target.checked)} label="Create a nurse account and send the link" />
                 )}
               </>
             )}
             {update.isError && <p role="alert">{t('applications.detail.updateError')}</p>}
             <ButtonGroup flush><Button
               type="submit"
+              data-guide="admin.dialogAction"
               disabled={
                 !canWrite || update.isPending || (selectedStage === 'declined' && !reason.trim())
               }
@@ -409,7 +411,7 @@ export function ApplicantDetailPage() {
               maxLength={1000}
             />
             <Button type="submit" disabled={!canWrite || addNote.isPending || !note.trim()}>
-              {t('applications.detail.saveNote')}
+              Add note
             </Button>
             {addNote.isError && <p role="alert">{t('applications.detail.noteError')}</p>}
           </form>

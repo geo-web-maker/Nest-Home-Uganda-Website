@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { isDemo } from '../../shared/guide/isDemo';
 import { Geolocation } from '@capacitor/geolocation';
 import { apiRequest } from '../../lib/api/client';
 import { captureLocationWithStatus } from '../../platform/location';
@@ -35,7 +36,7 @@ export function useVisitTracker(enabled: boolean, visit: { id: string; startedAt
   }, []);
 
   useEffect(() => {
-    if (!enabled || !visitId) return;
+    if (isDemo() || !enabled || !visitId) return;
     const native = Capacitor.isNativePlatform();
     const begin = startedAtMs || Date.now();
     let stopped = false;

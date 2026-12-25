@@ -118,13 +118,13 @@ export function buildCareScreenColumns({
         cell: (r: Row) => (
           <ButtonGroup size="compact">
             {screen === 'clients' && (
-              <Button type="button" variant="outline" onClick={() => navigate(`/care/clients/${encodeURIComponent(String(r.id ?? ''))}`)}>
+              <Button type="button" variant="outline" data-guide={r.id === 'DEMO-CLIENT-001' || (!visibleRows.some((item) => item.id === 'DEMO-CLIENT-001') && r === visibleRows[0]) ? 'admin.action' : undefined} onClick={() => navigate(`/care/clients/${encodeURIComponent(String(r.id ?? ''))}`)}>
                 Details
               </Button>
             )}
             {screen === 'nurses' && (
               <>
-                <Button type="button" variant="outline" onClick={() => navigate(`/care/nurses/${encodeURIComponent(String(r.user_id ?? ''))}`)}>
+                <Button type="button" variant="outline" data-guide={r.user_id === 'DEMO-USER-003' || (!visibleRows.some((item) => item.user_id === 'DEMO-USER-003') && r === visibleRows[0]) ? 'admin.action' : undefined} onClick={() => navigate(`/care/nurses/${encodeURIComponent(String(r.user_id ?? ''))}`)}>
                   Details
                 </Button>
                 {Boolean(r.dual_account) && <small>Also an admin</small>}
@@ -136,6 +136,7 @@ export function buildCareScreenColumns({
                 <Button
                   type="button"
                   variant="outline"
+                  data-guide={r.id === 'DEMO-VISIT-001' || (!visibleRows.some((item) => item.id === 'DEMO-VISIT-001') && r === visibleRows[0]) ? 'admin.action' : undefined}
                   onClick={() =>
                     navigate(`/care/visits/${encodeURIComponent(String(r.id ?? ''))}`)
                   }

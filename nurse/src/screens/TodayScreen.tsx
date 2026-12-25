@@ -61,7 +61,7 @@ export function TodayScreen(props: Props) {
         <div className="mk-empty-icon"><Icon name="today" /></div>
         <h3>{copy.visit.empty}</h3><p>{copy.today.emptyHint}</p>
         <ButtonRow><PillButton onClick={props.onSync} disabled={props.loading} size="full">{copy.generic.syncSchedule}</PillButton></ButtonRow>
-      </Card> : <div className="visit-list mk-visit-list">{ordered.map((visit) => <VisitCard key={visit.id} visit={visit} selected={paneVisit?.id === visit.id} photosEnabled={props.photosEnabled} onArrive={props.onArrive} onLeave={props.onLeave} onNote={props.onNote} onPhoto={props.onPhoto} />)}</div>}
+      </Card> : <div className="visit-list mk-visit-list" data-guide="today.visits">{ordered.map((visit) => <VisitCard key={visit.id} visit={visit} selected={paneVisit?.id === visit.id} photosEnabled={props.photosEnabled} onArrive={props.onArrive} onLeave={props.onLeave} onNote={props.onNote} onPhoto={props.onPhoto} />)}</div>}
       {props.adhocAllowed && <div className="adhoc-launch mk-adhoc-launch"><PillButton type="button" tone="ghost" size="sm" onClick={props.onAdhocOpen} aria-expanded={props.adhocOpen}>{copy.today.adhocOpen}</PillButton></div>}
       <HomeSummaryCard visits={props.visits} />
       <p className="privacy-hint">{copy.visit.locationHint}</p>
@@ -74,7 +74,7 @@ export function TodayScreen(props: Props) {
     </aside>}
 
     <aside className="mk-today__side" aria-label={copy.today.summaryLandmark}>
-      <Card className="mk-summary-card">
+      <Card className="mk-summary-card" data-guide="today.summary">
         <h2>{copy.today.summaryTitle}</h2>
         <div className="mk-summary-grid">
           <div><strong>{ordered.length}</strong><span>{copy.today.visitsLabel}</span></div>

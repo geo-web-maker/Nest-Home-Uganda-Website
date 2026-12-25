@@ -125,12 +125,12 @@ export function ProfileScreen(props: Props) {
   }
   return <section className="screen mk-profile-screen" aria-labelledby="profile-heading">
     <header className="screen-heading"><div><p className="eyebrow">{copy.profile.eyebrow}</p><h2 id="profile-heading">{copy.profile.title}</h2></div></header>
-    <Card className="mk-profile-identity">
+    <Card className="mk-profile-identity" data-guide="profile.identity">
       <div className="mk-profile-identity__row"><Avatar initials={initials(props.profile?.display_name, props.profile?.staff_number)} label={props.profile?.display_name || undefined} /><div><h3>{name}</h3><p>{props.profile?.email || copy.profile.unavailable}</p>{props.profile?.supervisor_name && <small>{copy.profile.supervisor}: {props.profile.supervisor_name}</small>}</div></div>
       {props.profile?.staff_number && <span className="mk-profile-staff">{props.profile.staff_number}</span>}
     </Card>
 
-    <nav className="mk-profile-shortcuts" aria-label={copy.profile.quickSettings}>
+    <nav className="mk-profile-shortcuts" data-guide="profile.settings" aria-label={copy.profile.quickSettings}>
       <Link to="/sync"><Icon name="sync" /><span>{copy.profile.syncTitle}</span><Icon name="arrow-up-right" /></Link>
       <SectionShortcut target="profile-permissions" icon="user">{copy.profile.permissionsHelp}</SectionShortcut>
       <Link to="/app-center"><Icon name="check" /><span>App Center</span><Icon name="arrow-up-right" /></Link>
@@ -219,7 +219,7 @@ export function ProfileScreen(props: Props) {
       <MailLogsDisclosure />
     </Card>
 
-    <Card className="mk-profile-section"><h3>{copy.profile.savedWork}</h3><Row icon={<Icon name="clock" />} label={copy.profile.cachedActiveLabel} value={`${activeVisits} ${copy.profile.activeCached}`} /><PillButton tone="ghost" onClick={props.onSync} disabled={props.busy}>{props.busy ? copy.today.syncing : copy.profile.syncNow}</PillButton></Card>
+    <Card className="mk-profile-section" data-guide="profile.saved-work"><h3>{copy.profile.savedWork}</h3><Row icon={<Icon name="clock" />} label={copy.profile.cachedActiveLabel} value={`${activeVisits} ${copy.profile.activeCached}`} /><PillButton tone="ghost" onClick={props.onSync} disabled={props.busy}>{props.busy ? copy.today.syncing : copy.profile.syncNow}</PillButton></Card>
     <ProfileCareSection profile={props.profile} suppressSuggestion={activeVisits > 0} />
     <ThemeSwitch />
     {props.sosEnabled === false && <Card className="mk-profile-section"><h3>{copy.shell.safetyAlert}</h3><p>{copy.shell.sosDisabled}</p></Card>}

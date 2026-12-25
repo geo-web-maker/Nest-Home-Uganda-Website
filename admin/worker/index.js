@@ -8,6 +8,8 @@
 
 const RETRY_STATUS = new Set([502, 503, 504, 520, 521, 522, 523, 524]);
 const SAFE_METHODS = new Set(['GET', 'HEAD']);
+// Each safe attempt is cut off so a hung backend cannot stall the page. Writes are never cut off.
+const ATTEMPT_TIMEOUT_MS = 30_000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // Public images are immutable (an upload always gets a new id), so they are the one API response
 // that may be cached. Everything else under /api/* stays no-store.
@@ -66,7 +68,8 @@ async function proxy(request, env, url, ctx) {
   let upstream = null;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
-      upstream = await fetch(target, { method: request.method, headers, body, redirect: 'manual' });
+      const signal = SAFE_METHODS.has(request.method) ? AbortSignal.timeout(ATTEMPT_TIMEOUT_MS) : undefined;
+      upstream = await fetch(target, { method: request.method, headers, body, redirect: 'manual', signal });
       if (!RETRY_STATUS.has(upstream.status) || attempt === attempts - 1) break;
     } catch {
       upstream = null;
@@ -87,7 +90,18 @@ async function proxy(request, env, url, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // Answered here so the app can tell a network problem from a sleeping backend.
+    if (url.pathname === '/api/edge-ping') {
+      return new Response(JSON.stringify({ edge: true }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return proxy(request, env, url, ctx);
     return env.ASSETS.fetch(request);
+  },
+  // Cron trigger (wrangler.jsonc): keeps the free-tier backend awake.
+  async scheduled(_event, env) {
+    if (!env.BACKEND_URL) return;
+    try {
+      await fetch(`${env.BACKEND_URL.replace(/\/$/, '')}/api/v1/health`, { signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS) });
+    } catch { /* The next run tries again. */ }
   },
 };

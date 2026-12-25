@@ -69,7 +69,7 @@ export function ReportsPage() {
   };
   return (
     <>
-      <PageHeader title={t('nav.reports')} />
+      <PageHeader title="Reports overview" />
       {report.isError ? (
         <div role="alert">
           <p>{t('reports.error')}</p>
@@ -81,7 +81,7 @@ export function ReportsPage() {
         <LoadingNote>{t('reports.loading')}</LoadingNote>
       ) : (
         <>
-          <section className={styles.stats} aria-label={t('reports.statsLabel')}>
+          <section className={styles.stats} data-guide="admin.list" aria-label={t('reports.statsLabel')}>
             <article>
               <p>{t('reports.stats.enquiries')}</p>
               <strong>{report.data.enquiries_this_month}</strong>
@@ -103,10 +103,10 @@ export function ReportsPage() {
               <strong>{report.data.applications_count}</strong>
             </article>
           </section>
-          <section className={styles.panel}>
+          <section className={styles.panel} data-guide="admin.page">
             <h2>{t('reports.servicesHeading')}</h2>
             <ul className={styles.bars}>
-              {report.data.most_requested_services.slice(0, 4).map((item) => (
+              {(report.data.most_requested_services ?? []).slice(0, 4).map((item) => (
                 <li key={item.name}>
                   <div className={styles.barLabel}>
                     <span>{item.name}</span>
@@ -134,12 +134,12 @@ export function ReportsPage() {
           actions={
             kind === 'activity' ? (
               <TotpGate>
-                <Button type="submit" disabled={!canExport || exporting}>
+                <Button type="submit" data-guide="admin.action" disabled={!canExport || exporting}>
                   {exporting ? t('reports.downloading') : t('reports.download')}
                 </Button>
               </TotpGate>
             ) : (
-              <Button type="submit" disabled={!canExport || exporting}>
+              <Button type="submit" data-guide="admin.action" disabled={!canExport || exporting}>
                 {exporting ? t('reports.downloading') : t('reports.download')}
               </Button>
             )

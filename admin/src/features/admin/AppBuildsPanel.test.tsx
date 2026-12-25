@@ -69,6 +69,19 @@ describe('AppBuildsPanel', () => {
     expect(screen.getAllByRole('link', { name: 'Open on GitHub' })[0]).toHaveAttribute('href', 'https://github.com/a/b/actions/runs/1');
   });
 
+
+  it('marks the actual numeric-key build fixture as the selected Guide record', async () => {
+    serve([run({ id: 1, tag: 'demo-admin-web-0.0.0' }), run({ id: 2, tag: 'another-build' })]);
+    const { container } = renderPanel();
+    const selected = await waitFor(() => {
+      const row = container.querySelector('[data-guide="admin.record"]');
+      expect(row).not.toBeNull();
+      return row as HTMLElement;
+    });
+    expect(selected).toHaveTextContent('demo-admin-web-0.0.0');
+    expect(selected).not.toHaveTextContent('another-build');
+  });
+
   it('says when a build is in progress', async () => {
     serve([run({ state: 'running' })]);
     renderPanel();

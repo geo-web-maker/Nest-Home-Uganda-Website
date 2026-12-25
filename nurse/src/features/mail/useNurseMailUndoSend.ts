@@ -15,12 +15,12 @@ export function useNurseMailUndoSend(releaseSend: (record: MailDraft) => Promise
     const item = undoRef.current;
     undoRef.current = null;
     setUndo(null);
-    if (item) void releaseSend(item.record);
+    if (item) void releaseSend(item.record).catch(() => undefined);
   }, [releaseSend]);
 
   const startUndoWindow = useCallback((record: MailDraft, snapshot: ComposeState) => {
     window.clearTimeout(undoTimer.current);
-    if (undoRef.current) void releaseSend(undoRef.current.record);
+    if (undoRef.current) void releaseSend(undoRef.current.record).catch(() => undefined);
     const pending = { record, snapshot };
     undoRef.current = pending;
     setUndo(pending);
@@ -40,7 +40,7 @@ export function useNurseMailUndoSend(releaseSend: (record: MailDraft) => Promise
     window.clearTimeout(undoTimer.current);
     const item = undoRef.current;
     undoRef.current = null;
-    if (item) void putDraft({ ...item.record, state: 'queued' });
+    if (item) void putDraft({ ...item.record, state: 'queued' }).catch(() => undefined);
   }, []);
 
   return { undo, startUndoWindow, flushUndo, undoSend };

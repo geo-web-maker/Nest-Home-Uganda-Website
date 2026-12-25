@@ -3,6 +3,7 @@ import { adminCareEn } from './adminCare';
 import { adminFeedbackEn } from './adminFeedback';
 /** English copy for the admin screens. Permission checks are based on scopes. */
 export const adminEn = {
+  guideFirstSignIn: { title: 'Would you like a guided tour?', body: 'Explore the main admin tasks using fictional practice records. The tour does not change live records.', start: 'Take the tour?', later: 'Not now' },
   nav: {
     dashboard: 'Dashboard',
     mail: 'Mail',
@@ -18,6 +19,7 @@ export const adminEn = {
     users: 'Users and scopes',
     permissions: 'Permissions',
     appCenter: 'App Center',
+    guide: 'Guide',
     diagnostics: 'Diagnostics',
     appReleases: 'App releases',
     backupsHealth: 'Backups and hosting',

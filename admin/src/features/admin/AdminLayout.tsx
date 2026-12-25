@@ -37,6 +37,7 @@ export function AdminLayout() {
   const moreRef = useRef<HTMLButtonElement>(null);
   const previousPath = useRef(pathname);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [guideOfferVisible, setGuideOfferVisible] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [appAccess, setAppAccess] = useState<AppAccess | null>(null);
   const accountRef = useRef<HTMLDivElement>(null);
@@ -49,6 +50,7 @@ export function AdminLayout() {
     window.scrollTo(0, 0);
     mainRef.current?.focus({ preventScroll: true });
   }, [pathname]);
+
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -93,6 +95,15 @@ export function AdminLayout() {
   }, [accountOpen]);
 
   const userId = user?.id;
+  useEffect(() => {
+    if (!userId || window.name === 'nest-demo') { setGuideOfferVisible(false); return; }
+    try { setGuideOfferVisible(window.localStorage.getItem(`nest.guide.first-sign-in.admin.${userId}`) !== 'seen'); }
+    catch { setGuideOfferVisible(false); }
+  }, [userId]);
+  const dismissGuideOffer = () => {
+    try { if (userId) window.localStorage.setItem(`nest.guide.first-sign-in.admin.${userId}`, 'seen'); } catch { /* The optional offer must not block app use. */ }
+    setGuideOfferVisible(false);
+  };
   useEffect(() => {
     if (!userId) { setAppAccess(null); return; }
     let live = true;
@@ -139,7 +150,7 @@ export function AdminLayout() {
       </a>
 
       <aside className={styles.sidebar}>
-        <nav aria-label={t('layout.sidebarLabel')} className={styles.sidebarNav}>
+        <nav aria-label={t('layout.sidebarLabel')} className={styles.sidebarNav} data-guide="admin.navigation">
           {GROUPS.map((group) => {
             const groupItems = items.filter((item) => item.group === group);
             if (groupItems.length === 0) return null;
@@ -228,6 +239,10 @@ export function AdminLayout() {
           </div>
         </header>
         <main id="admin-main" ref={mainRef} tabIndex={-1} className={styles.main}>
+          {guideOfferVisible && pathname !== '/guide' && <aside className={styles.guideFirstSignIn} aria-labelledby="admin-guide-first-sign-in-title">
+            <div><strong id="admin-guide-first-sign-in-title">{t('guideFirstSignIn.title')}</strong><p>{t('guideFirstSignIn.body')}</p></div>
+            <div className={styles.guideFirstSignInActions}><Link to="/guide" onClick={dismissGuideOffer}>{t('guideFirstSignIn.start')}</Link><button type="button" onClick={dismissGuideOffer}>{t('guideFirstSignIn.later')}</button></div>
+          </aside>}
           <ButtonSizeProvider value="control">
             {user?.id && (pathname === '/' || pathname === '/profile') && (
               <OtherAppSuggestion key={user.id} userId={user.id} access={appAccess} visibleOnThisPage />

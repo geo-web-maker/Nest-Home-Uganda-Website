@@ -70,6 +70,8 @@ export function JobsPage() {
             columns={columns}
             rows={jobs.data?.items ?? []}
             getRowKey={(item) => item.id}
+            guideList
+            guideRecordKey="DEMO-JOB-001"
             getRowHref={(item) => `/careers/${item.id}`}
             loading={jobs.isFetching}
             labels={{

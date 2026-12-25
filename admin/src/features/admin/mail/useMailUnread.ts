@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiClient } from '@shared/lib/api/client';
+import { isDemo } from '../../../shared/guide/isDemo';
 
 /** Fired by the mail screens after they change what is unread, so the sidebar badge updates at once. */
 export const MAIL_CHANGED_EVENT = 'nest:mail-changed';
@@ -14,7 +15,7 @@ export const MAIL_UNREAD_FOCUS_GAP_MS = 30_000;
 export function useMailUnread(enabled: boolean, intervalMs = MAIL_UNREAD_POLL_MS): number {
   const [count, setCount] = useState(0);
   useEffect(() => {
-    if (!enabled) {
+    if (!enabled || isDemo()) {
       setCount(0);
       return;
     }

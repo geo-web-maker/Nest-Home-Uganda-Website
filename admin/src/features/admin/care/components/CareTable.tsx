@@ -8,6 +8,7 @@ export function CareTable<T>({
   labels,
   loading = false,
   id,
+  guideRecordKey,
 }: {
   columns: readonly DataColumn<T>[];
   rows: readonly T[];
@@ -15,6 +16,7 @@ export function CareTable<T>({
   labels: DataTableLabels;
   loading?: boolean;
   id?: string;
+  guideRecordKey?: string;
 }) {
   return (
     <DataTable
@@ -24,6 +26,8 @@ export function CareTable<T>({
       labels={labels}
       loading={loading}
       id={id}
+      guideList
+      guideRecordKey={guideRecordKey}
     />
   );
 }

@@ -390,7 +390,7 @@ export function AgreementsPage() {
       <div className={styles.overviewHeader}>
       <PageHeader title="Agreements"
         actions={canWrite ? <div className={styles.actionRow}>
-          <Button onClick={() => void create()} disabled={busy}>New agreement</Button>
+          <Button data-guide="admin.action" onClick={() => void create()} disabled={busy}>New agreement</Button>
           <Button variant="outline" onClick={() => void create(true)} disabled={busy}>New practice agreement</Button>
           <FilterTabs
             label="Agreements to show"
@@ -404,7 +404,7 @@ export function AgreementsPage() {
       {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}
       {notice && <Notice tone="success" floating onDismiss={() => setNotice('')}>{notice}</Notice>}
       <div className={[styles.layout, selected ? styles.detailMode : ''].filter(Boolean).join(' ')}>
-        <section className={styles.listPanel} aria-label="Agreement list">
+        <section className={styles.listPanel} aria-label="Agreement list" data-guide="admin.list">
           <FilterBar label="Agreement filters">
             {canWrite && <>
               <Field
@@ -455,7 +455,7 @@ export function AgreementsPage() {
               )}
             </div>
           ) : (
-            <ul className={styles.rows}>{rows.map((row) => <li key={row.id} className={selected === row.id ? styles.selected : ''}>
+            <ul className={styles.rows}>{rows.map((row) => <li key={row.id} className={selected === row.id ? styles.selected : ''} data-guide={row.id === 'DEMO-AGREEMENT-001' ? 'admin.record' : undefined}>
               <Button type="button" variant="outline" size="compact" className={styles.rowMain} onClick={() => { setSelected(row.id); setTab('parties'); }}>
                 <strong>{row.reference}{row.is_test ? ' (PRACTICE)' : ''}</strong>
                 <span>{row.client_name || 'Client not named'}</span>

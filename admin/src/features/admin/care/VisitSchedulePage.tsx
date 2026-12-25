@@ -275,7 +275,7 @@ export function VisitSchedulePage() {
       ]);
       setClients(Array.isArray(clientResult) ? clientResult : clientResult.items ?? []);
       setNurses(Array.isArray(nurseResult) ? nurseResult : nurseResult.items ?? []);
-    } catch (reason) {
+    } catch {
       setError('Reassignment options could not be loaded. Cancellation is still available.');
     }
   }
@@ -305,7 +305,7 @@ export function VisitSchedulePage() {
   }
 
   const renderVisit = (visit: Visit) => (
-    <tr key={visit.id}>
+    <tr key={visit.id} data-guide={visit.id === 'DEMO-VISIT-001' ? 'admin.record' : undefined}>
       <th scope="row"><strong>{timeLabel(visit.scheduled_start)}</strong><small className="stage-muted">{timeLabel(visit.scheduled_end)} end</small></th>
       <td>{displayName(nurses, visit.nurse_id, 'nurse')}</td>
       <td>{displayName(clients, visit.client_id, 'client')}</td>
@@ -320,7 +320,7 @@ export function VisitSchedulePage() {
 
   return (
     <div className="stage-page">
-      <PageHeader title="Schedule" actions={canCreate ? <Button onClick={() => void loadCreateOptions()}>New visit</Button> : undefined} />
+      <PageHeader title="Schedule" actions={canCreate ? <Button data-guide="admin.action" onClick={() => void loadCreateOptions()}>New visit</Button> : undefined} />
       <div className="stage-toolbar stage-toolbar--schedule">
         <FilterTabs label="Schedule view" value={view} onChange={(value) => setView(value as 'day' | 'week')} tabs={[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }]} />
         <div className="stage-date-navigation">
@@ -333,11 +333,13 @@ export function VisitSchedulePage() {
       </div>
       {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}
       {notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}
+      <div data-guide="admin.list">
       {loading ? <LoadingNote>Loading schedule…</LoadingNote> : visibleVisits.length === 0 ? <section className="stage-panel"><p>No visits are scheduled for this period.</p></section> : (
         view === 'day' ? <section className="stage-panel"><div className="stage-table-scroll"><table className="stage-table"><caption>Visits for {range.label}</caption><thead><tr><th scope="col">Time</th><th scope="col">Nurse</th><th scope="col">Client</th><th scope="col">Place</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>{visibleVisits.map(renderVisit)}</tbody></table></div></section> : (
-          <div className="stage-week-grid">{Array.from({ length: 7 }, (_, offset) => { const day = startOfWeek(dateFromKey(anchor)); day.setDate(day.getDate() + offset); const key = dateKey(day); const dayVisits = visibleVisits.filter((visit) => dateKey(new Date(visit.scheduled_start)) === key); return <section className="stage-panel stage-week-day" key={key}><h2>{new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(day)} <span>{day.getDate()}</span></h2>{dayVisits.length ? dayVisits.map((visit) => <article className="stage-calendar-visit" key={visit.id}><strong>{timeLabel(visit.scheduled_start)}</strong><span>{displayName(clients, visit.client_id, 'client')}</span><small>{displayName(nurses, visit.nurse_id, 'nurse')}</small><StatusBadge status={String(visit.status ?? '')}>{String(visit.status).replaceAll('_', ' ')}</StatusBadge><Button variant="outline" onClick={() => navigate(`/care/visits/${encodeURIComponent(visit.id)}`)}>Review</Button>{canWrite && visit.status === 'scheduled' && <Button variant="outline" onClick={() => void openVisitAction(visit)}>Change</Button>}</article>) : <p className="stage-muted">No visits</p>}</section>; })}</div>
+          <div className="stage-week-grid">{Array.from({ length: 7 }, (_, offset) => { const day = startOfWeek(dateFromKey(anchor)); day.setDate(day.getDate() + offset); const key = dateKey(day); const dayVisits = visibleVisits.filter((visit) => dateKey(new Date(visit.scheduled_start)) === key); return <section className="stage-panel stage-week-day" key={key}><h2>{new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(day)} <span>{day.getDate()}</span></h2>{dayVisits.length ? dayVisits.map((visit) => <article className="stage-calendar-visit" key={visit.id} data-guide={visit.id === 'DEMO-VISIT-001' ? 'admin.record' : undefined}><strong>{timeLabel(visit.scheduled_start)}</strong><span>{displayName(clients, visit.client_id, 'client')}</span><small>{displayName(nurses, visit.nurse_id, 'nurse')}</small><StatusBadge status={String(visit.status ?? '')}>{String(visit.status).replaceAll('_', ' ')}</StatusBadge><Button variant="outline" onClick={() => navigate(`/care/visits/${encodeURIComponent(visit.id)}`)}>Review</Button>{canWrite && visit.status === 'scheduled' && <Button variant="outline" onClick={() => void openVisitAction(visit)}>Change</Button>}</article>) : <p className="stage-muted">No visits</p>}</section>; })}</div>
         )
       )}
+      </div>
       {createOpen && <Modal id="stage-create-visit-title" title="New visit" subtitle="The visit keeps a snapshot of the client’s current stay place." onClose={() => setCreateOpen(false)}><form onSubmit={(event) => void createVisit(event)} className="stage-form">
         <Field label="Client" kind="select" value={clientId} onChange={(event) => void chooseClient(event.target.value)} requiredLabel="required" required><option value="">Choose a client</option>{clients.map((client) => <option key={String(client.id)} value={String(client.id)}>{String(client.display_name ?? client.id)}</option>)}</Field>
         <Field label="Place (from current stay)" kind="select" value={placeId} onChange={(event) => setPlaceId(event.target.value)} requiredLabel="required" required disabled={!clientId || !currentStayId}><option value="">{currentStayId ? 'Choose the current place' : 'Select a client with a current stay'}</option>{places.map((place) => <option key={String(place.id)} value={String(place.id)}>{String(place.label ?? 'Home')} · {String(place.address_text ?? place.id)}</option>)}</Field>

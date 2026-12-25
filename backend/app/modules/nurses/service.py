@@ -171,7 +171,9 @@ async def invite_nurse(actor, payload: NurseInvite, ip_hash: str | None = None):
     raw = await user_service._issue_link(
         user, now, user_service.INVITE_DAYS * 1440, purpose="invite"
     )
-    await user_service._send_link(user, raw, invite=True, minutes=user_service.INVITE_DAYS * 1440)
+    await user_service._send_link(
+        user, raw, invite=True, minutes=user_service.INVITE_DAYS * 1440, nurse=True
+    )
     await audit.record(
         actor,
         "nurse.invite",

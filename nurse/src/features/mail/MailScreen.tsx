@@ -184,7 +184,7 @@ export function MailScreen() {
   }, [ownerId, reloadDrafts, refresh]);
 
   flushRef.current = flush;
-  useEffect(() => { if (online) void flush(); }, [online, flush]);
+  useEffect(() => { if (online) void flush().catch(() => setProblem(copy.mail.draftStoreError)); }, [online, flush]);
 
   const open = async (message: CachedMessage) => {
     setSelectedId(message.mailbox_message_id);
@@ -331,10 +331,14 @@ export function MailScreen() {
 
   // The hook owns the timed undo window; this callback performs the existing queue transition.
   const releaseSend = useCallback(async (record: MailDraft) => {
-    await putDraft({ ...record, state: 'queued', savedAt: new Date().toISOString() });
-    await reloadDrafts();
-    if (navigator.onLine) void flush();
-    else setNotice(copy.mail.queued);
+    try {
+      await putDraft({ ...record, state: 'queued', savedAt: new Date().toISOString() });
+      await reloadDrafts();
+      if (navigator.onLine) void flush().catch(() => setProblem(copy.mail.draftStoreError));
+      else setNotice(copy.mail.queued);
+    } catch {
+      setProblem(copy.mail.draftStoreError);
+    }
   }, [reloadDrafts, flush]);
   const { undo, startUndoWindow, flushUndo, undoSend } = useNurseMailUndoSend(releaseSend);
   const restoreUndo = () => {
@@ -351,7 +355,7 @@ export function MailScreen() {
     if (draft.serverDraftId && navigator.onLine) { try { await apiRequest(`/mail/drafts/${draft.serverDraftId}`, { method: 'DELETE' }); } catch { /* The server copy is only a draft; it expires with the mailbox. */ } }
     await reloadDrafts();
   };
-  const sendNow = async (draft: MailDraft) => { await putDraft({ ...draft, state: 'queued' }); await reloadDrafts(); void flush(); };
+  const sendNow = async (draft: MailDraft) => { try { await putDraft({ ...draft, state: 'queued' }); await reloadDrafts(); void flush().catch(() => setProblem(copy.mail.draftStoreError)); } catch { setProblem(copy.mail.draftStoreError); } };
 
   const [attaching, setAttaching] = useState(false);
   const attach = async (files: File[], disposition: 'attachment' | 'inline' = 'attachment'): Promise<string | null> => {
@@ -467,8 +471,8 @@ export function MailScreen() {
       </ul>
     </Card>}
 
-    {selected ? <Card>
-      <MessageActionBar
+    {selected ? <Card data-guide="mail.list">
+      <div data-guide="mail.reply"><MessageActionBar
         labels={{ actions: copy.mail.messageActions, back: copy.mail.backToList, reply: copy.mail.reply, replyAll: copy.mail.replyAll, forward: copy.mail.forward, star: copy.mail.star, unstar: copy.mail.unstar, trash: copy.mail.trash, restore: copy.mail.restore, editDraft: copy.mail.editDraft }}
         starred={Boolean(selected.is_starred)}
         restorable={inRestoreFolder}
@@ -482,7 +486,7 @@ export function MailScreen() {
         onTrash={() => void change(selected, { folder: 'trash' }, true)}
         onRestore={() => void change(selected, { folder: 'inbox' }, true)}
         onMoreSlot={setMoreSlot}
-      />
+      /></div>
       <h3>{selected.subject || copy.mail.noSubject}</h3>
       <details className="mail-sender">
         <summary>
@@ -526,7 +530,7 @@ export function MailScreen() {
       <div className="mail-folders" role="group" aria-label={copy.mail.folder}>
         {FOLDERS.map((name) => <PillButton key={name} type="button" tone={folder === name ? 'forest' : 'ghost'} size="sm" showArrow={false} aria-pressed={folder === name} onClick={() => { setFolder(name); setSelectedId(''); }}>{copy.mail.folders[name]}</PillButton>)}
       </div>
-      <Card>
+      <Card data-guide="mail.list">
         {loading && messages.length === 0 && <LoadingNote>{copy.mail.loading}</LoadingNote>}
         {!loading && messages.length === 0 && <p>{copy.mail.empty}</p>}
         <ul className="mail-list">

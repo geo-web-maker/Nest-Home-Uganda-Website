@@ -63,6 +63,18 @@ describe('DataTable', () => {
     expect(screen.getByText('0787 000 111')).toHaveAttribute('data-label', 'Phone');
   });
 
+  it('marks only the explicitly configured list, fixture record, and record link', () => {
+    setup({ guideList: true, guideRecordKey: '1', getRowHref: (row) => `/enquiries/${row.id}` });
+    const list = document.querySelector('[data-guide="admin.list"]');
+    const grace = screen.getByRole('row', { name: /Grace/ });
+    const peter = screen.getByRole('row', { name: /Peter/ });
+    expect(list).toContainElement(screen.getByRole('table', { name: 'Enquiries' }));
+    expect(grace).toHaveAttribute('data-guide', 'admin.record');
+    expect(screen.getByRole('link', { name: 'Grace' })).toHaveAttribute('data-guide', 'admin.action');
+    expect(peter).not.toHaveAttribute('data-guide');
+    expect(screen.getByRole('link', { name: 'Peter' })).not.toHaveAttribute('data-guide');
+  });
+
   it('makes no row clickable without getRowHref', async () => {
     setup();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();

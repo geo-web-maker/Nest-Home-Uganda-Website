@@ -1,16 +1,17 @@
 import { useId, useState } from 'react';
-import { ApiError } from '@shared/lib/api/client';
+import { Button } from '@shared/components/ui/Button';
 import { friendlyError } from '../../../admin-native/connection';
 import styles from './MoreDetails.module.css';
 
 /** The technical text behind a failure: message, status, endpoint and request id. Empty when there is nothing extra. */
 export function technicalDetail(cause: unknown, summary: string): string {
   const lines: string[] = [];
-  if (cause instanceof ApiError) {
-    if (cause.message && cause.message !== summary) lines.push(cause.message);
-    lines.push(`Status: ${cause.status}${cause.code ? ` (${cause.code})` : ''}`);
-    if (cause.endpoint) lines.push(`Request: ${cause.endpoint}`);
-    if (cause.requestId) lines.push(`Request ID: ${cause.requestId}`);
+  if (cause && typeof cause === 'object' && 'status' in cause && typeof cause.status === 'number') {
+    const info = cause as { status: number; message?: unknown; code?: unknown; endpoint?: unknown; requestId?: unknown };
+    if (typeof info.message === 'string' && info.message !== summary) lines.push(info.message);
+    lines.push(`Status: ${info.status}${typeof info.code === 'string' && info.code ? ` (${info.code})` : ''}`);
+    if (typeof info.endpoint === 'string') lines.push(`Request: ${info.endpoint}`);
+    if (typeof info.requestId === 'string') lines.push(`Request ID: ${info.requestId}`);
   } else if (cause instanceof Error) {
     if (cause.message && cause.message !== summary) lines.push(`${cause.name}: ${cause.message}`);
   } else if (typeof cause === 'string' && cause && cause !== summary) {
@@ -31,9 +32,9 @@ export function MoreDetails({ detail }: { detail?: string }) {
   if (!detail) return null;
   return (
     <div className={styles.wrap}>
-      <button type="button" className={styles.toggle} aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
+      <Button type="button" variant="outline" size="compact" className={styles.toggle} aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
         {open ? 'Hide details' : 'More details'}
-      </button>
+      </Button>
       {open ? <pre id={id} className={styles.detail}>{detail}</pre> : null}
     </div>
   );

@@ -371,11 +371,11 @@ export function MailPage() {
 
       <div className={styles.layout} data-has-selection={selectedId ? 'true' : 'false'}>
         <div className={`${styles.panel} ${styles.listPanel}`}>
-          <div id="mail-list" className={styles.list} role="list" aria-label={t('mail.messages')} aria-busy={list.isFetching}>
+          <div id="mail-list" className={styles.list} role="list" aria-label={t('mail.messages')} aria-busy={list.isFetching} data-guide="admin.list">
             {list.isLoading ? <LoadingNote>{t('mail.loading')}</LoadingNote> : null}
             {list.isSuccess && items.length === 0 ? <p>{query ? t('mail.emptySearch') : t('mail.empty')}</p> : null}
             {items.map((item) => (
-              <div role="listitem" key={item.mailbox_message_id}>
+              <div role="listitem" key={item.mailbox_message_id} data-guide={item.mailbox_message_id === 'DEMO-MESSAGE-001' || (!list.data?.items.some((candidate) => candidate.mailbox_message_id === 'DEMO-MESSAGE-001') && item === list.data?.items[0]) ? 'admin.record' : undefined}>
                 <Button
                   variant="outline"
                   size="compact"
@@ -407,6 +407,7 @@ export function MailPage() {
           {shown ? (
             <div className={styles.reader}>
               <MessageActionBar
+                guidePrimaryAction
                 labels={{ actions: t('mail.actions'), back: t('mail.backToList'), reply: t('mail.reply'), replyAll: t('mail.replyAll'), forward: t('mail.forward'), star: t('mail.star'), unstar: t('mail.unstar'), trash: t('mail.trash'), restore: t('mail.restore'), editDraft: t('mail.compose') }}
                 isDraft={folder === 'drafts'}
                 starred={Boolean(shown.is_starred)}

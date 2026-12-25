@@ -43,18 +43,18 @@ export function HistoryScreen({ history, loading, hasMore, onLoadMore, pendingVi
     {history.length === 0 && <Card className="empty-state"><h3>{copy.history.noHistory}</h3><p>{copy.history.empty}</p></Card>}
     {[...groups.entries()].map(([date, items]) => <section className="history-group mk-history-group" key={date} aria-label={date}>
       <h3>{shortDay(items[0].scheduled_start)}</h3>
-      <div className="mk-history-list">{items.map((item) => {
+      <div className="mk-history-list" data-guide="history.list">{items.map((item, itemIndex) => {
         const pending = pendingIds.has(item.id);
         const label = verificationLabel(item, pending);
         const expanded = expandedVisitId === item.id;
         const clientName = item.client_display_name?.trim() || copy.history.clientFallback;
         return <Card className="history-card" key={item.id}>
-          <button type="button" className="mk-history-toggle" aria-expanded={expanded} onClick={() => setExpandedVisitId(expanded ? null : item.id)}>
+          <button type="button" className="mk-history-toggle" data-guide={itemIndex === 0 ? "history.record" : undefined} aria-expanded={expanded} onClick={() => setExpandedVisitId(expanded ? null : item.id)}>
             <span className="mk-history-main"><strong>{clientName}</strong><small>{formatKampala(item.scheduled_start).split(',').slice(-1)[0].trim()} · {durationLabel(item)}</small></span>
             <Chip kind={pending ? 'pd' : statusKind(item.status, item.verification_label)}>{label}</Chip>
             <Icon name="chevron-right" size={16} className={`mk-history-chevron${expanded ? ' is-open' : ''}`} aria-hidden="true" />
           </button>
-          {expanded && <section className="history-past-details mk-history-details" aria-label={copy.history.pastVisit}>
+          {expanded && <section className="history-past-details mk-history-details" data-guide="history.details" aria-label={copy.history.pastVisit}>
             <p className="eyebrow">{copy.history.pastVisit}</p><p className="muted">{copy.history.readOnly}</p>
             <dl>
               <div><dt>{copy.history.scheduled}</dt><dd>{formatKampala(item.scheduled_start)} – {formatKampala(item.scheduled_end)}</dd></div>
@@ -63,7 +63,7 @@ export function HistoryScreen({ history, loading, hasMore, onLoadMore, pendingVi
               <div><dt>{copy.history.past}</dt><dd>{label}</dd></div>
               <div><dt>{copy.history.reference}</dt><dd>{item.id}</dd></div>
             </dl>
-            <ButtonRow><PillButton type="button" tone="ghost" size="sm" showArrow={false} onClick={() => setExpandedVisitId(null)}>{copy.history.hideDetails}</PillButton></ButtonRow>
+            <ButtonRow><PillButton type="button" data-guide="history.close" tone="ghost" size="sm" showArrow={false} onClick={() => setExpandedVisitId(null)}>{copy.history.hideDetails}</PillButton></ButtonRow>
           </section>}
         </Card>;
       })}</div>

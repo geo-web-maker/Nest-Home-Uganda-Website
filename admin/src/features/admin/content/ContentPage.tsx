@@ -318,7 +318,7 @@ export function ContentPage() {
         });
         return (
           <div className={styles.rowActions}>
-            <Button variant="outline" disabled={!canWrite} onClick={() => openEditorFor(row)}>
+            <Button variant="outline" data-guide={row.id === 'DEMO-RECORD-001' ? 'admin.action' : undefined} disabled={!canWrite} onClick={() => openEditorFor(row)}>
               {t('content.edit')}
             </Button>
             {key && (
@@ -384,6 +384,8 @@ export function ContentPage() {
           columns={columns}
           rows={items}
           getRowKey={(row) => row.id}
+          guideList
+          guideRecordKey="DEMO-RECORD-001"
           loading={itemsQuery.isFetching}
           labels={{
             caption: t('content.table.caption'),

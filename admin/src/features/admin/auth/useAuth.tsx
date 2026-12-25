@@ -12,6 +12,7 @@ import {
 import type { ReactNode } from 'react';
 import type { UserPublic } from '@shared/types';
 import { authStore } from './authStore';
+import { isDemo } from '../../../shared/guide/isDemo';
 import { installAuthHooks, installOfflineRecovery, login, logout, restoreSession } from './session';
 
 type AuthValue = {
@@ -30,12 +31,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Layout effects run before any child's data fetching effect, so the first request has its token.
   useLayoutEffect(() => installAuthHooks(), []);
   useEffect(() => {
+    if (isDemo()) return;
     void restoreSession();
   }, []);
-  useEffect(() => installOfflineRecovery(), []);
+  useEffect(() => isDemo() ? undefined : installOfflineRecovery(), []);
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform() || state.status !== 'signedIn') return;
+    if (isDemo() || !Capacitor.isNativePlatform() || state.status !== 'signedIn') return;
     void registerAdminPush(async (pushToken) => {
       await apiClient.post('/admin/care/devices', {
         device_id: getAdminDeviceId(),

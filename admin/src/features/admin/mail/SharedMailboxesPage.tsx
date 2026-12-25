@@ -142,7 +142,7 @@ export function SharedMailboxesPage() {
         </Notice>
       ) : null}
       {message ? <Notice tone={message.tone} floating onDismiss={() => setMessage(null)}>{message.text}</Notice> : null}
-      <div className={styles.settingsStack}>
+      <div className={styles.settingsStack} data-guide="admin.list">
         {shared.isError ? (
           <section className={styles.panel} aria-label={t('mailShared.verifyTitle')}>
             <SectionHeader title={t('mailShared.verifyTitle')} />
@@ -171,7 +171,7 @@ export function SharedMailboxesPage() {
           const chosen = pick[box.id] ?? { user: '', role: 'send_as' as SharedRole };
           const free = people.filter((user) => !box.members.some((member) => member.user_id === user.id));
           return (
-            <section className={styles.panel} key={box.id} aria-label={box.address}>
+            <section className={styles.panel} key={box.id} aria-label={box.address} data-guide={box.id === 'DEMO-MAILBOX-001' ? 'admin.record' : undefined}>
               <SectionHeader title={box.address} />
               <p className={styles.settingHelp}>{box.display_name}</p>
               {box.members.length === 0 ? <p className={styles.hint}>{t('mailShared.noMembers')}</p> : null}
@@ -190,19 +190,21 @@ export function SharedMailboxesPage() {
                   </li>
                 ))}
               </ul>
-              <Field
-                kind="select"
-                label={`${t('mailShared.person')} (${box.address})`}
-                value={chosen.user}
-                onChange={(event) => setPick((current) => ({ ...current, [box.id]: { ...chosen, user: event.target.value } }))}
-              >
-                <option value="">{t('mailShared.choosePerson')}</option>
-                {free.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.name} ({user.email})
-                  </option>
-                ))}
-              </Field>
+              <div data-guide={box.id === 'DEMO-MAILBOX-001' ? 'admin.action' : undefined}>
+                <Field
+                  kind="select"
+                  label={`${t('mailShared.person')} (${box.address})`}
+                  value={chosen.user}
+                  onChange={(event) => setPick((current) => ({ ...current, [box.id]: { ...chosen, user: event.target.value } }))}
+                >
+                  <option value="">{t('mailShared.choosePerson')}</option>
+                  {free.map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.name} ({user.email})
+                    </option>
+                  ))}
+                </Field>
+              </div>
               <Field
                 kind="select"
                 label={`${t('mailShared.roleLabel')} (${box.address})`}
@@ -217,6 +219,7 @@ export function SharedMailboxesPage() {
               </Field>
               <ButtonGroup spaced>
                 <Button
+                  data-guide={box.id === 'DEMO-MAILBOX-001' ? 'admin.dialogAction' : undefined}
                   disabled={!chosen.user || assign.isPending || !people.some((user) => user.id === chosen.user)}
                   onClick={() => assign.mutate({ mailboxId: box.id, userId: chosen.user, role: chosen.role })}
                   aria-label={`${t('mailShared.assign')} (${box.address})`}

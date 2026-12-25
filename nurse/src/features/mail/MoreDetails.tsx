@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { PillButton } from '../../ui/PillButton';
 
 /** The technical text behind a failure (message, status, endpoint, request id), or '' when there is nothing extra. */
 export function technicalDetail(cause: unknown): string {
@@ -23,9 +24,9 @@ export function MoreDetails({ detail }: { detail?: string }) {
   if (!detail) return null;
   return (
     <div className="mail-more">
-      <button type="button" className="mail-more__toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
+      <PillButton type="button" tone="ghost" size="sm" showArrow={false} className="mail-more__toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
         {open ? 'Hide details' : 'More details'}
-      </button>
+      </PillButton>
       {open ? <pre id={id} className="mail-more__detail">{detail}</pre> : null}
     </div>
   );

@@ -10,6 +10,7 @@ import pytest
 from fastapi.routing import APIRoute
 
 from app.core.deps import route_required_scopes
+from app.core.totp_guard import require_totp_session
 from app.modules.auth.scopes import ALL_SCOPE_IDS, read_scope_for
 from app.registry import iter_api_routes
 from tests.conftest import auth, make_token
@@ -21,15 +22,29 @@ WRITE_METHODS = {"POST", "PATCH", "PUT", "DELETE"}
 SIGNED_PHOTO_STREAM = "/api/v1/admin/care/visits/{visit_id}/photos/{photo_id}/stream"
 SIGNED_FIELD_PHOTO_STREAM = "/api/v1/field/visits/{visit_id}/photos/{photo_id}/stream"
 SIGNED_PHOTO_STREAMS = {SIGNED_PHOTO_STREAM, SIGNED_FIELD_PHOTO_STREAM}
-SUPERADMIN_ONLY_PATHS = {"/api/v1/admin/app-releases", "/api/v1/admin/app-releases/builds"}
+SUPERADMIN_ONLY_PATHS = {
+    "/api/v1/admin/app-releases",
+    "/api/v1/admin/app-releases/builds",
+    "/api/v1/admin/app-releases/builds/versions",
+}
 # The test-account screen is superadmin plus verified authenticator session (a dependency, not a scope).
-SUPERADMIN_TOTP_PREFIX = "/api/v1/admin/test-accounts"
+# Automatic-SSO controls use the same kind of dependency.
+SUPERADMIN_TOTP_PREFIXES = ("/api/v1/admin/test-accounts", "/api/v1/admin/security/auto-sso")
 # A GET that lists assignment candidates (users who could supervise a nurse). It is gated by
 # nurses:write on purpose, so read-only staff cannot enumerate accounts.
 WRITE_GATED_READS = {
     "/api/v1/admin/care/nurses/supervisor-options",
     "/api/v1/admin/agreements/{agreement_id}/link",  # reveals a live client link, so it needs write access
 }
+
+
+def superadmin_guarded(route: APIRoute) -> bool:
+    """True if the route depends on a `_superadmin` guard that requires a TOTP session."""
+    return any(
+        getattr(dep.call, "__name__", "") == "_superadmin"
+        and any(sub.call is require_totp_session for sub in dep.dependencies)
+        for dep in route.dependant.dependencies
+    )
 
 
 def admin_cases() -> list[tuple[str, str]]:
@@ -79,6 +94,9 @@ def test_admin_routes_exist() -> None:
 
 @pytest.mark.parametrize(("method", "path"), admin_cases())
 def test_every_admin_route_declares_scopes(method: str, path: str) -> None:
+    if path.startswith(SUPERADMIN_TOTP_PREFIXES):
+        assert superadmin_guarded(route_for(method, path)), f"{method} {path} lacks the superadmin guard"
+        return
     required = route_required_scopes(route_for(method, path))
     assert required, f"{method} {path} has no require_scopes dependency"
     assert set(required) <= ALL_SCOPE_IDS
@@ -86,6 +104,8 @@ def test_every_admin_route_declares_scopes(method: str, path: str) -> None:
 
 @pytest.mark.parametrize(("method", "path"), admin_cases())
 def test_read_and_write_split(method: str, path: str) -> None:
+    if path.startswith(SUPERADMIN_TOTP_PREFIXES):
+        return  # superadmin only, checked above
     required = route_required_scopes(route_for(method, path)) or ()
     if method == "GET" and path not in WRITE_GATED_READS:
         assert not any(s.endswith(":write") for s in required)
@@ -169,7 +189,7 @@ async def test_exact_scopes_and_superadmin_pass_authorisation(
     # carry, so they answer 403 (or 422 first when a body is required). For them the check is that
     # authentication itself succeeded; scope rejection is covered by the unrelated-scope and
     # read-scope-cannot-write tests, and the TOTP check by test_audit_totp_guard.
-    totp_guarded = path.startswith(SUPERADMIN_TOTP_PREFIX) or "totp" in inspect.getsource(route_for(method, path).endpoint).lower()
+    totp_guarded = path.startswith(SUPERADMIN_TOTP_PREFIXES) or "totp" in inspect.getsource(route_for(method, path).endpoint).lower()
     superadmin_status = await call(client, method, path, auth(make_token([], superadmin=True)))
     if path in SUPERADMIN_ONLY_PATHS:
         assert scoped_status == 403, "a non-superadmin must not publish or list releases"
@@ -188,7 +208,7 @@ def test_signed_photo_stream_is_the_only_admin_path_without_a_scope_dependency()
         path
         for path, route in iter_api_routes()
         if path.startswith("/api/v1/admin")
-        and not path.startswith(SUPERADMIN_TOTP_PREFIX)
+        and not path.startswith(SUPERADMIN_TOTP_PREFIXES)
         and route_required_scopes(route) is None
     ]
     assert unscoped == [SIGNED_PHOTO_STREAM]

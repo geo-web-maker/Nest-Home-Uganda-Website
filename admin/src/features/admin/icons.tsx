@@ -89,6 +89,7 @@ const PATHS: Record<string, ReactNode> = {
   clientControl: <><rect x="6" y="2.5" width="9" height="15" rx="2" /><path d="M9.5 14.5h2" /><circle cx="18" cy="17" r="3" /><path d="m16.3 18.7 3.4-3.4" /></>,
   diagnostics: <><path d="M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3M8.5 3h7" /><path d="M7.5 15h9" /></>,
   appCenter: <><path d="M12 3v11M7.5 10 12 14.5 16.5 10" /><path d="M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15" /></>,
+  guide: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.7 1.4-1.7 2.7M12 17h.01" /></>,
   release: <><rect x="6" y="2.5" width="12" height="19" rx="2.5" /><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5M10.5 18.5h3" /></>,
   permissions: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2" /></>,
   crossApp: <><path d="M4 8h13M13 4l4 4-4 4" /><path d="M20 16H7M11 12l-4 4 4 4" /></>,

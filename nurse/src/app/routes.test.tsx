@@ -14,6 +14,7 @@ const views: NurseRouteViews = {
   sync: <h2>Sync view</h2>,
   mail: <h2>Mail view</h2>,
   audit: <h2>Audit view</h2>,
+  guide: <h2>Guide view</h2>,
   visit: (id) => <h2>Visit {id}</h2>,
   activeVisit: (id) => <h2>Active {id}</h2>,
 };
@@ -44,6 +45,11 @@ describe('nurse route table', () => {
   it('routes the signed-in nurse activity history', () => {
     renderRoute('/audit');
     expect(screen.getByRole('heading', { name: 'Audit view' })).toBeTruthy();
+  });
+
+  it('routes the signed-in Guide screen', () => {
+    renderRoute('/guide');
+    expect(screen.getByRole('heading', { name: 'Guide view' })).toBeTruthy();
   });
 
   it('routes an active visit separately and protects authenticated routes', () => {

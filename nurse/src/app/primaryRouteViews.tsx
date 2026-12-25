@@ -12,6 +12,7 @@ import { MailScreen } from '../features/mail/MailScreen';
 import { AuditScreen } from '../screens/AuditScreen';
 import { AppCenterScreen } from '../screens/AppCenterScreen';
 import { SyncScreen } from '../screens/SyncScreen';
+import { GuideScreen } from '../guide/GuideScreen';
 
 type PrimaryRouteKeys = Exclude<keyof NurseRouteViews, 'visit' | 'activeVisit'>;
 export type PrimaryRouteViewInputs = {
@@ -22,6 +23,7 @@ export type PrimaryRouteViewInputs = {
   timesheets: ComponentProps<typeof TimesheetsScreen>;
   profile: ComponentProps<typeof ProfileScreen>;
   sync: ComponentProps<typeof SyncScreen>;
+  guide: ComponentProps<typeof GuideScreen>;
 };
 
 /** Composes the stable screen routes separately from session, sync and visit-action logic. */
@@ -39,5 +41,6 @@ export function createPrimaryRouteViews(inputs: PrimaryRouteViewInputs): Pick<Nu
     audit: <AuditScreen />,
     appCenter: <AppCenterScreen />,
     sync: <SyncScreen {...inputs.sync} />,
+    guide: <GuideScreen {...inputs.guide} />,
   };
 }

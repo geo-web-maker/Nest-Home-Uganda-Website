@@ -1,0 +1,69 @@
+import { useMemo, useState } from 'react';
+import { DemoHost } from '../shared/guide/DemoHost';
+import { DEMO_CAN_LAUNCH } from '../shared/guide/releaseGate';
+import { DEMO_COPY as HOST_COPY } from '../shared/guide/copy';
+import { confirmDemoSwitch } from '../shared/guide/confirmSwitch';
+import { Link } from 'react-router-dom';
+import { Card } from '../ui/Card';
+import { PillButton } from '../ui/PillButton';
+import { ButtonRow } from '../ui/ButtonRow';
+import { NURSE_GUIDE_COPY as copy } from './copy';
+import { visibleNurseGuideTopics } from './topics';
+import './guide.css';
+
+
+export function GuideScreen({ scopes, sosEnabled = false, name = 'Demo Nurse', userId = 'unknown' }: { scopes: readonly string[]; sosEnabled?: boolean; name?: string; userId?: string }) {
+  const [query, setQuery] = useState('');
+  const [activeTour, setActiveTour] = useState<string | null>(null);
+  const [demoError, setDemoError] = useState('');
+  const topics = useMemo(() => visibleNurseGuideTopics(scopes), [scopes]);
+  const normalized = query.trim().toLocaleLowerCase();
+  const filtered = topics.filter((topic) => `${topic.title} ${topic.summary} ${topic.group}`.toLocaleLowerCase().includes(normalized));
+  const groups = [...new Set(filtered.map((topic) => topic.group))];
+  const startDemo = (tour: string) => {
+    void confirmDemoSwitch(() => setActiveTour(tour), (message) => window.confirm(message));
+  };
+
+  return <section className="nurse-guide" aria-labelledby="nurse-guide-title">
+    <header className="nurse-guide__header">
+      <p className="nurse-guide__eyebrow">{copy.eyebrow}</p>
+      <h1 id="nurse-guide-title">{copy.title}</h1>
+      <p>{copy.intro}</p>
+    </header>
+    <Card className="nurse-guide__tour-note">
+      <h2>{copy.tourTitle}</h2>
+      <p>{copy.tourNotice}</p>
+      <ButtonRow flush>
+        <PillButton type="button" tone="ghost" size="full" showArrow={false} disabled={!DEMO_CAN_LAUNCH} onClick={() => startDemo('all')}>{copy.fullTour}</PillButton>
+      </ButtonRow>
+      <p className="nurse-guide__gate" role="note">{DEMO_CAN_LAUNCH ? 'Practice tours use separate fictional records on the real nurse screens.' : `${HOST_COPY.notAvailable} Interactive practice is disabled. Practice tours use separate fictional records.`}</p>
+    </Card>
+    <label className="nurse-guide__search">
+      <span>{copy.searchLabel}</span>
+      <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.searchPlaceholder} />
+    </label>
+    {filtered.length === 0 ? <p role="status">{copy.noResults}</p> : groups.map((group) => (
+      <section className="nurse-guide__group" key={group} aria-label={group}>
+        <h2>{group}</h2>
+        <div className="nurse-guide__topics">
+          {filtered.filter((topic) => topic.group === group).map((topic) => (
+            <details className="nurse-guide__topic" key={topic.key}>
+              <summary><span><strong>{topic.title}</strong><small>{topic.summary}</small></span></summary>
+              <ol>{topic.steps.map((step, index) => <li key={`${topic.key}-${index}`}>{step}</li>)}</ol>
+              {topic.tip && <p className="nurse-guide__tip"><strong>{copy.tip}</strong> {topic.tip}</p>}
+              <div className="nurse-guide__actions">
+                <Link className="nurse-guide__open" to={topic.path}>{copy.openSection}</Link>
+                <PillButton type="button" tone="ghost" size="sm" showArrow={false} disabled={!DEMO_CAN_LAUNCH} onClick={() => startDemo(topic.key)}>{copy.showDemo}</PillButton>
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
+    ))}
+    {demoError && <p role="alert">{demoError}</p>}
+    {activeTour && DEMO_CAN_LAUNCH && <DemoHost app="nurse" userId={userId} tour={activeTour} scopes={scopes} name={name} onExit={() => setActiveTour(null)} onFail={setDemoError}
+      emergency={sosEnabled ? { label: 'Real emergency', alert: 'Practice is not an emergency channel. Exit to use the live SOS confirmation.', open: () => window.dispatchEvent(new CustomEvent('nest:open-sos')) } : undefined} />}
+  </section>;
+}
+
+export { visibleNurseGuideTopics } from './topics';

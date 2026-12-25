@@ -8,7 +8,7 @@ import json
 from zipfile import ZipFile
 
 import pytest
-from beanie import init_beanie
+from beanie import Document, init_beanie
 from mongomock_motor import AsyncMongoMockClient
 
 from app.modules import content_transfer as ct
@@ -35,8 +35,12 @@ async def beanie_db():
     await init_beanie(database=database, document_models=models, skip_indexes=True)
     yield
     # Leave Beanie uninitialised so tests that expect "no database" still see none.
+    # init_beanie also sets up shared parent classes. Reset those too, or every other model
+    # that inherits from one (User, for example) keeps pointing at this mock database.
     for model in models:
-        model._document_settings = None
+        for cls in model.__mro__:
+            if cls is not Document and issubclass(cls, Document):
+                cls._document_settings = None
 
 
 def _zip(data: bytes) -> ZipFile:

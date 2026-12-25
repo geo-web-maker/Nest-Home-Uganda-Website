@@ -65,12 +65,12 @@ export function ExportSectionPicker({ disabled, onExport }: { disabled: boolean;
           <fieldset key={group} className={styles.group}>
             <legend>{group}</legend>
             <div className={styles.groupActions}>
-              <button type="button" className={styles.textButton} aria-label={`Select all in ${group}`} onClick={() => toggle(items.map((i) => i.id), true)}>
+              <Button type="button" variant="outline" size="compact" className={styles.textButton} aria-label={`Select all in ${group}`} onClick={() => toggle(items.map((i) => i.id), true)}>
                 Select all
-              </button>
-              <button type="button" className={styles.textButton} aria-label={`Clear ${group}`} onClick={() => toggle(items.map((i) => i.id), false)}>
+              </Button>
+              <Button type="button" variant="outline" size="compact" className={styles.textButton} aria-label={`Clear ${group}`} onClick={() => toggle(items.map((i) => i.id), false)}>
                 Clear
-              </button>
+              </Button>
             </div>
             <div className={styles.options}>
               {items.map((item) => (

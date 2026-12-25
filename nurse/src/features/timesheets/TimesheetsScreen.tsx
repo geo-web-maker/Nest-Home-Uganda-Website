@@ -104,7 +104,7 @@ export function TimesheetsScreen({ online }: { online: boolean }) {
           <h2 id="timesheets-heading">{copy.timesheets.title}</h2>
           <p>{copy.timesheets.intro}</p>
         </div>
-        <PillButton type="button" tone="ghost" size="sm" className="timesheets-retry" disabled={loading || !online} onClick={() => setReloadKey((value) => value + 1)}>
+        <PillButton type="button" data-guide="timesheets.refresh" tone="ghost" size="sm" className="timesheets-retry" disabled={loading || !online} onClick={() => setReloadKey((value) => value + 1)}>
           {loading ? <><span className="mk-spinner" aria-hidden="true" /> {copy.timesheets.loading}</> : copy.timesheets.refresh}
         </PillButton>
       </header>
@@ -116,14 +116,15 @@ export function TimesheetsScreen({ online }: { online: boolean }) {
 
       {online && !loading && !error && items.length > 0 && (
         <div className="timesheets-layout mk-timesheets-layout">
-          <Card className="timesheet-period-list mk-timesheets-list">
+          <Card className="timesheet-period-list mk-timesheets-list" data-guide="timesheets.period">
             <h3>{copy.timesheets.periodList}</h3>
             <div className="mk-timesheet-periods">
-              {items.map((item) => (
+              {items.map((item, itemIndex) => (
                 <button
                   key={item.id}
                   type="button"
                   className="timesheet-period mk-timesheet-period"
+                  data-guide={itemIndex === 0 ? "timesheets.list" : undefined}
                   aria-pressed={item.id === selected?.id}
                   onClick={() => setSelectedId(item.id)}
                 >
@@ -136,7 +137,7 @@ export function TimesheetsScreen({ online }: { online: boolean }) {
           </Card>
 
           {selected && (
-            <Card className="timesheet-detail mk-timesheet-detail" aria-labelledby="timesheet-detail-heading">
+            <Card className="timesheet-detail mk-timesheet-detail" data-guide="timesheets.detail" aria-labelledby="timesheet-detail-heading">
               <div className="screen-heading mk-timesheet-detail-heading">
                 <div>
                   <p className="eyebrow">{copy.timesheets.periodKinds[selected.period_kind as keyof typeof copy.timesheets.periodKinds] ?? copy.timesheets.unknownPeriod}</p>

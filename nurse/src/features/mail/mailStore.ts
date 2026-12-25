@@ -120,8 +120,12 @@ export async function writeMailCache(cache: MailCache): Promise<void> {
     ...cache,
     messages: cache.messages.slice(0, CACHE_MESSAGE_LIMIT).map((message) => ({ ...message, body_text: (message.body_text ?? message.snippet ?? '').slice(0, CACHE_BODY_LIMIT) })),
   };
-  const sealed = await sealJson(trimmed);
-  if (sealed) await nurseDb.meta.put({ key: CACHE_KEY, value: sealed });
+  try {
+    const sealed = await sealJson(trimmed);
+    if (sealed) await nurseDb.meta.put({ key: CACHE_KEY, value: sealed });
+  } catch {
+    // The cache is optional. A closed or unavailable database must not interrupt live mail use.
+  }
 }
 
 /** Called at sign-out: removes the cache and deletes its key. Drafts stay (they are the person's own unsent work). */

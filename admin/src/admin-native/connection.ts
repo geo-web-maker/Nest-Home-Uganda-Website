@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { API_PREFIX, ApiError, setNetworkObserver } from '@shared/lib/api/client';
+import { API_PREFIX, setNetworkObserver } from '@shared/lib/api/client';
 
 /** offline = the device has no network; unreachable = it has one but the server does not answer. */
 export type Connection = 'online' | 'offline' | 'unreachable';
@@ -76,12 +76,13 @@ export function looksTechnical(message: string): boolean {
  * parse errors never show raw text: they show the offline/unreachable wording or `fallback`.
  */
 export function friendlyError(error: unknown, fallback: string = GENERIC_ERROR): string {
+  const apiError = error && typeof error === 'object' && 'status' in error && typeof (error as { status?: unknown }).status === 'number' && 'message' in error && typeof (error as { message?: unknown }).message === 'string' ? error as { status: number; message: string } : null;
   const unreachable = (): string => (state === 'offline' || (typeof navigator !== 'undefined' && !navigator.onLine) ? "You're offline." : unreachableMessage());
-  if (error instanceof ApiError) {
-    if (error.status === 0 || error.status === 408 || error.status === 502 || error.status === 503 || error.status === 504) return unreachable();
-    if (error.status >= 500) return fallback;
-    if (error.status === 429) return 'Too many requests right now. Wait a moment and try again.';
-    return looksTechnical(error.message) ? fallback : error.message;
+  if (apiError) {
+    if (apiError.status === 0 || apiError.status === 408 || apiError.status === 502 || apiError.status === 503 || apiError.status === 504) return unreachable();
+    if (apiError.status >= 500) return fallback;
+    if (apiError.status === 429) return 'Too many requests right now. Wait a moment and try again.';
+    return looksTechnical(apiError.message) ? fallback : apiError.message;
   }
   if (error instanceof Error) {
     if (error instanceof TypeError || error.name === 'AbortError' || error.name === 'TimeoutError') return unreachable();

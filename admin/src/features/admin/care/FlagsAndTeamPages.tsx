@@ -72,13 +72,15 @@ export function FlagsQueuePage() {
       { key: 'nurse', header: 'Nurse', cell: (row) => String(row.nurse_id ?? '—') },
       { key: 'raised', header: 'Raised', cell: (row) => dateTime(row.raised_at) },
       { key: 'details', header: 'Details', cell: (row) => String(row.details?.message ?? row.details?.reason ?? row.details?.note ?? 'Needs supervisor review') },
-      { key: 'action', header: 'Action', cell: (row) => <ButtonGroup size="compact">{canReview && row.visit_id && <Button variant="outline" onClick={() => navigate(`/care/visits/${encodeURIComponent(String(row.visit_id))}`)}>Review visit</Button>}{canResolve && <Button onClick={() => { setTarget(row); setReason(''); }}>Resolve</Button>}</ButtonGroup> },
+      { key: 'action', header: 'Action', cell: (row) => <ButtonGroup size="compact">{canReview && row.visit_id && <Button variant="outline" onClick={() => navigate(`/care/visits/${encodeURIComponent(String(row.visit_id))}`)}>Review visit</Button>}{canResolve && <Button data-guide={row.id === 'DEMO-FLAG-001' ? 'admin.action' : undefined} onClick={() => { setTarget(row); setReason(''); }}>Resolve</Button>}</ButtonGroup> },
     ]}
     rows={visible}
     getRowKey={(row) => row.id}
+    guideList
+    guideRecordKey="DEMO-FLAG-001"
     labels={{ caption: 'Open flags awaiting review', loading: 'Loading…', empty: 'Nothing to show.' }}
   /></section>}
-    {target && <Modal id="stage-resolve-flag-title" title="Resolve flag" subtitle={<>{label(target.type)} · Visit {String(target.visit_id ?? 'not linked')}</>} onClose={() => setTarget(null)}><form className="stage-form" onSubmit={(event) => void resolve(event)}><p>Record what you checked and why this flag can be closed. This note is saved to the audit log.</p><Field label="Resolution note (required)" kind="textarea" value={reason} onChange={(event) => setReason(event.target.value)} minLength={3} maxLength={500} requiredLabel="required" required /><ButtonGroup spaced><Button type="submit" disabled={saving || reason.trim().length < 3}>{saving ? 'Saving…' : 'Resolve flag'}</Button><Button type="button" variant="outline" onClick={() => setTarget(null)}>Cancel</Button></ButtonGroup></form></Modal>}
+    {target && <Modal id="stage-resolve-flag-title" title="Resolve flag" subtitle={<>{label(target.type)} · Visit {String(target.visit_id ?? 'not linked')}</>} onClose={() => setTarget(null)}><form className="stage-form" onSubmit={(event) => void resolve(event)}><p>Record what you checked and why this flag can be closed. This note is saved to the audit log.</p><Field label="Resolution note (required)" kind="textarea" value={reason} onChange={(event) => setReason(event.target.value)} minLength={3} maxLength={500} requiredLabel="required" required /><ButtonGroup spaced><Button type="submit" data-guide="admin.dialogAction" disabled={saving || reason.trim().length < 3}>{saving ? 'Saving…' : 'Resolve flag'}</Button><Button type="button" variant="outline" onClick={() => setTarget(null)}>Cancel</Button></ButtonGroup></form></Modal>}
   </div>;
 }
 
@@ -109,7 +111,7 @@ export function MyTeamPage() {
   const scheduledToday = visits.filter((visit) => localDateKey(visit.scheduled_start) === todayKey && !['cancelled', 'completed'].includes(String(visit.status))).length;
   const latestVisit = (nurseId: unknown) => visits.filter((visit) => String(visit.nurse_id) === String(nurseId)).sort((a, b) => new Date(String(b.scheduled_start ?? '')).getTime() - new Date(String(a.scheduled_start ?? '')).getTime())[0];
   return <div className="stage-page">
-    <PageHeader title="My team" onRefresh={() => void load()} refreshing={loading} />
+    <PageHeader title="My team" onRefresh={() => void load()} refreshing={loading} guideRefreshAction />
     <div className="stage-summary-strip"><div><strong>{rows.length}</strong><span>Team members</span></div><div><strong>{active}</strong><span>Active staff</span></div><div><strong>{scheduledToday}</strong><span>Visits in progress or scheduled today</span></div><div><strong>{recentlySeen}</strong><span>Seen in the past 24 hours</span></div></div>
     {error && <Notice tone="error" floating onDismiss={() => setError('')}>{error}</Notice>}
     {loading ? <LoadingNote>Loading team…</LoadingNote> : rows.length === 0 ? <section className="stage-panel"><p>No team members are in your current scope.</p></section> : <section className="stage-panel"><DataTable
@@ -138,6 +140,8 @@ export function MyTeamPage() {
     ]}
     rows={rows}
     getRowKey={(row) => String(row.user_id)}
+    guideList
+    guideRecordKey="DEMO-NURSE-001"
     labels={{ caption: 'Team status', loading: 'Loading…', empty: 'Nothing to show.' }}
   /></section>}
     <p className="stage-footnote">Last-seen values are based on the server’s recorded heartbeat, not continuous background tracking. Coordinates are shown only in the separately scoped map view.</p>

@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.modules.users.schemas import SetPasswordIn, UserInvite, UserUpdate
+from app.modules.users.schemas import LinkCheckIn, SetPasswordIn, UserInvite, UserUpdate
 
 
 def test_invite_cleans_text_and_has_no_superadmin_field() -> None:
@@ -33,3 +33,9 @@ def test_new_passwords_need_twelve_characters() -> None:
         SetPasswordIn(token="t" * 30, password="short")
     with pytest.raises(ValidationError):
         SetPasswordIn(token="short", password="correct horse battery")
+
+
+def test_link_check_needs_an_opaque_token() -> None:
+    assert LinkCheckIn(token="t" * 24)
+    with pytest.raises(ValidationError):
+        LinkCheckIn(token="t" * 23)

@@ -3,6 +3,7 @@ import { apiRequest } from '../../lib/api/client';
 import { arriveBlocked as arriveBlockedRule, type PatientType, type Registration } from './rules';
 import { prefetchPdfs } from './pdfCache';
 import { applyLocal, overlayPending, pendingCareOps, queueSubmit, readBootstrap, readRegistrationCache, writeBootstrap, writeRegistrationCache, type Bootstrap, type DocRow, type SubmitPayload } from './store';
+import { isDemo } from '../../shared/guide/isDemo';
 
 export type CareForms = {
   ready: boolean; online: boolean; boot: Bootstrap | null; registration: Registration | null; userId: string;
@@ -26,7 +27,7 @@ export function useCareForms({ userId, token, online, onQueued }: { userId: stri
     if (!userId) { setBoot(null); setRegistration(null); return; }
     let b = await readBootstrap(userId);
     let reg = await readRegistrationCache<Registration>(userId);
-    if (online && token) {
+    if (online && token && !isDemo()) {
       try { b = await apiRequest<Bootstrap>('/field/care-forms/bootstrap'); await writeBootstrap(userId, b); void prefetchPdfs(b.documents); } catch { /* the cache stays usable offline */ }
       try { reg = await apiRequest<Registration>('/field/care-forms/me/registration'); await writeRegistrationCache(userId, reg); } catch { /* same */ }
     }

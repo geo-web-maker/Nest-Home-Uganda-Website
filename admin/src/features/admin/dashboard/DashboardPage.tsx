@@ -35,7 +35,7 @@ export function DashboardPage() {
     <>
       <PageHeader
         title={t('nav.dashboard')}
-        actions={<Button href="/enquiries">{t('dashboard.viewEnquiries')}</Button>}
+        actions={<Button href="/enquiries" data-guide="admin.action">{t('dashboard.viewEnquiries')}</Button>}
       />
       {data.isError && !data.data ? (
         <div className={styles.error} role="alert">
@@ -53,7 +53,7 @@ export function DashboardPage() {
               {data.isError ? `${friendlyError(data.error, '')} ` : ''}Last updated {new Date(data.dataUpdatedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}.
             </p>
           ) : null}
-          <section className={styles.stats} aria-label={t('dashboard.statsLabel')}>
+          <section className={styles.stats} data-guide="admin.list" aria-label={t('dashboard.statsLabel')}>
             {cards.map((card) => (
               <article className={styles.stat} key={card.key}>
                 <p>{t(`dashboard.stats.${card.key}`)}</p>
@@ -80,7 +80,7 @@ export function DashboardPage() {
                 ))}
               </ul>
             </section>
-            <section className={styles.panel}>
+            <section className={styles.panel} data-guide="admin.record">
               <h2>{t('dashboard.needsReply')}</h2>
               {data.data.needs_reply.length ? (
                 <ul className={styles.list}>

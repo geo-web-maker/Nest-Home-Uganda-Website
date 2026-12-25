@@ -25,8 +25,8 @@ export function SetPasswordScreen() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (password.length < MIN_PASSWORD_LENGTH) return setError(text.errors.short);
     if (isWeakPassword(password)) return setError(text.errors.weak);
+    if (password.length < MIN_PASSWORD_LENGTH) return setError(text.errors.short);
     if (password !== confirm) return setError(text.errors.mismatch);
     setBusy(true);
     setError('');

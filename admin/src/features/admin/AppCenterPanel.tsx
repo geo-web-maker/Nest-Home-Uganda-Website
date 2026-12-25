@@ -31,10 +31,10 @@ export function AppCenterPanel() {
   };
 
   return <article className="care-form" aria-labelledby="app-center-title">
-    <h2 id="app-center-title">App Center</h2>
+    <h2 id="app-center-title" data-guide="admin.page">App Center</h2>
     {appAccess && <OtherAppSuggestion access={appAccess} permanent />}
     {upgradeRequired && <p role="alert">The server needs a newer version of this app. Install the update below, then open the app again.</p>}
-    <dl className="nurse-facts">
+    <dl className="nurse-facts" data-guide="admin.list">
       <div><dt>Running as</dt><dd>{CHANNEL_LABEL[channel]}</dd></div>
       <div><dt>App version</dt><dd>{installed.nativeVersion ?? installed.webVersion}</dd></div>
       <div><dt>Client build</dt><dd>{CLIENT_BUILD}</dd></div>
@@ -78,6 +78,6 @@ export function AppCenterPanel() {
       <p>Download the full app for an Android phone. Open the file afterwards and allow installs from this browser if Android asks. {formatSize(apk.size_bytes)}</p>
       <ButtonGroup flush stack><Button href={apk.url} variant="outline" rel="noopener">Download Android app</Button></ButtonGroup>
     </div>}
-    <ButtonGroup stack><Button type="button" variant="outline" disabled={busy} onClick={() => void check()}>{phase.kind === 'checking' ? 'Checking…' : 'Check for updates'}</Button></ButtonGroup>
+    <ButtonGroup stack><Button type="button" variant="outline" data-guide="admin.action" disabled={busy} onClick={() => void check()}>{phase.kind === 'checking' ? 'Checking…' : 'Check for updates'}</Button></ButtonGroup>
   </article>;
 }

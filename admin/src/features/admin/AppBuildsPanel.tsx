@@ -163,7 +163,7 @@ export function AppBuildsPanel() {
             {item.ok ? `Build started for ${item.tag}. Progress appears below.` : `${item.tag} could not start: ${item.error}`}
           </p>
         ))}
-        <ButtonGroup flush><Button type="submit" className={styles.buildSubmit} disabled={start.isPending || selected.length === 0 || blocked}>
+        <ButtonGroup flush><Button type="submit" className={styles.buildSubmit} data-guide="admin.action" disabled={start.isPending || selected.length === 0 || blocked}>
           {start.isPending ? 'Starting…' : selected.length > 1 ? `Start ${selected.length} builds` : 'Start build'}
         </Button></ButtonGroup>
       </form>
@@ -190,6 +190,8 @@ export function AppBuildsPanel() {
               ]}
               rows={builds.data.items}
               getRowKey={(run: BuildRun) => String(run.id)}
+              guideList
+              guideRecordKey="1"
               labels={{ caption: 'Recent app builds', loading: 'Loading…', empty: 'Nothing to show.' }}
             />
             </div>

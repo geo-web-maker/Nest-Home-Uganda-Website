@@ -75,7 +75,7 @@ export function ReadinessChecklist({ items, settings, canWrite, onSave, noun = '
   };
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} data-guide="admin.list">
       <div className={styles.summary} role="status">
         <p className={styles.summaryText}>
           {todo.length === 0 ? `All ${noun} are done.` : `${done} of ${items.length} ${noun} done. ${todo.length} to finish.`}
@@ -103,7 +103,7 @@ function ReadinessCard({ item, setting, canWrite, onSave }: { item: ReadinessIte
   const done = isDone(item);
   const title = guide?.title ?? item.label;
   return (
-    <li className={styles.card} data-status={done ? 'done' : 'todo'} data-check={item.id}>
+    <li className={styles.card} data-status={done ? 'done' : 'todo'} data-check={item.id} data-guide={item.id === 'retention.photos_months' ? 'admin.record' : undefined}>
       <div className={styles.cardHead}>
         <h4 className={styles.cardTitle}>{title}</h4>
         <Badge tone={done ? 'default' : 'new'}>{done ? (item.status === 'default' ? 'Standard value' : 'Done') : 'To do'}</Badge>
@@ -157,11 +157,11 @@ function Fixer({ item, guide, setting, canWrite, done, onSave, title }: { item: 
     <form className={styles.fixer} onSubmit={(event) => { event.preventDefault(); void submit(); }} aria-label={`Set: ${title}`}>
       {kind === 'toggle' && <Checkbox label={guide?.confirm ?? title} checked={checked} onChange={(e) => setChecked(e.target.checked)} />}
       {kind === 'number' && (
-        <Field label={`${title}${guide?.unit ? ` (${guide.unit})` : ''}`} type="number" inputMode="numeric" min={guide?.min} max={guide?.max} value={draft} onChange={(e) => setDraft(e.target.value)} />
+        <Field label={`${title} value${guide?.unit ? ` (${guide.unit})` : ''}`} type="number" inputMode="numeric" value={draft} onChange={(e) => setDraft(e.target.value)} />
       )}
       {kind === 'line' && (
         <div className={styles.lineRow}>
-          <Field label={title} value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <Field label={`${title} value`} value={draft} onChange={(e) => setDraft(e.target.value)} />
           {guide?.suggestsVersion && <Button type="button" variant="outline" onClick={() => setDraft(suggestVersion())}>Use today&apos;s date</Button>}
         </div>
       )}
@@ -169,7 +169,7 @@ function Fixer({ item, guide, setting, canWrite, done, onSave, title }: { item: 
         <Field kind="textarea" label={title} rows={kind === 'list' ? 3 : 6} value={draft} onChange={(e) => setDraft(e.target.value)} />
       )}
       <div className={styles.fixerActions}>
-        <Button type="submit" loading={saving}>{done ? 'Save change' : 'Save'}</Button>
+        <Button type="submit" data-guide={item.id === 'retention.photos_months' ? 'admin.action' : undefined} loading={saving}>{done ? 'Save change' : 'Save'}</Button>
         {message && <p role={message.tone === 'error' ? 'alert' : 'status'} className={message.tone === 'error' ? styles.error : styles.ok}>{message.text}</p>}
       </div>
     </form>

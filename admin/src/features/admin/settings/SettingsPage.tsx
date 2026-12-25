@@ -267,7 +267,7 @@ export function SettingsPage() {
       ) : !data.data ? (
         <LoadingNote>{t('settings.loading')}</LoadingNote>
       ) : (
-        <section className={styles.panel}>
+        <section className={styles.panel} data-guide="admin.list">
           <h2>
             {t(`settings.tabs.${tabs.find((item) => item.id === activeTab)?.title ?? 'business'}`)}
           </h2>
@@ -281,6 +281,7 @@ export function SettingsPage() {
           ) : (
             <form
               className={styles.fields}
+              data-guide="admin.record"
               onSubmit={(event) => {
                 event.preventDefault();
                 save.mutate();
@@ -344,7 +345,7 @@ export function SettingsPage() {
               {save.isError && <p role="alert">{t('settings.saveError')}</p>}
               <div className={styles.actions}>
                 {canWriteActiveTab && (
-                  <Button type="submit" disabled={save.isPending}>
+                  <Button type="submit" data-guide="admin.action" disabled={save.isPending}>
                     {save.isPending ? t('settings.saving') : t('settings.save')}
                   </Button>
                 )}

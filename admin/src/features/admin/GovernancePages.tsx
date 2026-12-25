@@ -131,7 +131,7 @@ export function AppReleasesPage() {
             {formError       && <p role="alert" className={styles.formError}>{formError}</p>}
             {publish.isError && <p role="alert" className={styles.formError}>{formError || 'Release was not published.'}</p>}
             {publish.isSuccess && <p role="status" className={styles.formOk}>Release published successfully.</p>}
-            <ButtonGroup flush><Button type="submit" disabled={publish.isPending}>
+            <ButtonGroup flush><Button type="submit" data-guide="admin.action" disabled={publish.isPending}>
               {publish.isPending ? 'Publishing…' : 'Publish release'}
             </Button></ButtonGroup>
           </form>
@@ -156,6 +156,8 @@ export function AppReleasesPage() {
                 ]}
                 rows={pageOf(releases.data.items, policyPage)}
                 getRowKey={(r) => r.id}
+                guideList
+                guideRecordKey="DEMO-RELEASE-001"
                 labels={{ caption: 'Published app release policies', loading: 'Loading…', empty: 'Nothing to show.' }}
               />
               <Pagination
@@ -255,15 +257,15 @@ export function BackupsHealthPage() {
     },
   });
   const refresh = () => { if (canManage) void health.refetch(); };
-  const checks = health.data?.internal.checks ?? [];
+  const checks = health.data?.internal?.checks ?? [];
   const internalPreflight = ['config', 'database', 'storage', 'encryption'].every((key) => checks.find((item) => item.key === key)?.status === 'ready');
   const github = health.data?.github;
 
   return (
     <section className={styles.page}>
-      <PageHeader title="Backups and hosting health" onRefresh={refresh} refreshing={health.isFetching} />
+      <PageHeader title="Backups and hosting health" onRefresh={refresh} refreshing={health.isFetching} guideRefreshAction />
 
-      <div className={styles.card}>
+      <div className={styles.card} data-guide="admin.list">
         <h2>What this page checks</h2>
         <p>Live checks cover the Nest backend database connections, its nightly scheduler, Backblaze B2 access, recent backup markers, and the GitHub Actions fallback. A bucket connection check is read-only; running a backup is what tests the actual encrypted upload and write permissions.</p>
         <p className={styles.sectionMeta}>This page does not read Render or Vercel billing, machine CPU/memory, or provider-level uptime metrics. Check those in the hosting provider dashboard.</p>
@@ -272,7 +274,7 @@ export function BackupsHealthPage() {
       {!canManage ? (
         <div className={styles.card}>
           <h2>Live diagnostics are restricted</h2>
-          <p>Live backup, database and GitHub checks require the <code>system:manage</code> permission.</p>
+          <p>Live backup, database and GitHub checks require the system:manage permission.</p>
         </div>
       ) : null}
 
@@ -285,7 +287,7 @@ export function BackupsHealthPage() {
         </div>
       ) : null}
 
-      {canManage && health.data ? <>
+      {canManage && health.data?.internal ? <>
         <div className={styles.section}>
           <div className={styles.healthCheckHead}>
             <h2 className={styles.sectionTitle}>Internal backup and app health</h2>
@@ -296,7 +298,7 @@ export function BackupsHealthPage() {
           <p className={styles.sectionMeta}>
             Nightly schedule: {health.data.internal.schedule.enabled ? 'enabled' : 'disabled'} · {String(health.data.internal.schedule.hour).padStart(2, '0')}:{String(health.data.internal.schedule.minute).padStart(2, '0')} ({health.data.internal.schedule.timezone})
           </p>
-          <div className={styles.healthGrid}>
+          <div className={styles.healthGrid} data-guide="admin.list">
             {health.data.internal.checks.map((item) => (
               <article className={styles.healthCheck} key={item.key}>
                 <div className={styles.healthCheckHead}>
@@ -408,6 +410,7 @@ export function PermissionsPage() {
   const userRows = Array.isArray(users.data) ? users.data : (users.data?.items ?? []);
   const scopeRows = scopes.data ?? [];
   const visibleUsers = userRows.filter((item) => `${item.name} ${item.email}`.toLowerCase().includes(query.toLowerCase()));
+  const firstScopeId = scopeRows[0]?.id;
   const scopeGroups = new Map<string, ScopeRow[]>();
   for (const scope of scopeRows) {
     const key = (scope.group || 'other').replaceAll('_', ' ');
@@ -419,8 +422,8 @@ export function PermissionsPage() {
     {(users.isError || scopes.isError) ? <div role="alert"><p>The permission matrix could not be fully loaded. Your account may lack users:read or the API may be unavailable.</p><ButtonGroup><Button variant="outline" onClick={() => { void users.refetch(); void scopes.refetch(); }}>Retry</Button></ButtonGroup></div> : null}
     {users.isPending || scopes.isPending ? <LoadingNote>Loading users and resource scopes…</LoadingNote> : null}
     {!users.isPending && !scopes.isPending && !users.isError && !scopes.isError ? <>
-      <div className={styles.card}><p><strong>{userRows.length}</strong> users · <strong>{scopeRows.length}</strong> available scopes</p><Field label="Find a person" value={query} onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)} placeholder="Name or email" /><p>Superadmins are marked explicitly; the check matrix shows direct scopes only. It does not simulate all server-side reach or policy logic.</p></div>
-      {visibleUsers.length === 0 ? <p role="status">No people match “{query}”.</p> : <div className={styles.matrixWrap} role="region" aria-label="Permission matrix (scrolls sideways when there are many people)" tabIndex={0}>
+      <div className={styles.card}><p><strong>{userRows.length}</strong> users · <strong>{scopeRows.length}</strong> available scopes</p><Field label="Find a person" data-guide="admin.action" value={query} onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)} placeholder="Name or email" /><p>Superadmins are marked explicitly; the check matrix shows direct scopes only. It does not simulate all server-side reach or policy logic.</p></div>
+      {visibleUsers.length === 0 ? <p role="status">No people match “{query}”.</p> : <div className={styles.matrixWrap} data-guide="admin.list" role="region" aria-label="Permission matrix (scrolls sideways when there are many people)" tabIndex={0}>
         <table className={styles.matrix}>
           <caption>Direct user scopes (read-only)</caption>
           <thead><tr>
@@ -433,7 +436,7 @@ export function PermissionsPage() {
           </tr></thead>
           {[...scopeGroups.entries()].map(([group, list]) => <tbody key={group}>
             <tr><th scope="rowgroup" colSpan={visibleUsers.length + 1} className={styles.matrixGroup}>{group}</th></tr>
-            {list.map((scope) => <tr key={scope.id}>
+            {list.map((scope) => <tr key={scope.id} data-guide={scope.id === firstScopeId ? 'admin.record' : undefined}>
               <th scope="row" className={styles.matrixScope}>{scope.label || scope.id}<small>{scope.id}</small></th>
               {visibleUsers.map((person) => {
                 const granted = person.is_superadmin || person.scopes.includes(scope.id);
@@ -458,7 +461,7 @@ export function CareSettingCataloguePage() {
   return <section className={styles.page}><PageHeader title="Care setting catalogue" />
     {settings.isPending ? <LoadingNote>Loading setting catalogue…</LoadingNote> : null}
     {settings.isError ? <div role="alert"><p>Catalogue unavailable. Confirm carecfg:read access and API connectivity.</p><ButtonGroup><Button variant="outline" onClick={() => void settings.refetch()}>Retry</Button></ButtonGroup></div> : null}
-    {settings.data ? <><FilterBar label="Filter settings" meta={`${rows.length} registered settings`}><Field label="Search settings" type="search" className={filterBarGrow} value={query} onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)} placeholder="Key, group or type" /><Field kind="select" label="Group" value={group} onChange={(e) => setGroup(e.target.value)}><option value="all">All groups</option>{groups.map((item) => <option key={item}>{item}</option>)}</Field></FilterBar>
+    {settings.data ? <><FilterBar label="Filter settings" meta={`${rows.length} registered settings`}><Field label="Search settings" data-guide="admin.action" type="search" className={filterBarGrow} value={query} onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)} placeholder="Key, group or type" /><Field kind="select" label="Group" value={group} onChange={(e) => setGroup(e.target.value)}><option value="all">All groups</option>{groups.map((item) => <option key={item}>{item}</option>)}</Field></FilterBar>
     <DataTable
     columns={[
       { key: 'setting', header: 'Setting', cell: (row) => row.id },
@@ -472,6 +475,8 @@ export function CareSettingCataloguePage() {
     ]}
     rows={filtered}
     getRowKey={(row) => row.id}
+    guideList
+    guideRecordKey="retention.photos_months"
     labels={{ caption: 'Care settings schema and current values', loading: 'Loading…', empty: 'Nothing to show.' }}
   /></> : null}
   </section>;

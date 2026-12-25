@@ -57,7 +57,7 @@ export function FeedbackListPage() {
     {
       key: 'updated',
       header: t('feedback.columns.updated'),
-      cell: (row) => updatedFormat.format(new Date(row.updated_at)),
+      cell: (row) => { const date = new Date(row.updated_at); return Number.isNaN(date.getTime()) ? '—' : updatedFormat.format(date); },
     },
   ];
   const data = forms.data;
@@ -69,7 +69,7 @@ export function FeedbackListPage() {
         subtitle={t('feedback.subtitle')}
         actions={
           canWrite ? (
-            <Button href="/feedback/new" size="control">
+            <Button href="/feedback/new" size="control" data-guide="admin.action">
               {t('feedback.newForm')}
             </Button>
           ) : undefined
@@ -96,6 +96,8 @@ export function FeedbackListPage() {
             columns={columns}
             rows={data?.items ?? []}
             getRowKey={(row) => row.id}
+            guideList
+            guideRecordKey="DEMO-FEEDBACK-001"
             getRowHref={(row) => `/feedback/${row.id}`}
             loading={forms.isFetching}
             labels={{

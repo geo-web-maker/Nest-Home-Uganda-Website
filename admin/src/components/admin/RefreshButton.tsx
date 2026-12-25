@@ -7,13 +7,15 @@ interface RefreshButtonProps {
   disabled?: boolean;
   /** Spoken name. Defaults to "Refresh". */
   label?: string;
+  /** Marks this refresh control as the explicit action target for a Guide tour. */
+  guideAction?: boolean;
 }
 
 /**
  * The one Refresh control for admin pages: an icon button, always the last item at the top right of
  * the page header. Pages pass `onRefresh` to PageHeader instead of drawing their own.
  */
-export function RefreshButton({ onClick, loading = false, disabled = false, label = 'Refresh' }: RefreshButtonProps) {
+export function RefreshButton({ onClick, loading = false, disabled = false, label = 'Refresh', guideAction = false }: RefreshButtonProps) {
   return (
     <button
       type="button"
@@ -24,6 +26,7 @@ export function RefreshButton({ onClick, loading = false, disabled = false, labe
       aria-busy={loading || undefined}
       title={label}
       data-refresh-button
+      data-guide={guideAction ? 'admin.action' : undefined}
     >
       <svg className={loading ? `${styles.icon} ${styles.spin}` : styles.icon} viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
         <path d="M20 11a8 8 0 0 0-14.3-4.6L4 8.5" />

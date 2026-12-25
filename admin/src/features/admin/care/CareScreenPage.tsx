@@ -204,7 +204,7 @@ function CareScreenContent({ screen }: { screen: ScreenKey }) {
 
   return (
     <>
-      <PageHeader title={titles[screen]} onRefresh={() => void load()} refreshing={loading} />
+      <PageHeader title={titles[screen]} onRefresh={() => void load()} refreshing={loading} guideRefreshAction={screen === 'places'} />
       {staleAt && <Notice role={null}>{savedLabel(staleAt)}</Notice>}
       {error && (
         <Notice tone="error">
@@ -323,6 +323,7 @@ function CareScreenContent({ screen }: { screen: ScreenKey }) {
             rows={visibleRows}
             getRowKey={(r) => String(r.id ?? JSON.stringify(r))}
             loading={loading}
+            guideRecordKey={({ clients: 'DEMO-CLIENT-001', places: 'DEMO-PLACE-001', nurses: 'DEMO-NURSE-001', visits: 'DEMO-VISIT-001' } as Record<string, string | undefined>)[screen]}
             labels={{
               caption: `${titles[screen]} table`,
               loading: 'Loading',

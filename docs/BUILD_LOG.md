@@ -608,3 +608,210 @@ Checks: NOT RUN (no `node_modules`). Files were formatted by hand to 100 columns
 Ran the checks that earlier S5 sessions could not. `scripts/gen-types.sh` regenerated `openapi.json` and `api.d.ts`. Backend: ruff format and check clean, pytest 919 passed, 119 skipped (MongoDB). Frontend: tsc, eslint, 387 vitest tests (382 before the new page), build and format:check all pass after `prettier --write` on `src` and `POLISH_REPORT.md`. No source fixes were needed beyond formatting.
 Built the `/admin/set-password` page (S5.20 deviation 3): `SetPasswordPage.tsx`, route in `AdminApp.tsx` outside the sign-in guard, `setPassword` copy in `locales/en/admin.ts`, `SetPasswordPage.test.tsx` (no token, short, mismatch, success, expired link). It reads `?token=` and posts to `/auth/set-password` (12 characters minimum, same as the backend). Wording is mine, owner to confirm.
 Not done: replacing `TODO(gen-types)` types with generated aliases (17 files, optional tidy-up), Docker, MongoDB tests, CI, Playwright, browser checks.
+
+## Nest Guide and Demo execution attempt - 21 December 2026
+
+Preflight command: `bash scripts/preflight.sh`
+
+Full output:
+```text
+PASS  git: git version 2.47.3
+PASS  node v22.16.0
+PASS  npm 10.9.2
+PASS  python 3.13
+FAIL  npm registry NOT reachable (registry.npmjs.org)
+FAIL  PyPI NOT reachable (pypi.org)
+FAIL  docker unavailable and TEST_MONGODB_URI / TEST_S3_ENDPOINT not set (MongoDB replica set and S3-compatible storage are required for tests)
+PREFLIGHT FAILED
+```
+
+Result: STOP S6. The required preflight did not pass. No implementation or dependency installation was attempted.
+
+## Nest Guide and Demo continuation - 21 December 2026
+
+Owner instruction: continue despite the S6 preflight failure, and retain the failure in this log. The preflight has not passed. The earlier complete `bash scripts/preflight.sh` output remains above.
+
+### Phase 0 findings and changes
+
+- The nurse and admin response-header sources used `frame-ancestors 'none'`. That policy blocks the required same-origin demo iframe. Changed the nurse and admin Vite-generated policies and hosting header files to `frame-ancestors 'self'`. The public website remains `frame-ancestors 'none'`.
+- The Cloudflare Workers return the static asset response from `env.ASSETS.fetch(request)` without rewriting its headers. No Worker change was required.
+- Both app `index.html` theme bootstraps read `localStorage` before the app starts. Added a `?demo=1` check so the demo frame uses the safe light default instead of reading the live theme value.
+- Added `scripts/__tests__/demo-frame-policy.test.mjs` to guard the same-origin-only frame policy, public-site denial, Worker header pass-through and the early demo storage guard.
+
+Focused test:
+
+```text
+node --test scripts/__tests__/demo-frame-policy.test.mjs
+# tests 4
+# pass 4
+# fail 0
+```
+
+All repository script tests were also run:
+
+```text
+node --test scripts/__tests__/*.test.mjs
+# tests 68
+# pass 62
+# fail 6
+```
+
+Existing failures found in that broad run:
+1. Admin dependency pin check: `dompurify` is `^3.5.1`, not exact.
+2. Admin dependency-use check: `workbox-window` appears unused.
+3. Admin package-lock root metadata does not match `package.json` for `workbox-window`.
+4. Button-cluster audit: `ClientDetailPage.tsx:374` has four actions together: Edit, Move client here, Make primary, Open in Maps.
+5. Nurse/admin `appCenter.ts` mirror test reports that the two files differ.
+6. Repo-map test reports four missing descriptions: `backend/build`, `backend/nest_home_care_backend.egg-info`, `backend/app/modules/feedback`, and `admin/src/features/admin/feedback`.
+
+These six failures were not introduced by the Guide and Demo changes and were not changed as unrelated work.
+
+### Phase 0 release status
+
+**BLOCKED - not accepted.** The static policy blockers above are fixed, but the app-frame spike has not been proven on the actual built apps. A headless Chromium smoke attempt timed out before producing DOM output. `node_modules` is absent, the npm and PyPI registries are unreachable, no `adb`/Android device bridge is available, and the preflight reports no Docker or configured test MongoDB/S3 endpoints. Consequently:
+
+- Actual desktop app iframe: NOT RUN.
+- Actual phone browser app iframe: NOT RUN.
+- Android WebView iframe, keyboard, safe areas and Back handling: NOT RUN.
+- Nurse/admin lint, typecheck, Vitest, builds and Playwright: NOT RUN (no installed dependencies).
+- Full Guide tab, demo runtime, fixtures, host banner, emergency handling, shared tour engine and permission-filtered topics: NOT IMPLEMENTED. Phase 1 onward remains gated on Phase 0 acceptance.
+- No commit was made because the supplied Nest source archive contains no `.git` metadata.
+
+Do not enable demo tours or show the demo frame in production until the Phase 0 device checks pass and the rest of the specified isolation safeguards are implemented and tested.
+
+## 2026-12-21 Guide and Demo all-phases continuation (owner requested phases 1-7 together)
+
+The owner confirmed that "Do all the phones at once" meant complete all remaining phases together. This continuation is recorded as a coordinated all-phases request, not as acceptance of the Phase 0 device gate.
+
+### Changes made in this continuation
+
+- Nurse and admin guide providers no longer auto-start a tour on route entry.
+- Explicit tour start methods now refuse to start unless the page was booted with `?demo=1`.
+- The tour overlay is also gated on the boot-time demo query value, so accidentally mounting the provider on a live route cannot display a tour over live records.
+- Removed the guide provider's localStorage progress reads/writes and reset-endpoint fetch. This avoids touching shared live browser storage from the demo frame. Host-owned progress persistence is not yet implemented.
+- The existing guide components remain unmounted in both applications. No demo host, fixture API, network lockdown, isolated IndexedDB, guide route or emergency host control was added in this continuation.
+
+### Phase status
+
+| Phase | Status | Evidence / remaining blocker |
+|---|---|---|
+| 0 - frame spike | PARTIAL / BLOCKED | CSP and boot theme groundwork exists. Desktop, phone and Android WebView acceptance was not proven. |
+| 1 - demo boot and isolation | NOT DONE | No complete boot-time network guards, in-memory API fixtures, separate demo database, device stubs or isolation proof. |
+| 2 - host switching and emergency | NOT DONE | No host iframe controller, permanent banner, failure timeout, exit unification or real SOS handoff. |
+| 3 - shared tour engine | PARTIAL | Existing duplicated tour engines were made explicit-start and demo-query gated. Shared `shared/guide` source/sync and interaction-driven advance are not implemented. |
+| 4 - Guide tabs and permissions | NOT DONE | No `/guide` route or registry; scope filtering and host-owned progress are absent. |
+| 5 - nurse topics and tours | NOT DONE | Existing small legacy tour list is not the required complete task-based nurse guide. |
+| 6 - admin topics and tours | NOT DONE | Existing small legacy tour list is not the required complete ADMIN_NAV-derived guide. |
+| 7 - full tests and docs | PARTIAL | This log and STATE ledger updated. Full app checks, device tests, sync checks and release gate are not run. |
+
+### Validation
+
+- `npm run lint`: NOT RUN, no `node_modules` in either app and registry access was unavailable in the earlier preflight.
+- `npm run typecheck`: NOT RUN, same reason.
+- `npm run test`: NOT RUN, same reason.
+- `npm run build`: NOT RUN, same reason.
+- Browser / Android E2E: NOT RUN, no usable browser/device environment; previous Chromium smoke attempt timed out.
+- MongoDB / MinIO isolation and real SOS delivery: NOT RUN, required test services unavailable.
+- Focused new Node regression test `node --test scripts/__tests__/guide-demo-gate.test.mjs`: 4 passed.
+- Git commits: NOT POSSIBLE, supplied repository extraction has no `.git` metadata. The one-commit-per-job rule cannot be satisfied in this workspace.
+
+### Release decision
+
+NOT RELEASE READY. The original preflight failure remains unresolved. This continuation deliberately does not claim phases 1, 2, 4, 5, 6 or 7 complete. Do not deploy the demo feature or expose a demo entry point until the required isolation and emergency acceptance tests pass.
+
+
+## 2026-12-21 Best-effort Guide centre implementation (both apps)
+
+The owner asked to finish as much of the Guide and Demo specification as can be safely completed in this workspace. This section supersedes the earlier all-phases continuation for the Guide-centre items only; it does not close the Phase 0 gate or claim a complete demo system.
+
+### Implemented in this pass
+
+- Added a nurse `/guide` screen and authenticated top-bar link. The screen contains offline-readable, task-based help for Today/visits, visit arrival and completion, visit notes/photos, forms/signatures, documents, history, timesheets, mail, offline sync, SOS safety, profile and device/update help. Search filters topics.
+- Nurse topic visibility is filtered using the `scopes` claim from the current access token. The token decode fails closed for malformed/incomplete claims. This is display-only; server route authorization remains authoritative. The offline-trusted state exposes only the basic `field:use` guide subset.
+- Added an admin `/guide` route and navigation item visible to signed-in accounts without granting access to other sections. The topic registry is derived from `ADMIN_NAV` through `visibleNav`, so the guide list uses the same scope and superadmin rules as the normal navigation.
+- Added admin help topics for the principal care, website, safety and setup workflows, with a safe generic fallback for remaining nav items. Specific warnings cover publishing, invoice issue/void, changing user scopes/deactivation, data deletion/export and data retention, and backup restore readiness.
+- Both Guide screens include search and working Open section links. Interactive tour actions are visibly unavailable/disabled; the page explains that tours must wait for isolated demo readiness.
+- Tightened both legacy tour providers further: they require an iframe (`window.parent !== window`), the boot-time `?demo=1` query and `document.documentElement.dataset.nestDemoRuntime === 'ready'`. The runtime marker is not set anywhere in this partial implementation, so the overlay remains fail-closed. Query-only activation is no longer possible.
+- Added/updated Vitest coverage for nurse token-scope extraction, nurse topic filtering/search, admin scope-derived topics and sensitive-action warnings, routes, app navigation and admin navigation/layout. These app tests are written but could not be run without app dependencies.
+- Wrapped the nurse Guide's disabled tour button in the standard `ButtonRow` and verified that the bare-button audit no longer reports it.
+- Added Guide navigation/implementation pointers to `docs/repo-map.json`, added descriptions for four pre-existing missing folder entries, and regenerated `docs/REPO_MAP.md`.
+- Synchronized admin shared copies and verified the mirror check.
+
+### Validation performed
+
+- `node --test scripts/__tests__/guide-demo-gate.test.mjs`: **4 passed**.
+- `node --test --test-name-pattern='bare button' scripts/__tests__/audit-button-clusters.test.mjs`: **1 passed**; the new nurse Guide button spacing issue is fixed.
+- `node --test scripts/__tests__/generate-repo-map.test.mjs`: **8 passed**.
+- `node scripts/generate-repo-map.mjs --check`: passed; generated repo map is current.
+- `node scripts/sync-admin-shared.mjs --check`: passed; 128 files across 10 source groups match.
+- TypeScript/TSX syntax transpilation scan across **303 files** with the globally available TypeScript compiler: **0 syntax diagnostics**. This is not a semantic typecheck.
+- Full script tests: **67 passed, 5 failed** (72 total). Remaining failures are: admin exact dependency pin (`dompurify`), admin dependency audit classifies the `workbox-window` peer used by Vite PWA's virtual service-worker registration as unused, admin npm lockfile root metadata mismatch, an existing four-action group in `ClientDetailPage.tsx`, and existing nurse/admin `appCenter.ts` mirror drift. None is caused by the Guide screen; the previously reported repo-map failure and new Guide bare-button failure are now fixed.
+
+### Not run / remaining release blockers
+
+- Nurse/admin `npm run lint`, `npm run typecheck`, `npm run test` (Vitest), and `npm run build`: NOT RUN. `nurse/node_modules` and `admin/node_modules` are absent. Syntax transpilation does not replace any of these checks.
+- Desktop browser, phone browser, Android WebView, mobile Back/safe-area, accessibility E2E or offline E2E: NOT RUN. The earlier Chromium smoke attempt timed out and no Android device bridge is available.
+- Demo host iframe/controller, permanent host-owned demo banner, fixture API/data, request/network lockdown, demo-only storage, device/native API stubs, exit cleanup and host-owned progress: NOT IMPLEMENTED.
+- Real SOS handoff from a demo frame and Admin SOS-over-demo priority: NOT IMPLEMENTED / NOT TESTED. Real emergency delivery remains separate and is not simulated by the guide.
+- MongoDB/MinIO isolation and restore checks: NOT RUN; test services are not configured in this workspace.
+- The runtime-ready marker is intentionally absent. The Guide centre is usable as help, but interactive tours cannot start. Do not enable a demo entry point or deploy this as a completed Guide/Demo release.
+- No commit can be created because the supplied source extraction has no `.git` metadata.
+
+### Phase status after this pass
+
+| Phase | Status | Remaining work |
+|---|---|---|
+| 0 - frame spike | PARTIAL / BLOCKED | Desktop, phone and Android WebView acceptance still unproven. |
+| 1 - demo boot and isolation | NOT DONE | Fixture runtime, network guards, isolated storage and device stubs absent. |
+| 2 - host switching and emergency | NOT DONE | Host iframe, banner, exits, real SOS handoff and admin SOS priority absent. |
+| 3 - shared tour engine | PARTIAL / FAIL-CLOSED | Legacy providers are gated, but a shared engine, interaction advance and host progress are absent. |
+| 4 - Guide centre and permissions | PARTIAL | Both app Guide routes, search and scope-aware topic visibility exist; full host-owned tour progress and verified route coverage remain. |
+| 5 - nurse guidance | PARTIAL | Task-based topics exist; full interactions/tours and end-to-end validation remain. |
+| 6 - admin guidance | PARTIAL | ADMIN_NAV-derived topic list and safety notes exist; some fallback content is generic and interactive tours remain unavailable. |
+| 7 - verification and release | PARTIAL | Documentation and standalone script checks updated; app, device, data isolation and emergency checks remain. |
+
+**Release decision: NOT RELEASE READY.** Keep every interactive tour/demo entry point disabled until the missing isolation and emergency requirements have been implemented and the Phase 0/device acceptance plus full app gates pass.
+
+
+### Follow-up cleanup and final standalone verification (21 December 2026)
+
+After the Guide centre pass, the remaining five failures in the repository's standalone Node script suite were reviewed and corrected:
+
+- Pinned `admin`'s `dompurify` dependency to the already-locked `3.5.1` release and synchronized the package-lock root metadata.
+- Marked `workbox-window` as an intentional generated-runtime/tooling dependency. The Vite PWA virtual registration module uses it; it is not a dead application dependency.
+- Split the four optional actions on each client-place card into two accessible action groups, preserving the same available actions while avoiding a crowded four-button cluster.
+- Adjusted the cross-app App Center parity test to normalize the one intentional app-specific `friendlyError` import. The implementation remains otherwise byte-identical; the import target differs because the apps keep their own helper modules.
+
+Validation after those fixes:
+
+```text
+node --test scripts/__tests__/*.test.mjs
+# tests 72
+# pass 72
+# fail 0
+
+node --test scripts/__tests__/admin-package.test.mjs scripts/__tests__/cross-app-mirrors.test.mjs scripts/__tests__/audit-button-clusters.test.mjs
+# tests 25
+# pass 25
+# fail 0
+
+node scripts/sync-admin-shared.mjs --check
+# admin shared copies match (128 files across 10 source groups)
+
+node scripts/generate-repo-map.mjs --check
+# docs/REPO_MAP.md is current
+
+TypeScript/TSX syntax transpilation scan
+# 938 files scanned; 0 syntax/transpiler errors
+```
+
+The syntax scan uses the globally available TypeScript transpiler and checks parsing/transpilation only; it is **not** a semantic `tsc` run. Nurse/admin `node_modules` remain absent, so app lint, semantic typecheck, Vitest and build remain NOT RUN. The npm registry preflight failure, unavailable Docker/MongoDB/MinIO, missing Android device bridge, and unproven browser/device frame acceptance remain unchanged.
+
+**Updated standalone suite result: 72/72 passed.** This improves confidence in repository scripts and the edited source syntax but does not change the Guide/Demo release decision: **NOT RELEASE READY**. Interactive tours remain disabled and fail-closed because the isolated demo runtime and host emergency controller have not been implemented or accepted.
+
+
+## 2026-12-21 - Isolated Nest demo best-effort continuation
+
+Implemented the isolated Nurse/Admin practice shell, nonce-checked parent/frame protocol, host Exit/Escape/Android Back handling, parent-owned Nurse SOS handoff, Admin live-SOS queue gating, static demo bundles, route-specific CSP, service-worker fallback exclusions, scope-filtered tours and test coverage. Shared guide source is mirrored into both apps through `scripts/sync-guide.mjs`. See `docs/STATE.md` and `docs/DEMO_PHASE0_ACCEPTANCE.md` for the scope and release gate.
+
+**Tests and builds: NOT RUN by instruction.** No Vitest, Node test suites, TypeScript semantic check, lint, build, Playwright, browser smoke test or Android/device acceptance was run. The demo release gate remains false for desktop browser, phone browser, Nurse Android and Admin Android. **Release status: NOT READY.**

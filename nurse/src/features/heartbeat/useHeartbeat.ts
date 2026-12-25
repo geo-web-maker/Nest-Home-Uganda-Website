@@ -3,6 +3,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { APP_VERSION } from '../../copy';
 import { apiRequest } from '../../lib/api/client';
+import { isDemo } from '../../shared/guide/isDemo';
 
 const HEARTBEAT_INTERVAL_MS = 60_000;
 function deviceId(): string {
@@ -21,7 +22,7 @@ function platformName(): 'android' | 'ios' | 'web' {
 /** Foreground-only check-in heartbeat. No background timer or location collection is used. */
 export function useHeartbeat(enabled: boolean, activeVisitId?: string) {
   useEffect(() => {
-    if (!enabled || !activeVisitId) return;
+    if (isDemo() || !enabled || !activeVisitId) return;
     let stopped = false;
     let active = true;
     const send = async () => {

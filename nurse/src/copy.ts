@@ -11,7 +11,7 @@ export const copy = {
     online: 'A connection is available.', offline: 'Saved actions will stay on this device until reconnection.',
     waiting: 'waiting to sync', syncing: 'Syncing saved changes…', saved: 'All saved',
     problem: 'One saved item needs attention.', syncStatus: 'Sync status', safetyAlert: 'Safety alert',
-    sosDisabled: 'SOS is not enabled by your organisation.', mainNavigation: 'Main navigation',
+    sosDisabled: 'SOS is not enabled by your organisation.', mainNavigation: 'Main navigation', guideOfferTitle: 'Would you like a guided tour?', guideOfferBody: 'Explore the main tasks using fictional practice records. The tour does not change live records.', guideOfferStart: 'Take the tour?', guideOfferLater: 'Not now',
     installHintLabel: 'Optional app installation help', installApp: 'Install app',
     dismissInstallHint: 'Dismiss installation help',
     installGuidance: {

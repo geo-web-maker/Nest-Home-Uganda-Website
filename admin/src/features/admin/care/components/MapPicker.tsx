@@ -288,7 +288,8 @@ export function MapPicker({ tileUrl, lat, lng, radius, onChange, markers = NO_MA
           const position = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 });
           applyPosition(position.coords.latitude, position.coords.longitude, position.coords.accuracy);
         } catch (reason) {
-          if (/permission|denied/i.test(reason instanceof Error ? reason.message : String(reason))) {
+          const detail = typeof reason === 'string' ? reason : reason && typeof reason === 'object' && 'message' in reason && typeof reason.message === 'string' ? reason.message : '';
+          if (/permission|denied/i.test(detail)) {
             denied();
             return;
           }

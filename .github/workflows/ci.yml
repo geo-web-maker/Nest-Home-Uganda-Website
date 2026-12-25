@@ -7,6 +7,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Shared guide mirrors are current
+        run: node scripts/sync-guide.mjs --check
       - name: Shared mail-rich mirrors are current
         working-directory: .
         run: node scripts/sync-mail-rich.mjs --check
@@ -79,6 +81,7 @@ jobs:
         run: |
           node scripts/sync-admin-shared.mjs --check
           node scripts/sync-mail-rich.mjs --check
+          node scripts/sync-guide.mjs --check
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
 

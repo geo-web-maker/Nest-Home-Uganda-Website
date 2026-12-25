@@ -57,7 +57,10 @@
     "shared": "Source of code that is copied into more than one app.",
     "shared/fixtures": "Test fixtures shared by backend and frontends (geo cases).",
     "shared/mail-rich": "Rich mail editor and viewer. Copied into admin/src/shared/mail-rich and nurse/src/shared/mail-rich.",
-    "nurse/worker": "Cloudflare Worker that serves the app and proxies /api/* to the backend. Same code as the other three Workers (a test keeps them identical)."
+    "nurse/worker": "Cloudflare Worker that serves the app and proxies /api/* to the backend. Same code as the other three Workers (a test keeps them identical).",
+    "shared/guide": "Shared host/frame practice demo, strict lockdown, scope-filtered tour engine and safety tests.",
+    "admin/src/demo": "Guarded Phase 0 admin demo entry and fixture server; mounts the real admin clients workspace.",
+    "nurse/src/demo": "Guarded Phase 0 nurse demo entry and fixture server; mounts the real nurse Today screen."
   },
   "child_roots": {
     "backend/app/modules": {
@@ -102,7 +105,8 @@
       "users": "Admin user management and set-password invite links.",
       "visit_events": "Events recorded during a visit.",
       "visit_notes": "Notes recorded during a visit.",
-      "visits": "Visits, their rules and photo rules."
+      "visits": "Visits, their rules and photo rules.",
+      "feedback": "Feedback submission and administration API module."
     },
     "admin/src/features/admin": {
       "activity": "Activity log page.",
@@ -120,7 +124,8 @@
       "mail": "Admin mail: mailboxes, settings, messages.",
       "reports": "Reports.",
       "settings": "Site and system settings.",
-      "users": "Admin users, scopes and invites."
+      "users": "Admin users, scopes and invites.",
+      "feedback": "Admin feedback list and feedback detail/review screens."
     },
     "nurse/src/features": {
       "authentication": "Nurse sign-in.",
@@ -237,9 +242,37 @@
       "shared/mail-rich",
       "node scripts/sync-mail-rich.mjs",
       "Mail editor and viewer."
+    ],
+    [
+      "nurse/src/shared/guide",
+      "shared/guide",
+      "node scripts/sync-guide.mjs",
+      "Isolated nurse and admin practice-frame protocol, host, lockdown, fixtures and tests."
+    ],
+    [
+      "admin/src/shared/guide",
+      "shared/guide",
+      "node scripts/sync-guide.mjs",
+      "Isolated nurse and admin practice-frame protocol, host, lockdown, fixtures and tests."
     ]
   ],
   "tasks": [
+    [
+      "Change the nurse Guide centre and scope-filtered help",
+      "nurse/src/guide/GuideScreen.tsx and nurse/src/guide/scopes.ts. Keep the Guide informational until isolated demo tours pass the safety gate."
+    ],
+    [
+      "Change the admin Guide centre and visible topic registry",
+      "admin/src/guide/GuidePage.tsx and admin/src/guide/topics.ts. Use ADMIN_NAV/visibleNav for scope filtering; keep destructive-action warnings."
+    ],
+    [
+      "Review isolated nurse and admin practice demos",
+      "shared/guide, nurse/src/guide/GuideScreen.tsx, admin/src/guide/GuidePage.tsx and docs/DEMO_PHASE0_ACCEPTANCE.md. Keep the release gate closed until device acceptance is recorded."
+    ],
+    [
+      "Implement or enable interactive demo tours",
+      "Follow NEST_GUIDE_AND_DEMO_TOUR_SPEC.md. Do not enable tours until iframe isolation, fixture APIs, network blocking, host SOS handoff and Phase 0 device acceptance all pass."
+    ],
     [
       "Change a shared button, field, dialog or token",
       "frontend/src (then run node scripts/sync-admin-shared.mjs). Never edit admin/src/_shared."

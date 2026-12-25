@@ -26,6 +26,7 @@ describe('nurse app shell', () => {
     for (const link of links('Timesheets')) expect(link.getAttribute('aria-current')).toBe('page');
     for (const link of links('Today')) expect(link.getAttribute('aria-current')).not.toBe('page');
     expect(links('Profile')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Guide' })).toBeInTheDocument();
     expect(links('Timesheets')).toHaveLength(2);
   });
 

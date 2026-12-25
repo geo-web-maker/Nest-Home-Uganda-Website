@@ -77,7 +77,7 @@ export function CareFormsAdminPanel({ clientId }: { clientId: string }) {
     {loading ? <LoadingNote>Loading care documents…</LoadingNote> : error ? <p role="alert">{error}</p> : items.length === 0 ? <p>No care forms have been saved for this patient.</p> : <div className="cf-admin-doc-list">
       {items.map((doc) => <article className="cf-admin-doc" key={doc.id}>
         <div><strong>{doc.form_id === 'tracker' ? 'Weekly tracker' : `Form ${doc.form_id}`}</strong><p>Version {doc.version} · {doc.status} · {when(doc.signed_at)}</p>
-          <div className="cf-admin-signatures"><strong>Signature evidence</strong>{doc.signatures.length ? doc.signatures.map((sig, index) => <p key={`${sig.role}:${sig.signed_at}:${index}`}><b>{sig.role}</b>: {sig.name} · {sig.method} · {when(sig.signed_at)}{sig.registration_line ? <><br /><span>{sig.registration_line}</span></> : null}{sig.document_hash ? <code>{sig.document_hash}</code> : null}</p>) : <p>No signatures recorded.</p>}</div>
+          <div className="cf-admin-signatures"><strong>Signature evidence</strong>{(Array.isArray(doc.signatures) ? doc.signatures : []).length ? (Array.isArray(doc.signatures) ? doc.signatures : []).map((sig, index) => <p key={`${sig.role}:${sig.signed_at}:${index}`}><b>{sig.role}</b>: {sig.name} · {sig.method} · {when(sig.signed_at)}{sig.registration_line ? <><br /><span>{sig.registration_line}</span></> : null}{sig.document_hash ? <code>{sig.document_hash}</code> : null}</p>) : <p>No signatures recorded.</p>}</div>
         </div>
         <Button type="button" variant="outline" disabled={doc.status !== 'signed' || opening} onClick={() => void openPdf(doc)}>{opening && active?.id === doc.id ? 'Opening…' : 'View signed PDF'}</Button>
       </article>)}

@@ -125,6 +125,7 @@ export function MailSettingsPage() {
   });
 
   const groups = [...new Set(items.map((item) => item.group))];
+  const firstGuideSettingKey = items.find((item) => !PUSH_SETUP_KEYS.has(item.key))?.key;
   const setEdit = (key: string, value: string | boolean) => setEdits((current) => ({ ...current, [key]: value }));
   const isChanged = (item: MailSetting) => {
     const raw = edits[item.key];
@@ -207,7 +208,7 @@ export function MailSettingsPage() {
       {settings.isError ? <Notice tone="info">{t('mailSettings.needsTotp')}</Notice> : null}
       {message ? <Notice tone={message.tone} floating onDismiss={() => setMessage(null)}>{message.text}</Notice> : null}
 
-      <div className={styles.settingsStack}>
+      <div className={styles.settingsStack} data-guide="admin.list">
         <MailboxAdminSection />
 
         {groups.map((group) => {
@@ -221,14 +222,14 @@ export function MailSettingsPage() {
                   <SectionHeader
                     title={group}
                     actions={changedCount(regularItems) > 0 ? (
-                      <Button disabled={save.isPending} onClick={() => saveGroup(regularItems)}>
+                      <Button data-guide={regularItems.some((item) => item.key === firstGuideSettingKey) ? 'admin.dialogAction' : undefined} disabled={save.isPending} onClick={() => saveGroup(regularItems)}>
                         {t('mailSettings.save')} ({changedCount(regularItems)})
                       </Button>
                     ) : undefined}
                   />
                   {regularItems.map((item) => (
-                    <div className={styles.settingRow} key={item.key}>
-                      {control(item)}
+                    <div className={styles.settingRow} key={item.key} data-guide={item.key === firstGuideSettingKey ? 'admin.record' : undefined}>
+                      <div data-guide={item.key === firstGuideSettingKey ? 'admin.action' : undefined}>{control(item)}</div>
                       {item.help ? <p className={styles.settingHelp}>{item.help}</p> : null}
                       {isChanged(item) ? (
                         <ButtonGroup size="compact">

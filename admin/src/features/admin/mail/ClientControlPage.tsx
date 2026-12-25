@@ -159,7 +159,7 @@ export function ClientControlPage() {
       {message ? <Notice tone={message.tone} floating onDismiss={() => setMessage(null)}>{message.text}</Notice> : null}
 
       <div className={styles.settingsStack}>
-        <section className={styles.panel} aria-label={t('clientControl.policyTitle')}>
+        <section className={styles.panel} aria-label={t('clientControl.policyTitle')} data-guide="admin.record">
           <SectionHeader title={t('clientControl.policyTitle')} />
           {policy.data ? <>
             <div className={styles.settingRow}>
@@ -177,7 +177,7 @@ export function ClientControlPage() {
           </>
           : policy.isError ? null : <LoadingNote>{t('clientControl.loadingRules', 'Loading the current rules…')}</LoadingNote>}
           <ButtonGroup size="compact">
-            <Button disabled={save.isPending || !policy.data} onClick={submitRules}>{save.isPending ? t('clientControl.saving') : t('clientControl.save')}</Button>
+            <Button data-guide="admin.action" disabled={save.isPending || !policy.data} onClick={submitRules}>{save.isPending ? t('clientControl.saving') : t('clientControl.save')}</Button>
           </ButtonGroup>
           {policy.data?.updated_at ? <p className={styles.settingHelp}>{t('clientControl.updatedBy', { when: when(policy.data.updated_at) })}</p> : null}
         </section>
@@ -211,6 +211,7 @@ export function ClientControlPage() {
             columns={columns}
             rows={traffic.data?.items ?? []}
             getRowKey={(row) => `${row.user_id}|${row.route}|${row.build}|${row.user_agent}|${row.ip_hash}`}
+            guideList
             loading={traffic.isPending}
             labels={{ caption: t('clientControl.trafficCaption'), loading: t('clientControl.trafficLoading'), empty: t('clientControl.trafficEmpty') }}
           />

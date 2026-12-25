@@ -1,3 +1,4 @@
+import { DEMO_IMAGE, isDemo } from '../shared/guide/isDemo';
 const apiBase = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/$/, '');
 
 /**
@@ -8,6 +9,7 @@ const apiBase = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').rep
  */
 export function apiAssetUrl(path: string, base: string = apiBase): string {
   if (!path) return path;
+  if (isDemo() && !/^(data:|blob:)/i.test(path)) return DEMO_IMAGE;
   if (/^(https?:|data:|blob:)/i.test(path)) return path;
   const apiPath = path.startsWith('/api/v1/') ? path : `/api/v1${path.startsWith('/') ? path : `/${path}`}`;
   return `${base}${apiPath}`;

@@ -31,6 +31,7 @@ import { checkoutPhotoRequirementMissing } from '../photos/requirements';
 import { isRetryableSyncFailure, retryAfterIso, syncFailureMessage } from '../../offline/syncPolicy';
 import { copy } from '../../copy';
 import type { FieldProfile } from '../../app/useFieldProfile';
+import { isDemo } from '../../shared/guide/isDemo';
 
 export type NurseOfflineSyncOptions = {
   token: string;
@@ -222,22 +223,22 @@ export function useNurseOfflineSync(options: NurseOfflineSyncOptions) {
     let active = true;
     const onOnline = () => {
       setOnline(true);
-      void sync();
+      if (!isDemo()) void sync();
     };
     const onOffline = () => setOnline(false);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     void refreshLocal();
-    if (navigator.onLine && token) void sync();
+    if (!isDemo() && navigator.onLine && token) void sync();
     const syncInterval = window.setInterval(() => {
-      if (navigator.onLine && token && sessionStorage.getItem('nurse_access_token')) void sync();
+      if (!isDemo() && navigator.onLine && token && sessionStorage.getItem('nurse_access_token')) void sync();
     }, 5 * 60 * 1000);
     let appStateHandle: { remove: () => Promise<void> } | undefined;
-    if (Capacitor.isNativePlatform()) {
+    if (!isDemo() && Capacitor.isNativePlatform()) {
       void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
         if (isActive) {
           setOnline(navigator.onLine);
-          if (navigator.onLine && token) void sync();
+          if (!isDemo() && navigator.onLine && token) void sync();
         }
       }).then((handle) => {
         if (!active) void handle.remove();

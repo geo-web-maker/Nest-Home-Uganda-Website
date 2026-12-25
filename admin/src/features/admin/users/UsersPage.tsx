@@ -242,6 +242,7 @@ export function UsersPage() {
         actions={
           canWrite ? (
             <Button
+              data-guide="admin.action"
               disabled={!presets.data}
               onClick={() =>
                 setOpenInvite((value) => {
@@ -277,6 +278,8 @@ export function UsersPage() {
           columns={columns}
           rows={rows}
           getRowKey={(item) => item.id}
+          guideList
+          guideRecordKey="DEMO-USER-001"
           labels={{
             caption: t('users.table.caption'),
             loading: t('users.table.loading'),

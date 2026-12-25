@@ -110,7 +110,7 @@ describe('ApplicantDetailPage', () => {
     setup();
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText(/^Add a note/), 'Called, no answer');
-    await user.click(screen.getByRole('button', { name: 'Save note' }));
+    await user.click(screen.getByRole('button', { name: 'Add note' }));
     expect(apiClient.post).toHaveBeenCalledWith('/admin/applications/a/notes', {
       text: 'Called, no answer',
     });
@@ -122,7 +122,7 @@ describe('ApplicantDetailPage', () => {
     setup();
     expect(await screen.findByLabelText('Stage')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Save note' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add note' })).toBeDisabled();
   });
 });
 

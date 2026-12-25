@@ -373,12 +373,12 @@ export function FeedbackEditor({ form, canWrite }: Props) {
               label={t('feedback.editor.addStandard')}
               value=""
               onChange={(event) => {
-                const item = standard.data?.find((s) => s.key === event.target.value);
+                const item = (Array.isArray(standard.data) ? standard.data : []).find((s) => s.key === event.target.value);
                 if (item) addStandard(item);
               }}
             >
               <option value="">{t('feedback.editor.chooseStandard')}</option>
-              {standard.data?.map((s) => (
+              {(Array.isArray(standard.data) ? standard.data : []).map((s) => (
                 <option key={s.key} value={s.key}>{s.text}</option>
               ))}
             </Field>

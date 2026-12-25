@@ -121,6 +121,7 @@ export function JobEditorPage() {
       {query.isError && <p role="alert">{t('jobs.editor.loadError')}</p>}
       <form
         className={styles.editor}
+        data-guide="admin.record"
         onSubmit={(event) => {
           event.preventDefault();
           if (canWrite && !otherProblem) {
@@ -256,7 +257,7 @@ export function JobEditorPage() {
         />
         {save.isError && <p role="alert">{t('jobs.editor.saveError')}</p>}
         <div className={styles.actions}>
-          <Button type="submit" disabled={!canWrite || save.isPending || Boolean(otherProblem)}>
+          <Button type="submit" data-guide="admin.action" disabled={!canWrite || save.isPending || Boolean(otherProblem)}>
             {save.isPending
               ? t('jobs.editor.saving')
               : form.published

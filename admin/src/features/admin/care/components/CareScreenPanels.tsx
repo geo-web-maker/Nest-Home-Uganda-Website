@@ -23,11 +23,12 @@ export function CareSettingsPanel({
   onSave: (id: string, value: any) => Promise<void>;
 }) {
   return (
-    <div className="care-settings">
+    <div className="care-settings" data-guide="admin.list">
       {settings.map((setting) => (
         <form
           key={setting.id}
           className="care-setting"
+          data-guide={setting.id === 'retention.photos_months' ? 'admin.record' : undefined}
           onSubmit={async (event) => {
             event.preventDefault();
             if (!canWrite) return;
@@ -55,7 +56,7 @@ export function CareSettingsPanel({
             />
           )}
           <small>Source: {setting.source}; group: {setting.group}</small>
-          {canWrite && <ButtonGroup flush><Button type="submit">Save</Button></ButtonGroup>}
+          {canWrite && <ButtonGroup flush><Button type="submit" data-guide={setting.id === 'retention.photos_months' ? 'admin.action' : undefined}>Save</Button></ButtonGroup>}
         </form>
       ))}
       {canRead && <CareFormsCopyLog />}
@@ -115,11 +116,13 @@ export function CareDataRequestPanel({
   const current = named.find((client) => client.id === clientId);
   return (
     <>
+      <div data-guide="admin.list">
       <FilterBar
         label="Client data export"
         onSubmit={onPreview}
-        actions={<Button type="submit" disabled={!clientId.trim()}>Preview export</Button>}
+        actions={<Button type="submit" data-guide="admin.action" disabled={!clientId.trim()}>Preview export</Button>}
       >
+        <div data-guide="admin.record">
         {clientsFailed ? (
           <Field label="Client ID" value={clientId} onChange={(event) => onClientIdChange(event.target.value)} />
         ) : (
@@ -130,7 +133,9 @@ export function CareDataRequestPanel({
             ))}
           </Field>
         )}
+        </div>
       </FilterBar>
+      </div>
       {current && <p className="care-data-client">Client ID: <code>{current.id}</code></p>}
       {clientsFailed && <p role="status">The client list could not be loaded, so type the client ID instead.</p>}
       {selected && <pre className="care-data-export">{JSON.stringify(selected, null, 2)}</pre>}

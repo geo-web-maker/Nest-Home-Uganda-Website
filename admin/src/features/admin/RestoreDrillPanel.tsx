@@ -34,7 +34,7 @@ export function RestoreDrillPanel() {
   const running = run.isPending || Boolean(status.data?.running);
 
   return (
-    <div className={styles.card}>
+    <div className={styles.card} data-guide="admin.record">
       <h3>Phase 2: automatic restore check</h3>
       <p className={styles.sectionMeta}>After the nightly backup, the latest archive is restored into a temporary database, compared with live data, then removed. Live data is only read.</p>
       {status.isError ? <p role="alert" className={styles.formError}>{friendlyError(status.error, 'Restore check results could not be loaded.')}</p> : null}

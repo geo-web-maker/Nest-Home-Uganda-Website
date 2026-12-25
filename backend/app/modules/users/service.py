@@ -79,21 +79,45 @@ def _guard_superadmin_target(actor: Principal, target: User) -> None:
         raise Forbidden("Only a superadmin can change a superadmin.")
 
 
-def _link(raw_token: str, *, purpose: str = "reset") -> str:
-    base = get_settings().admin_url.rstrip("/")
+def _link(raw_token: str, *, purpose: str = "reset", nurse: bool = False) -> str:
+    """Build a password link for the app the account uses to sign in.
+
+    Staff use the configured Admin origin. Nurses use their own app when configured;
+    otherwise they are directed to the nurse entry point under the public frontend.
+    """
+    settings = get_settings()
+    admin_base = (getattr(settings, "admin_url", "") or getattr(settings, "frontend_url", "")).rstrip("/")
+    if nurse:
+        nurse_base = getattr(settings, "nurse_frontend_url", "").strip().rstrip("/")
+        if nurse_base:
+            base = nurse_base
+        else:
+            # The default Admin URL is the public site origin; its sign-in lives under /admin.
+            frontend_base = getattr(settings, "frontend_url", "").rstrip("/")
+            base = f"{admin_base}/admin" if admin_base and admin_base == frontend_base else admin_base
+    else:
+        frontend_base = getattr(settings, "frontend_url", "").rstrip("/")
+        base = (
+            f"{admin_base}/admin"
+            if admin_base and frontend_base and admin_base == frontend_base
+            else admin_base
+        )
     return f"{base}/set-password?token={raw_token}&purpose={purpose}"
 
 
-async def _send_link(user: User, raw_token: str, *, invite: bool, minutes: int) -> bool:
-    link = _link(raw_token, purpose="invite" if invite else "reset")
+async def _send_link(
+    user: User, raw_token: str, *, invite: bool, minutes: int, nurse: bool = False
+) -> bool:
+    link = _link(raw_token, purpose="invite" if invite else "reset", nurse=nurse)
     days = minutes // 1440
     valid = f"{days} days" if days else f"{minutes} minutes"
-    subject = "You are invited to Bloomwell Home Care admin" if invite else "Reset your password"
+    app_name = "nurse app" if nurse else "admin"
+    subject = f"You are invited to Bloomwell Home Care {app_name}" if invite else "Reset your password"
     first_name = (user.name or "").split()[0] if (user.name or "").strip() else "there"
     if invite:
         heading = "Welcome to the Bloomwell team"
         intro = (
-            f"Hello {first_name}, an account has been created for you on the Bloomwell Home Care admin. "
+            f"Hello {first_name}, an account has been created for you on the Bloomwell Home Care {app_name}. "
             "Choose a password to finish setting it up."
         )
         button = "Set my password"
@@ -129,7 +153,9 @@ def _temp_password() -> str:
     return "".join(secrets.choice(_TEMP_ALPHABET) for _ in range(14))
 
 
-async def _send_sms_link(user: User, raw_token: str, *, invite: bool, minutes: int) -> bool:
+async def _send_sms_link(
+    user: User, raw_token: str, *, invite: bool, minutes: int, nurse: bool = False
+) -> bool:
     from app.modules.notifications.config import load_config
     from app.modules.notifications.providers import get_sms_provider
     from app.modules.notifications.service import send_sms
@@ -138,7 +164,7 @@ async def _send_sms_link(user: User, raw_token: str, *, invite: bool, minutes: i
         return False
     days = minutes // 1440
     valid = f"{days} days" if days else f"{minutes} minutes"
-    link = _link(raw_token, purpose="invite" if invite else "reset")
+    link = _link(raw_token, purpose="invite" if invite else "reset", nurse=nurse)
     text = f"Bloomwell Home Care: {user.name}, set your password here (works once, {valid}): {link}"
     try:
         return await send_sms(
@@ -165,6 +191,7 @@ async def _deliver(
     if user.is_test:
         raise ValidationFailed(TEST_ACCOUNT_NO_ACCESS, {"user": "test account"})
     chosen = set(channels)
+    nurse = getattr(user, "kind", None) == "nurse"
     now = datetime.now(UTC)
     result: dict[str, str] = {}
     temp: str | None = None
@@ -172,14 +199,14 @@ async def _deliver(
         raw = await _issue_link(user, now, minutes, purpose="invite" if invite else "reset")
         if "link" in chosen:
             if issued is not None:
-                issued["link"] = _link(raw, purpose="invite" if invite else "reset")
+                issued["link"] = _link(raw, purpose="invite" if invite else "reset", nurse=nurse)
             result["link"] = "shown"
         if "email" in chosen:
             result["email"] = (
-                "sent" if await _send_link(user, raw, invite=invite, minutes=minutes) else "failed"
+                "sent" if await _send_link(user, raw, invite=invite, minutes=minutes, nurse=nurse) else "failed"
             )
         if "sms" in chosen:
-            ok = await _send_sms_link(user, raw, invite=invite, minutes=minutes)
+            ok = await _send_sms_link(user, raw, invite=invite, minutes=minutes, nurse=nurse)
             result["sms"] = "sent" if ok else "failed"
     if "temp_password" in chosen:
         temp = _temp_password()

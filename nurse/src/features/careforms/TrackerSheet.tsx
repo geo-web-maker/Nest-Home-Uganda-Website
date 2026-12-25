@@ -57,7 +57,7 @@ export function TrackerSheet({ clientId, clientName, visitId, weekStart, doc, on
       <label>Week note<textarea rows={3} value={data.notes[0]?.text ?? ''} onChange={(e) => setData((d) => ({ ...d, notes: e.target.value ? [{ date: weekStart, text: e.target.value }] : [] }))} /></label>
       {error && <Banner tone="warn">{error}</Banner>}
       <SheetActions>
-        <PillButton tone="gold" size="full" disabled={busy} onClick={() => void send()}>Save week</PillButton>
+        <PillButton data-guide="active.forms-action" tone="gold" size="full" disabled={busy} onClick={() => void send()}>Save week</PillButton>
         <PillButton tone="ghost" size="full" showArrow={false} disabled={busy} onClick={() => setStage('sign')}>Sign this week</PillButton>
         <PillButton tone="ghost" size="full" showArrow={false} onClick={onClose}>Close</PillButton>
       </SheetActions>

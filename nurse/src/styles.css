@@ -1270,7 +1270,7 @@ button .mk-spinner, .mk-banner .mk-spinner { vertical-align: -0.12em; margin-inl
 /* "More details" under a failure: the sentence comes first, the technical text only on request. */
 .mail-more { margin-top: 0.35rem; }
 .mail-more__toggle { min-height: 44px; padding: 0 0.25rem; border: 0; background: transparent; color: inherit; font: inherit; font-size: 0.85rem; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
-.mail-more__detail { max-height: 12rem; margin: 0.25rem 0 0; padding: 0.6rem 0.75rem; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, 0.18); font: 0.78rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.mail-more__detail { max-height: 12rem; margin: 0.25rem 0 0; padding: 0.6rem 0.75rem; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--forest) 8%, transparent); font: 0.78rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 
 /* Desktop: buttons are as wide as their label. `mk-btn--full` opts out. */
 @media (min-width: 700px) {
@@ -1289,3 +1289,10 @@ button .mk-spinner, .mk-banner .mk-spinner { vertical-align: -0.12em; margin-inl
   .mk-btnrow--stack { flex-direction: column; align-items: stretch; }
   .mk-btnrow--stack > .mk-btn { width: 100%; }
 }
+
+.guide-first-sign-in { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:12px 18px; padding:12px 16px; border:1px solid var(--line); border-radius:16px; background:var(--surface); color:var(--ink); }
+.guide-first-sign-in p { margin:4px 0 0; color:var(--mut); font-size:.88rem; }
+.guide-first-sign-in__actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.guide-first-sign-in__actions a, .guide-first-sign-in__actions button { display:inline-flex; min-height:44px; align-items:center; justify-content:center; padding:0 12px; border:1px solid var(--line); border-radius:999px; background:transparent; color:inherit; font:inherit; font-weight:650; text-decoration:none; cursor:pointer; }
+.guide-first-sign-in__actions a { background:var(--leaf); color:white; border-color:var(--leaf); }
+@media (max-width:560px) { .guide-first-sign-in { align-items:flex-start; flex-direction:column; } }

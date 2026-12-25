@@ -94,6 +94,8 @@ export function ApplicationsPage() {
             columns={columns}
             rows={applications.data?.items ?? []}
             getRowKey={(row) => row.id}
+            guideList
+            guideRecordKey="DEMO-APPLICATION-001"
             getRowHref={(row) => `/applications/${row.id}`}
             loading={applications.isFetching}
             labels={{

@@ -3,6 +3,7 @@ import { Field } from '@shared/components/ui/Field';
 import { FilterBar } from '../../../components/admin/FilterBar';
 import type { AuditFilters } from './careScreenTypes';
 import { apiAssetUrl } from '../../../admin-native/apiAssetUrl';
+import { isDemo } from '../../../shared/guide/isDemo';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
 export function NurseAccountActions({
@@ -103,7 +104,12 @@ export function VisitReportFilters({
               <Button
                 type="button"
                 variant="outline"
+                data-guide="admin.action"
                 onClick={() => {
+                  if (isDemo()) {
+                    window.dispatchEvent(new CustomEvent('nest-demo:disabled', { detail: 'Downloads are disabled in practice.' }));
+                    return;
+                  }
                   const query = new URLSearchParams({ format: 'csv' });
                   if (nurseId) query.set('nurse', nurseId);
                   if (clientId) query.set('client', clientId);

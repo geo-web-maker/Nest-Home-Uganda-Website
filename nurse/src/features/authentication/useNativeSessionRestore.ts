@@ -6,6 +6,7 @@ import { readCachedProfile, type FieldProfile } from '../../app/useFieldProfile'
 import { nurseDb } from '../../offline/db';
 import { readRefreshToken } from '../../platform/secureTokenStorage';
 import { copy } from '../../copy';
+import { isDemo } from '../../shared/guide/isDemo';
 
 type NativeSessionRestoreOptions = {
   offlineTrusted: boolean;
@@ -26,7 +27,7 @@ export function useNativeSessionRestore({
   setMessage,
 }: NativeSessionRestoreOptions) {
   const [bootChecked, setBootChecked] = useState(
-    () => !Capacitor.isNativePlatform() || Boolean(sessionStorage.getItem('nurse_access_token')),
+    () => isDemo() || !Capacitor.isNativePlatform() || Boolean(sessionStorage.getItem('nurse_access_token')),
   );
   const restoringSession = useRef(false);
 
@@ -51,7 +52,7 @@ export function useNativeSessionRestore({
   }, [setOfflineTrusted, setToken, setMessage]);
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform() || sessionStorage.getItem('nurse_access_token')) return;
+    if (isDemo() || !Capacitor.isNativePlatform() || sessionStorage.getItem('nurse_access_token')) return;
     let active = true;
     void (async () => {
       let owner: string | null = null;
@@ -84,7 +85,7 @@ export function useNativeSessionRestore({
   }, [applyProfile, refreshLocal, restoreLiveSession, setMessage, setOfflineTrusted]);
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform() || !offlineTrusted) return;
+    if (isDemo() || !Capacitor.isNativePlatform() || !offlineTrusted) return;
     const attempt = () => {
       if (navigator.onLine && !sessionStorage.getItem('nurse_access_token')) void restoreLiveSession();
     };

@@ -51,7 +51,7 @@ export function DocumentViewer({ doc, clientName, onClose, onCorrect }: { doc: D
       {url && <PillLink tone="gold" size="full" href={url} download={`form-${doc.form_id}.pdf`}>Download</PillLink>}
       {care?.autoEmail && care.online && !local && <PillButton tone="ghost" size="full" showArrow={false} onClick={() => void resend()}>Resend copy</PillButton>}
       <PillButton tone="ghost" size="full" showArrow={false} onClick={onCorrect}>Add a correction</PillButton>
-      <PillButton tone="ghost" size="full" showArrow={false} onClick={onClose}>Close</PillButton>
+      <PillButton data-guide="documents.close" tone="ghost" size="full" showArrow={false} onClick={onClose}>Close</PillButton>
     </SheetActions>
   </Sheet>;
 }

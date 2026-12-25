@@ -4,6 +4,7 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { getAdminDeviceId, PUSH_ENABLED, registerAdminPush } from '../../../admin-native/push';
 import { apiClient } from '@shared/lib/api/client';
 import { MAIL_CHANGED_EVENT } from './useMailUnread';
+import { isDemo } from '../../../shared/guide/isDemo';
 
 const SW_URL = '/sw.js';
 const MANIFEST_URL = '/manifest.webmanifest';
@@ -23,7 +24,7 @@ function keyToBytes(base64Url: string): Uint8Array {
  */
 export function useAdminPwa(enabled: boolean): void {
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || isDemo()) return;
     let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     const added = !link;
     if (!link) {

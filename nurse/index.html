@@ -8,11 +8,14 @@
     <script>
       (function () {
         var theme = 'light';
-        try {
-          var saved = window.localStorage.getItem('nest-theme');
-          if (saved === 'light' || saved === 'dark') theme = saved;
-        } catch (_) {
-          /* Storage can be blocked; keep the reviewed light default. */
+        var isDemoFrame = new URLSearchParams(window.location.search).get('demo') === '1';
+        if (!isDemoFrame) {
+          try {
+            var saved = window.localStorage.getItem('nest-theme');
+            if (saved === 'light' || saved === 'dark') theme = saved;
+          } catch (_) {
+            /* Storage can be blocked; keep the reviewed light default. */
+          }
         }
         document.documentElement.dataset.theme = theme;
         var meta = document.querySelector('meta[name=theme-color]');
@@ -23,5 +26,5 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
     <title>Bloomwell Home Care Uganda Nurse</title>
   </head>
-  <body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+  <body><div id="root"></div><script type="module" src="/src/entry.ts"></script></body>
 </html>

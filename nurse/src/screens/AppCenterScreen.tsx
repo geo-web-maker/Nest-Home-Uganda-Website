@@ -39,7 +39,7 @@ export function AppCenterScreen() {
     <header className="screen-heading"><div><p className="eyebrow">APP CENTER</p><h2 id="appcenter-heading">Get and update the app</h2><p>See which version you have and install updates yourself.</p></div></header>
     {appAccess && <OtherAppSuggestion access={appAccess} permanent />}
 
-    <Card>
+    <Card data-guide="app-center.version">
       <div className="mk-profile-section__heading"><h3>This device</h3><Chip kind={nothingNew && phase.kind !== 'error' ? 'ok' : 'rv'}>{nothingNew ? 'Up to date' : 'Update ready'}</Chip></div>
       <Row label="Running as" value={CHANNEL_LABEL[channel]} />
       <Row label="App version" value={installed.nativeVersion ?? installed.webVersion} />
@@ -48,7 +48,7 @@ export function AppCenterScreen() {
       {channel === 'native' && <Row label="Web content" value={installed.runningBundle ?? installed.webVersion} />}
       {channel === 'native' && installed.stagedBundle && <Row label="Waiting for next launch" value={installed.stagedBundle} />}
       {checkedAt && <Row label="Last checked" value={checkedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} />}
-      <PillButton tone="ghost" disabled={busy} onClick={() => void check()}>{phase.kind === 'checking' ? 'Checking…' : 'Check for updates'}</PillButton>
+      <PillButton data-guide="app-center.update" tone="ghost" disabled={busy} onClick={() => void check()}>{phase.kind === 'checking' ? 'Checking…' : 'Check for updates'}</PillButton>
     </Card>
 
     {upgradeRequired && <Banner tone="bad" role="alert">The server needs a newer version of this app. Install the update below, then open the app again.</Banner>}

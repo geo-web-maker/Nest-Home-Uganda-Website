@@ -8,6 +8,10 @@ A guide for people and AI code generators. Read `AGENTS.md` first for the workin
 
 | Task | Go to |
 | --- | --- |
+| Change the nurse Guide centre and scope-filtered help | nurse/src/guide/GuideScreen.tsx and nurse/src/guide/scopes.ts. Keep the Guide informational until isolated demo tours pass the safety gate. |
+| Change the admin Guide centre and visible topic registry | admin/src/guide/GuidePage.tsx and admin/src/guide/topics.ts. Use ADMIN_NAV/visibleNav for scope filtering; keep destructive-action warnings. |
+| Review isolated nurse and admin practice demos | shared/guide, nurse/src/guide/GuideScreen.tsx, admin/src/guide/GuidePage.tsx and docs/DEMO_PHASE0_ACCEPTANCE.md. Keep the release gate closed until device acceptance is recorded. |
+| Implement or enable interactive demo tours | Follow NEST_GUIDE_AND_DEMO_TOUR_SPEC.md. Do not enable tours until iframe isolation, fixture APIs, network blocking, host SOS handoff and Phase 0 device acceptance all pass. |
 | Change a shared button, field, dialog or token | frontend/src (then run node scripts/sync-admin-shared.mjs). Never edit admin/src/_shared. |
 | Change an admin list page or its row actions | admin/src/features/admin/&lt;area&gt;. Row actions for care lists: care/components/CareScreenColumns.tsx. Follow docs/UI_RULES.md. |
 | Add an overflow (More) menu to a row | admin/src/components/admin/MoreActions.tsx |
@@ -54,6 +58,8 @@ These folders are overwritten by a sync script. CI fails if they drift. Edit the
 | `admin/src/_shared` | `frontend/src` | `node scripts/sync-admin-shared.mjs` | Copied folders: components/ui, components/brand, components/security, components/dialogs, features/agreements, design, lib, types, locales/en, hooks. |
 | `admin/src/shared/mail-rich` | `shared/mail-rich` | `node scripts/sync-mail-rich.mjs` | Mail editor and viewer. |
 | `nurse/src/shared/mail-rich` | `shared/mail-rich` | `node scripts/sync-mail-rich.mjs` | Mail editor and viewer. |
+| `nurse/src/shared/guide` | `shared/guide` | `node scripts/sync-guide.mjs` | Isolated nurse and admin practice-frame protocol, host, lockdown, fixtures and tests. |
+| `admin/src/shared/guide` | `shared/guide` | `node scripts/sync-guide.mjs` | Isolated nurse and admin practice-frame protocol, host, lockdown, fixtures and tests. |
 
 ## Folders
 
@@ -88,8 +94,8 @@ These folders are overwritten by a sync script. CI fails if they drift. Edit the
 | `docs/excerpts/` | Short excerpts of the spec for review packets. |
 | `docs/pre-apk/` | File list for the pre-APK release gate. |
 | `docs/review/` | Review packets. |
-| `frontend/` | Public website (React 18 + Vite + TypeScript). Dev port 5173. Also the canonical source of the shared UI code that is copied into admin/src/_shared. |
-| `frontend-thread/` | Public website redesign. Dev port 5174. Treated as the active public site in docs/MODULARIZATION_ARCHITECTURE_MAP.md. |
+| `frontend/` | Previous public website (phased out; not served to visitors). Still the canonical source of the shared UI code copied into admin/src/_shared and still the only frontend built by CI. Do not add public-site features here. See docs/FRONTEND_THREAD.md. |
+| `frontend-thread/` | The live public website at bhcug.com. Dev port 5174. Add public-site work here. See docs/FRONTEND_THREAD.md. |
 | `frontend-thread/e2e/` | Playwright specs for the thread frontend. |
 | `frontend-thread/public/` | Static files for the thread frontend. |
 | `frontend-thread/scripts/` | Build and check scripts for the thread frontend. |
@@ -115,6 +121,7 @@ These folders are overwritten by a sync script. CI fails if they drift. Edit the
 | `scripts/lib/` | Helpers shared by the Android build scripts. |
 | `shared/` | Source of code that is copied into more than one app. |
 | `shared/fixtures/` | Test fixtures shared by backend and frontends (geo cases). |
+| `shared/guide/` | Shared host/frame practice demo, strict lockdown, scope-filtered tour engine and safety tests. |
 | `shared/mail-rich/` | Rich mail editor and viewer. Copied into admin/src/shared/mail-rich and nurse/src/shared/mail-rich. |
 
 ### `backend/app/modules/`
@@ -139,6 +146,7 @@ These folders are overwritten by a sync script. CI fails if they drift. Edit the
 | `dashboard/` | Dashboard aggregates. |
 | `enquiries/` | Public enquiry form and admin handling. Reads need enquiries:read, writes need enquiries:write. |
 | `faqs/` | FAQ content. |
+| `feedback/` | Feedback submission and administration API module. |
 | `field/` | Field events from the nurse app. Append-only and idempotent by client_op_id. |
 | `field_ops/` | Idempotency receipts for offline operations uploaded by the nurse app. |
 | `flags/` | Care flags (models and rules). |
@@ -179,6 +187,7 @@ These folders are overwritten by a sync script. CI fails if they drift. Edit the
 | `diagnostics/` | Developer diagnostics (test client). |
 | `enquiries/` | Enquiry list. |
 | `enquiry-detail/` | Single enquiry view. |
+| `feedback/` | Admin feedback list and feedback detail/review screens. |
 | `jobs/` | Job listings administration. |
 | `mail/` | Admin mail: mailboxes, settings, messages. |
 | `reports/` | Reports. |

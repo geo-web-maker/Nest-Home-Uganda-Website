@@ -29,6 +29,10 @@ interface DataTableProps<T> {
   loading?: boolean;
   labels: DataTableLabels;
   id?: string;
+  /** Marks this table as the task list for a Guide tour. */
+  guideList?: boolean;
+  /** Exact fixture row key to highlight in the isolated practice app. */
+  guideRecordKey?: string;
 }
 
 const INTERACTIVE = 'a, button, input, select, textarea, label';
@@ -39,15 +43,22 @@ const INTERACTIVE = 'a, button, input, select, textarea, label';
  */
 export function DataTable<T>({
   columns,
-  rows,
+  rows = [],
   getRowKey,
   getRowHref,
   loading = false,
   labels,
   id,
+  guideList = false,
+  guideRecordKey,
 }: DataTableProps<T>) {
   const navigate = useNavigate();
   const showLoading = loading && rows.length === 0;
+  const effectiveGuideRecordKey = guideRecordKey === undefined
+    ? undefined
+    : rows.some((row) => getRowKey(row) === guideRecordKey)
+      ? guideRecordKey
+      : rows[0] ? getRowKey(rows[0]) : undefined;
 
   const open = (event: MouseEvent, href: string) => {
     if ((event.target as HTMLElement).closest(INTERACTIVE)) return;
@@ -56,7 +67,7 @@ export function DataTable<T>({
 
   if (showLoading) {
     return (
-      <div id={id} className={styles.state} aria-busy="true">
+      <div id={id} className={styles.state} aria-busy="true" data-guide={guideList ? 'admin.list' : undefined}>
         <LoadingNote>{labels.loading}</LoadingNote>
         <div className={styles.skeleton} aria-hidden="true">
           <span />
@@ -69,14 +80,14 @@ export function DataTable<T>({
 
   if (rows.length === 0) {
     return (
-      <div id={id} className={styles.state}>
+      <div id={id} className={styles.state} data-guide={guideList ? 'admin.list' : undefined}>
         <p>{labels.empty}</p>
       </div>
     );
   }
 
   return (
-    <div id={id} data-datatable="" className={styles.wrap} aria-busy={loading}>
+    <div id={id} data-datatable="" data-guide={guideList ? 'admin.list' : undefined} className={styles.wrap} aria-busy={loading}>
       <ButtonSizeProvider value="compact">
       <table className={styles.table} role="table">
         <caption className={styles.caption}>{labels.caption}</caption>
@@ -96,6 +107,7 @@ export function DataTable<T>({
               <tr
                 key={getRowKey(row)}
                 role="row"
+                data-guide={effectiveGuideRecordKey !== undefined && getRowKey(row) === effectiveGuideRecordKey ? 'admin.record' : undefined}
                 className={cx(styles.row, href && styles.clickable)}
                 onClick={href ? (event) => open(event, href) : undefined}
               >
@@ -103,7 +115,11 @@ export function DataTable<T>({
                   const content = column.cell(row);
                   const primary = index === 0;
                   const cellContent = primary && href ? (
-                    <Link to={href} className={styles.link}>
+                    <Link
+                      to={href}
+                      className={styles.link}
+                      data-guide={effectiveGuideRecordKey !== undefined && getRowKey(row) === effectiveGuideRecordKey ? 'admin.action' : undefined}
+                    >
                       {content}
                     </Link>
                   ) : (

@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { apiRequest } from '../../lib/api/client';
 import { APP_VERSION, copy, getInstalledVersion } from '../../copy';
 import { isForcedUpdate } from '../../lib/version';
+import { isDemo } from '../../shared/guide/isDemo';
 
 export type NurseVersionInfo = {
   latest: string | null;
@@ -27,6 +28,7 @@ export function useNurseAppVersion({ token, signedIn, setMessage }: UseNurseAppV
   const appVersion = installedVersion ?? APP_VERSION;
 
   useEffect(() => {
+    if (isDemo()) return;
     void getInstalledVersion().then(setInstalledVersion).catch(() => setInstalledVersion(null));
   }, []);
 
@@ -36,6 +38,7 @@ export function useNurseAppVersion({ token, signedIn, setMessage }: UseNurseAppV
    * A person pressing "check again" gets a clear answer.
    */
   const checkForUpdate = useCallback(async (options: { silent?: boolean } = {}) => {
+    if (isDemo()) return;
     const silent = options.silent === true;
     try {
       const platform = Capacitor.getPlatform();
@@ -71,11 +74,11 @@ export function useNurseAppVersion({ token, signedIn, setMessage }: UseNurseAppV
   }, [setMessage]);
 
   useEffect(() => {
-    if (token) void checkForUpdate({ silent: true });
+    if (!isDemo() && token) void checkForUpdate({ silent: true });
   }, [token, checkForUpdate]);
 
   useEffect(() => {
-    if (signedIn || installedVersion === null) return;
+    if (isDemo() || signedIn || installedVersion === null) return;
     const platform = Capacitor.getPlatform();
     if (platform !== 'android' && platform !== 'ios') {
       setPreLoginBlocked(false);

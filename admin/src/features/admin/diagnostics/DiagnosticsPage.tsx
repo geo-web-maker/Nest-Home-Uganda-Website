@@ -34,8 +34,9 @@ export function DiagnosticsPage() {
   return (
     <>
       <PageHeader title="Diagnostics and test accounts" subtitle="Checks and test tools for the super administrator." />
-      <FilterTabs label="Diagnostic sections" tabs={TABS} value={section} onChange={(value) => setSection(value as Section)} controls="diagnostics-panel" />
-      <div id="diagnostics-panel" role="tabpanel">
+      <div data-guide="admin.action"><FilterTabs label="Diagnostic sections" tabs={TABS} value={section} onChange={(value) => setSection(value as Section)} controls="diagnostics-panel" /></div>
+      <div id="diagnostics-panel" data-guide="admin.list" role="tabpanel">
+        <div data-guide="admin.record">
         {section === 'authenticator' ? <AuthenticatorSection /> : null}
         {section === 'test-accounts' ? <TestAccountsSection /> : null}
         {section === 'email' ? <MailDiagnosticsSection /> : null}
@@ -43,6 +44,7 @@ export function DiagnosticsPage() {
         {section === 'push' ? <PushDiagnosticsSection /> : null}
         {section === 'releases' ? <ReleaseChecksSection /> : null}
         {section === 'agreements' ? <AgreementDiagnostics canRunWorkflow canSeedTemplate /> : null}
+        </div>
       </div>
     </>
   );

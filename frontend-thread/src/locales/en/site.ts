@@ -280,6 +280,7 @@ export const siteEn = {
     cookiesHeading: 'Cookies',
     retentionHeading: 'Data retention',
     contactHeading: 'Contact for data requests',
+    clientToSupply: 'client to supply',
     reviewNotice: 'This draft must be reviewed by a Ugandan lawyer before launch.',
     empty: 'Privacy content is being prepared.',
     onThisPage: 'On this page',

@@ -88,7 +88,7 @@ def test_every_audit_read_route_uses_the_totp_guard():
     import ast
     from pathlib import Path
 
-    root = Path(__file__).resolve().parents[1] / "modules"
+    root = Path(__file__).resolve().parents[1] / "app" / "modules"
     expected = {
         "activity/router.py": ("activity_list", "require_totp_session"),
         "field/router.py": ("field_audit", "require_totp_session"),

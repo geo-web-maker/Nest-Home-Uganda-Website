@@ -182,6 +182,8 @@ export function EnquiriesPage() {
             columns={columns}
             rows={data?.items ?? []}
             getRowKey={(row) => row.id}
+            guideList
+            guideRecordKey="DEMO-ENQUIRY-001"
             getRowHref={(row) => `/enquiries/${row.id}`}
             loading={enquiries.isFetching}
             labels={{
