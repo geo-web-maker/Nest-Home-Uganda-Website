@@ -106,7 +106,7 @@ const mailSettings: MailSetting[] = [
   { key: 'mail.max_attachment_mb', group: 'Limits', label: 'Largest attachment (MB)', help: 'Maximum size for one attachment.', type: 'integer', default: 10, value: 10, is_secret: false, minimum: 1, maximum: 50 },
   { key: 'mail.blocked_extensions', group: 'Limits', label: 'Blocked extensions', help: 'File extensions blocked from practice mail.', type: 'list', default: ['exe'], value: ['exe', 'bat'], is_secret: false },
 ];
-const messages = [{ id: 'DEMO-MESSAGE-001', subject: 'Demo visit coordination', from: 'practice@example.invalid', to: ['nurse@example.invalid'], status: 'received', received_at: day(-1), body: 'This is fictional practice mail. Do not send real messages from the demo.' }];
+const messages = [{ id: 'DEMO-MESSAGE-001', subject: 'Demo visit coordination', from: 'practice@example.invalid', to: ['nurse@example.invalid'], status: 'received', received_at: day(-1), body: 'This is fictional practice mail. Do not send real messages from the demo.', mailbox_message_id: 'DEMO-MESSAGE-001', message_id: 'DEMO-MESSAGE-001', folder: 'inbox', from_address: 'family@example.invalid', from_name: 'Demo Family Contact', snippet: 'This is fictional practice mail.', body_format: 'plain', body_text: 'This is fictional practice mail. Do not send real messages from the demo.', recipients: [{ kind: 'to', address: 'practice@example.invalid' }], attachments: [], origin: 'internal', is_read: false, is_starred: false }];
 type DemoSetting = { id: string; type: string; group: string; source: string; value: unknown; default: unknown; required_before_go_live: boolean; overridable_at: string[] };
 const settings: DemoSetting[] = [
   { id: 'sos.on_call_contacts', type: 'json', group: 'safety', source: 'demo fixture', value: { primary: 'Demo On-call Contact' }, default: { primary: 'Demo On-call Contact' }, required_before_go_live: true, overridable_at: ['organisation'] },
@@ -282,7 +282,22 @@ const routes: DemoRoute[] = [
     return { items };
   } },
   { method: 'GET', path: /^\/admin\/app-releases\/preflight$/, handle: () => ({ ready: true, checks: [{ id: 'DEMO-RELEASE-001', status: 'ready', label: 'Demo preflight' }] }) },
-  { method: 'GET', path: /^\/admin\/care\/ops\/backup\/health$/, handle: () => ({ status: 'healthy', last_backup_at: day(-1), restore_verified: false, provider: 'demo', checks: [{ id: 'DEMO-BACKUP-001', status: 'healthy', label: 'Fictional backup status' }] }) },
+  { method: 'GET', path: /^\/admin\/care\/ops\/backup\/health$/, handle: () => ({
+    generated_at: new Date().toISOString(),
+    internal: {
+      ready: true,
+      checks: [{ key: 'config', label: 'Fictional backup settings', status: 'ready', detail: 'Practice data only.' }],
+      last_backups: { primary: { finished_at: day(-1), age_seconds: 86400, fresh: true, source: 'demo', documents: 12 }, care: null },
+      schedule: { enabled: true, hour: 1, minute: 30, timezone: 'Africa/Kampala' },
+    },
+    github: {
+      configured: false, repository: 'demo/nest', status: 'not_configured', detail: 'Practice data only. GitHub is not contacted.',
+      workflow: { status: 'not_configured', name: 'backup.yml' },
+      secrets: { status: 'ready', detail: 'Practice data only.', required: [], optional: [], missing: [], optional_missing: [] },
+      variables: { status: 'ready', detail: 'Practice data only.', optional: [], present: [] },
+      runs: [], runs_status: 'ready',
+    },
+  }) },
   { method: 'GET', path: /^\/admin\/care\/ops\/backup\/drill$/, handle: () => ({ running: false, results: { primary: { status: 'passed', reason: 'Fictional practice restore check.', ran_at: day(-1), backup_finished_at: day(-2), documents: 12, restored_checked: 3, live_checked: 3 }, care: { status: 'passed', reason: 'Fictional practice restore check.', ran_at: day(-1), backup_finished_at: day(-2), documents: 8, restored_checked: 2, live_checked: 2 } } }) },
   { method: 'POST', path: /^\/admin\/care\/ops\/backup\/(internal\/run|github\/run|drill\/run)$/, handle: (_match, body) => accepted(body) },
   { method: 'POST', path: /^\/admin\/care\/ops\/backup\/drill$/, handle: (_match, body) => accepted(body) },
@@ -298,7 +313,8 @@ const routes: DemoRoute[] = [
     if (key === 'settings') return { items: mailSettings };
     if (key === 'usage') return { today: 0, month: 0, queue: { queued: 0, deferred: 0, failed: 0 }, top_mailboxes: [] };
     if (key === 'contacts') return { items: [{ id: 'DEMO-CONTACT-001', name: 'Demo Mail Contact', email: 'contact@example.invalid' }] };
-    if (key === 'totp/status') return { enabled: false, enrolled: false };
+    // Practice has no real authenticator, so the screens behind it stay open.
+    if (key === 'totp/status') return { enabled: true, verified: true };
     if (key === 'admin/client-policy') return { legacy_min_interval_seconds: 600, min_build: 0, block_unversioned: false, blocked_user_ids: [] };
     if (key === 'admin/client-traffic') return { items: [], total: 0 };
     if (key === 'push/key') return { enabled: false, public_key: null };
@@ -411,6 +427,8 @@ const routes: DemoRoute[] = [
   { method: 'POST', path: /^\/admin\/media$/, handle: (_match, body) => accepted(body) },
   { method: 'PATCH', path: /^\/admin\/care\/sms\/settings$/, handle: (_match, body) => { const update = (body && typeof body === 'object' ? body : {}) as Partial<typeof demoSmsSettings>; Object.assign(demoSmsSettings, update); return { ...demoSmsSettings }; } },
   { method: 'PATCH', path: /^\/admin\/settings\/sms$/, handle: (_match, body) => { const update = (body && typeof body === 'object' ? body : {}) as Partial<typeof demoSmsSettings>; Object.assign(demoSmsSettings, update); return accepted({ ...demoSmsSettings }); } },
+  { method: 'PATCH', path: /^\/admin\/settings\/(?!sms$)[^/]+$/, handle: () => siteSettings.map((entry) => ({ ...entry })) },
+  { method: 'GET', path: /^\/admin\/reports\/export$/, handle: () => new Response('DEMO REPORT - fictional practice data', { headers: { 'Content-Type': 'text/csv' } }) },
   { method: 'GET', path: /^\/admin\/settings\/(sms|system|text|theme)$/, handle: (match) => ({ items: baseRows, settings: { area: match[1], practice: true } }) },
   { method: 'POST', path: /^\/admin\/settings\/(theme\/reset|sms)$/, handle: (_match, body) => accepted(body) },
   { method: 'PUT', path: /^\/admin\/settings\/(sms|system|text|theme)$/, handle: (_match, body) => accepted(body) },

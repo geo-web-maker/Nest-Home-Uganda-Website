@@ -138,7 +138,7 @@ export function BillingRecordsPanel({
                 header: t('billing.actions'),
                 cell: (row) => (
                   <div className={styles.actions}>
-                    <Button variant="outline" size="compact" onClick={() => onDownload('receipt', row)}>
+                    <Button variant="outline" size="compact" data-guide={row.id === 'DEMO-RECEIPT-001' ? 'admin.action' : undefined} onClick={() => onDownload('receipt', row)}>
                       {t('billing.download')}
                     </Button>
                     {canWrite ? (

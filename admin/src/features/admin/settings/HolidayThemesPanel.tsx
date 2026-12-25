@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { fieldProblems } from '../../../admin-native/connection';
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@shared/components/ui/Button";
@@ -251,7 +252,7 @@ export function HolidayThemesPanel({ saved, canWrite }: Props) {
           </Button>
         </div>
       )}
-      {save.isError && <p role="alert">{t("settings.saveError")}</p>}
+      {save.isError && <p role="alert">{fieldProblems(save.error) ?? t("settings.saveError")}</p>}
       {done && !save.isPending && (
         <p role="status">{t("settings.seasonal.saved")}</p>
       )}

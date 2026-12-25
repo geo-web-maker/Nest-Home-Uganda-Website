@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ArticlePage } from './ArticlePage';
@@ -25,7 +25,8 @@ describe('ArticlePage rich text', () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByText('20 seconds')).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    // Only the article body: the breadcrumb is a list too.
+    expect(within(screen.getByRole('article')).getAllByRole('listitem')).toHaveLength(2);
     expect(screen.queryByText(/<strong>/)).toBeNull();
   });
 });

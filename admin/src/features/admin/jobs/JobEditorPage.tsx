@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fieldProblems } from '../../../admin-native/connection';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -255,7 +256,7 @@ export function JobEditorPage() {
           disabled={!canWrite}
           onChange={(event) => change('published', event.target.checked)}
         />
-        {save.isError && <p role="alert">{t('jobs.editor.saveError')}</p>}
+        {save.isError && <p role="alert">{fieldProblems(save.error) ?? t('jobs.editor.saveError')}</p>}
         <div className={styles.actions}>
           <Button type="submit" data-guide="admin.action" disabled={!canWrite || save.isPending || Boolean(otherProblem)}>
             {save.isPending

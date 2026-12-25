@@ -133,13 +133,19 @@ async function advanceStep(
       ? document.querySelector<HTMLElement>(`[data-guide="${step.anchor}"]`)
       : null;
     expect(anchor, `${tour.path}: action step "${step.title}" has no ${String(step.anchor)} target`).not.toBeNull();
+    // Dialog buttons stay off until the required note is written, as a user would do first.
+    if (step.anchor === 'admin.dialogAction' && anchor instanceof HTMLButtonElement && anchor.disabled) {
+      const note = anchor.closest('form')?.querySelector<HTMLTextAreaElement>('textarea[aria-required="true"]');
+      if (note) fireEvent.change(note, { target: { value: 'Demo practice' } });
+    }
     runInteraction(interactiveTarget(anchor!, step.advance.event), step.advance.event);
   } else {
     const label = nextStep ? 'Next' : 'Done';
     fireEvent.click(within(dialog).getByRole('button', { name: label }));
   }
 
-  if (step.advance?.event === 'focus') {
+  // Focusing or typing only unlocks the button, the user still presses it.
+  if (step.advance?.event === 'focus' || step.advance?.event === 'input') {
     const nextLabel = nextStep ? 'Next' : 'Done';
     await waitFor(() => expect(within(dialog).getByRole('button', { name: nextLabel })).toBeEnabled());
     fireEvent.click(within(dialog).getByRole('button', { name: nextLabel }));
@@ -212,7 +218,7 @@ async function mountAdminTour(tour: GuideTourDefinition) {
   );
 
   await waitFor(() => tourCard());
-  await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: tour.steps[0]?.title })).toBeInTheDocument());
+  await waitFor(() => expect(within(tourCard()).getByRole('heading', { level: 2, name: tour.steps[0]?.title })).toBeInTheDocument());
   return { client, onFinish, requestUrls };
 }
 

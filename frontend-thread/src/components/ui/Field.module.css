@@ -103,3 +103,18 @@
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
+
+.star::after {
+  content: '*';
+  margin-left: 3px;
+  color: var(--danger, #c0392b);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

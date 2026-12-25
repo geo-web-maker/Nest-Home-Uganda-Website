@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fieldProblems } from '../../../admin-native/connection';
 import { Fragment, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
@@ -77,7 +78,7 @@ export function MailSettingsPage() {
       ok(t('mailSettings.saved'));
       await reload();
     },
-    onError: () => fail(t('mailSettings.saveError')),
+    onError: (error) => fail(fieldProblems(error) ?? t('mailSettings.saveError')),
   });
   const reset = useMutation({
     mutationFn: (key: string) => apiClient.post(`/mail/settings/${encodeURIComponent(key)}/reset`),
@@ -85,7 +86,7 @@ export function MailSettingsPage() {
       ok(t('mailSettings.reset'));
       await reload();
     },
-    onError: () => fail(t('mailSettings.saveError')),
+    onError: (error) => fail(fieldProblems(error) ?? t('mailSettings.saveError')),
   });
   const backfillPreview = useMutation({
     mutationFn: () => apiClient.post<{ count: number; sample: string[] }>('/mail/backfill/preview', {}),

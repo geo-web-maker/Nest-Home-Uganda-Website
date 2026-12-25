@@ -130,7 +130,7 @@ export function AppBuildsPanel() {
         </p>
         {versions.isError ? <p role="alert">Current versions could not be loaded: {friendlyError(versions.error, 'the server did not answer')}. You can still choose a build; the server works out the number.</p> : null}
         <div className={styles.bulkActions}>
-          <Button type="button" variant="outline" onClick={() => both('web')}>Web update for both</Button>
+          <Button type="button" variant="outline" data-guide="admin.action" onClick={() => both('web')}>Web update for both</Button>
           <Button type="button" variant="outline" onClick={() => both('apk')}>Android app for both</Button>
           <Button type="button" variant="outline" onClick={() => both('none')}>Clear</Button>
         </div>
@@ -163,7 +163,7 @@ export function AppBuildsPanel() {
             {item.ok ? `Build started for ${item.tag}. Progress appears below.` : `${item.tag} could not start: ${item.error}`}
           </p>
         ))}
-        <ButtonGroup flush><Button type="submit" className={styles.buildSubmit} data-guide="admin.action" disabled={start.isPending || selected.length === 0 || blocked}>
+        <ButtonGroup flush><Button type="submit" className={styles.buildSubmit} disabled={start.isPending || selected.length === 0 || blocked}>
           {start.isPending ? 'Starting…' : selected.length > 1 ? `Start ${selected.length} builds` : 'Start build'}
         </Button></ButtonGroup>
       </form>

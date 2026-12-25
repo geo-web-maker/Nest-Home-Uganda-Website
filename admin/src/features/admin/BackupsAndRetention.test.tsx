@@ -77,6 +77,7 @@ function renderPage(page: React.ReactElement) {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks();
   auth.scopes = ['carecfg:read', 'carecfg:write', 'system:manage'];
   vi.mocked(apiClient.get).mockImplementation(((path: string) => Promise.resolve(path.endsWith('/readiness') ? readiness : path.endsWith('/backup/health') ? structuredClone(backupHealth) : settings)) as never);
   vi.mocked(apiClient.post).mockImplementation(((path: string) => Promise.resolve(path.endsWith('/internal/run') ? { status: 'succeeded', message: 'The internal backup completed and the B2 marker was written.', results: { primary: { status: 'succeeded', documents: 9 } } } : { status: 'requested', force: true, repository: 'acme/nest', url: 'https://github.com/acme/nest/actions/workflows/backup.yml' })) as never);

@@ -1,4 +1,5 @@
 import { ContentTransferPanel } from './ContentTransferPanel';
+import { fieldProblems } from '../../../admin-native/connection';
 import { InlineTextEditor } from '../../../components/admin/InlineTextEditor';
 import { RichTextEditor } from '../../../components/admin/RichTextEditor';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -485,7 +486,7 @@ export function ContentPage() {
                 />
               ),
             )}
-            {save.isError && <p role="alert">{t('content.saveError')}</p>}
+            {save.isError && <p role="alert">{fieldProblems(save.error) ?? t('content.saveError')}</p>}
             <div className={styles.rowActions}>
               <Button type="submit" disabled={!canWrite || save.isPending}>
                 {save.isPending ? t('content.saving') : t('content.saveDraft')}

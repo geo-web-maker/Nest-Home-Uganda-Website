@@ -227,13 +227,13 @@ Object.assign(steps, {
   ],
   '/care/data-requests': [
     { anchor: 'admin.list', title: 'Data request queue', body: 'Find the data request and review its status, request type and due date.' },
-    { anchor: 'admin.record', title: 'Verify request and identity', body: 'Check identity, scope, approval and the records affected before proceeding.' },
+    { anchor: 'admin.record', title: 'Verify request and identity', body: 'Choose a fictional client. In live work, check identity, scope, approval and the records affected before proceeding.', advance: { event: 'change' } },
     { anchor: 'admin.action', title: 'Preview a practice export', body: 'Choose a fictional client and preview the export. No live data leaves the practice frame and no request is completed.', scopes: ['system:manage'] },
   ],
   '/app-releases': [
     { anchor: 'admin.list', title: 'Release history', body: 'Review release versions, build state and the availability of the latest package.' },
     { anchor: 'admin.record', title: 'Inspect a release', body: 'Check app target, version, build result and release notes.' },
-    { anchor: 'admin.action', title: 'Start a release build', body: 'A release build can affect installed devices. Verify the target, version and release checklist before starting.', scopes: ['system:manage'] },
+    { anchor: 'admin.action', title: 'Choose a build', body: 'Select Web update for both to see the version numbers. A release build can affect installed devices, so verify the target, version and release checklist before pressing Start.', scopes: ['system:manage'] },
   ],
   '/backups': [
     { anchor: 'admin.list', title: 'Backup health', body: 'Review the latest backup status, age and storage destination.' },

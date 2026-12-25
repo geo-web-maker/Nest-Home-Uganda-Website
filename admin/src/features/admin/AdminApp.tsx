@@ -9,6 +9,7 @@ import { ApplicantDetailPage } from './applications/ApplicantDetailPage';
 import { ClientDetailPage } from './care/clients/ClientDetailPage';
 import { NurseDetailPage } from './care/nurses/NurseDetailPage';
 import { SOSConsolePage } from './care/SafetyAndSetupPages';
+import { VisitReviewPage } from './care/VisitReviewPage';
 import { EnquiryDetailPage } from './enquiry-detail';
 import { FeedbackFormPage } from './feedback';
 import { JobEditorPage } from './jobs/JobEditorPage';
@@ -48,6 +49,14 @@ export function Component() {
             <Route path="profile" element={<ProfilePage />} />
             <Route path="care" element={<Navigate to="/care/clients" replace />} />
             {/* Detail routes use their list's scopes (spec 12.3). The editors gate their own write actions. */}
+            <Route
+              path="care/visits/:id"
+              element={
+                <RequireScopes scopes={scopesFor('/care/visits')}>
+                  <VisitReviewPage />
+                </RequireScopes>
+              }
+            />
             <Route
               path="enquiries/:id"
               element={

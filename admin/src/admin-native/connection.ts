@@ -75,10 +75,25 @@ export function looksTechnical(message: string): boolean {
  * message) keep the server's own sentence. Server faults, dropped connections, timeouts and
  * parse errors never show raw text: they show the offline/unreachable wording or `fallback`.
  */
+/** Names the fields a rejected save is waiting on, or null when the server did not name any. */
+export function fieldProblems(error: unknown): string | null {
+  const { status, fields } = (error ?? {}) as { status?: number; fields?: Record<string, string> };
+  if (status !== 422 || !fields) return null;
+  const lines = Object.entries(fields).map(([name, message]) => {
+    const words = name.replace(/^body\./, '').replace(/\.en$/, '').replace(/[._]+/g, ' ').trim();
+    const label = words.charAt(0).toUpperCase() + words.slice(1);
+    const reason = /^field required$/i.test(message) ? 'this is required' : message.replace(/^Value error, /, '');
+    return `${label}: ${reason}`;
+  });
+  return lines.length ? `Not saved yet. Please check: ${lines.join('; ')}` : null;
+}
+
 export function friendlyError(error: unknown, fallback: string = GENERIC_ERROR): string {
   const apiError = error && typeof error === 'object' && 'status' in error && typeof (error as { status?: unknown }).status === 'number' && 'message' in error && typeof (error as { message?: unknown }).message === 'string' ? error as { status: number; message: string } : null;
   const unreachable = (): string => (state === 'offline' || (typeof navigator !== 'undefined' && !navigator.onLine) ? "You're offline." : unreachableMessage());
   if (apiError) {
+    const problems = fieldProblems(error);
+    if (problems) return problems;
     if (apiError.status === 0 || apiError.status === 408 || apiError.status === 502 || apiError.status === 503 || apiError.status === 504) return unreachable();
     if (apiError.status >= 500) return fallback;
     if (apiError.status === 429) return 'Too many requests right now. Wait a moment and try again.';

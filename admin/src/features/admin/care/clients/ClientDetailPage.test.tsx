@@ -63,11 +63,11 @@ describe('ClientDetailPage', () => {
     const user = userEvent.setup();
     setup();
     await screen.findByText('Kampala');
-    expect(screen.queryByLabelText('Place label')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Place label/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add location' }));
-    expect(screen.getByLabelText('Place label')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Place label/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByLabelText('Place label')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Place label/)).not.toBeInTheDocument();
   });
 
   it('offers quick place actions: edit, move here, make primary, open in maps', async () => {
@@ -89,6 +89,6 @@ describe('ClientDetailPage', () => {
     await user.click(screen.getByRole('button', { name: 'Make primary' }));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledWith('/admin/care/places/place-000002', { is_primary: true }));
     await user.click(screen.getByRole('button', { name: 'Move client here' }));
-    expect(screen.getByLabelText('New place')).toHaveValue('place-000002');
+    expect(screen.getByLabelText(/^New place/)).toHaveValue('place-000002');
   });
 });

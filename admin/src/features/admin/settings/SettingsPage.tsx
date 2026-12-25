@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fieldProblems } from '../../../admin-native/connection';
 import { useMemo, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FilterTabs } from '../../../components/admin/FilterTabs';
@@ -342,7 +343,7 @@ export function SettingsPage() {
               {activeTab === 'system' && (
                 <p className={styles.note}>{t('settings.system.securityNote')}</p>
               )}
-              {save.isError && <p role="alert">{t('settings.saveError')}</p>}
+              {save.isError && <p role="alert">{fieldProblems(save.error) ?? t('settings.saveError')}</p>}
               <div className={styles.actions}>
                 {canWriteActiveTab && (
                   <Button type="submit" data-guide="admin.action" disabled={save.isPending}>

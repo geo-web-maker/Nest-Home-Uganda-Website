@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fieldProblems } from '../../../admin-native/connection';
 import { useEffect, useState } from 'react';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
 import { useTranslation } from 'react-i18next';
@@ -79,7 +80,7 @@ export function ClientControlPage() {
 
   const save = useMutation({
     mutationFn: (body: Partial<PolicyValues> & { blocked_user_ids?: string[] }) => apiClient.put<ClientPolicy>('/mail/admin/client-policy', body),
-    onError: () => fail(t('clientControl.saveError')),
+    onError: (error) => fail(fieldProblems(error) ?? t('clientControl.saveError')),
   });
 
   const current = policy.data?.current_build ?? traffic.data?.current_build ?? 1;

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fieldProblems } from '../../../admin-native/connection';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/Button';
@@ -102,7 +103,7 @@ export function SiteTextEditor({ overrides, canWrite }: Props) {
           })}
         </details>
       ))}
-      {save.isError && <p role="alert">{t('settings.saveError')}</p>}
+      {save.isError && <p role="alert">{fieldProblems(save.error) ?? t('settings.saveError')}</p>}
       <div className={styles.actions}>
         {canWrite && (
           <Button type="submit" disabled={save.isPending || !dirty}>

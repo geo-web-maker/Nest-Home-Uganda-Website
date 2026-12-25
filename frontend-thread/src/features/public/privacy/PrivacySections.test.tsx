@@ -22,15 +22,18 @@ describe('PrivacyPage sections', () => {
   it('renders each h2 as its own section with the right content', async () => {
     vi.mocked(apiClient.get).mockResolvedValueOnce({ id: '1', key: 'privacy', title: 'Privacy notice', body });
     setup();
-    expect(await screen.findByRole('heading', { level: 2, name: 'What we collect' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Your rights' })).toBeInTheDocument();
-    expect(screen.getByText('Short intro.')).toBeInTheDocument();
-    expect(screen.getByRole('listitem')).toHaveTextContent('Ask us to delete your data');
+    // The draft headings show while the page loads, so wait for text only the server sends.
+    expect(await screen.findByText('Short intro.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'What we collect' })).toBeInTheDocument();
+    const rights = screen.getByRole('heading', { level: 2, name: 'Your rights' }).closest('section')!;
+    // Scoped to the section: the breadcrumb and the page list have list items too.
+    expect(within(rights).getByRole('listitem')).toHaveTextContent('Ask us to delete your data');
     expect(screen.queryByText(/<h2>/)).not.toBeInTheDocument();
   });
   it('adds an on-this-page list that links to each section', async () => {
     vi.mocked(apiClient.get).mockResolvedValueOnce({ id: '1', key: 'privacy', title: 'Privacy notice', body });
     setup();
+    await screen.findByText('Short intro.');
     const nav = await screen.findByRole('navigation', { name: 'On this page' });
     const links = within(nav).getAllByRole('link');
     expect(links.map((l) => l.textContent)).toEqual(['What we collect', 'Your rights']);

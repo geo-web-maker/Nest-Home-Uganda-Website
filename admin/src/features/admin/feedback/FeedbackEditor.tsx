@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { fieldProblems } from '../../../admin-native/connection';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -126,7 +127,7 @@ export function FeedbackEditor({ form, canWrite }: Props) {
     },
     onError: (error) => {
       setFieldErrors(error instanceof ApiError ? error.fields : {});
-      setMessage({ ok: false, text: t('feedback.editor.saveError') });
+      setMessage({ ok: false, text: fieldProblems(error) ?? t('feedback.editor.saveError') });
     },
   });
 
@@ -136,7 +137,7 @@ export function FeedbackEditor({ form, canWrite }: Props) {
       await queryClient.invalidateQueries({ queryKey: formsKey });
       navigate('/feedback', { replace: true });
     },
-    onError: () => setMessage({ ok: false, text: t('feedback.editor.saveError') }),
+    onError: (error) => setMessage({ ok: false, text: fieldProblems(error) ?? t('feedback.editor.saveError') }),
   });
 
   const patchQuestion = (key: string, patch: Partial<DraftQuestion>) =>

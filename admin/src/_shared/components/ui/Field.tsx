@@ -150,7 +150,13 @@ export const Field = forwardRef<FieldElement, FieldProps>(function Field(props, 
     <div className={cx(styles.field, className)}>
       <label className={styles.label} htmlFor={id}>
         {label}
-        {required ? ` ${requiredLabel}` : ''}
+        {/* A red star for the eye, the word for screen readers. */}
+        {required ? (
+          <>
+            <span className={styles.star} aria-hidden="true" />{' '}
+            <span className={styles.srOnly}>{requiredLabel}</span>
+          </>
+        ) : null}
       </label>
       {control}
       {error ? (
