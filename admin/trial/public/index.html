@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Practice trial</title>
+    <style>
+      html, body { margin: 0; height: 100%; font-family: sans-serif; }
+      body { display: flex; flex-direction: column; }
+      #results { padding: 8px 12px; border-bottom: 2px solid #0b2e2a; font-size: 14px; }
+      #results p { margin: 2px 0; }
+      iframe { flex: 1; border: 0; width: 100%; }
+    </style>
+  </head>
+  <body>
+    <div id="results">Starting the sealed screen...</div>
+    <iframe id="frame" name="nest-demo" title="Sealed practice screen" sandbox="allow-scripts"></iframe>
+    <script src="host.js"></script>
+  </body>
+</html>
