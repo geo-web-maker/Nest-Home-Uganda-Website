@@ -4,6 +4,7 @@
     "admin": "Staff admin app (React 18 + Vite + TypeScript PWA, Capacitor for Android). Dev port 5175. Served at admin.bhcug.com.",
     "admin/assets": "Source icons for the admin Android app.",
     "admin/e2e": "Playwright specs for the admin app (native shell, accessibility, responsive, reference fidelity).",
+    "admin/practice": "Practice frame bundle: a single classic script built into dist/ beside the app.",
     "admin/public": "Static files copied as-is: fonts, icons, _headers, _redirects.",
     "admin/scripts": "Helper scripts for the admin route prefix work (classify, drop prefix, dump routes).",
     "admin/src": "Admin app source. Pages are in features/admin, shared UI is in components/admin, copied code is in _shared and shared.",
@@ -60,7 +61,8 @@
     "nurse/worker": "Cloudflare Worker that serves the app and proxies /api/* to the backend. Same code as the other three Workers (a test keeps them identical).",
     "shared/guide": "Shared host/frame practice demo, strict lockdown, scope-filtered tour engine and safety tests.",
     "admin/src/demo": "Guarded Phase 0 admin demo entry and fixture server; mounts the real admin clients workspace.",
-    "nurse/src/demo": "Guarded Phase 0 nurse demo entry and fixture server; mounts the real nurse Today screen."
+    "nurse/src/demo": "Guarded Phase 0 nurse demo entry and fixture server; mounts the real nurse Today screen.",
+    "admin/trial": "Trial of the sealed practice frame, not part of the app"
   },
   "child_roots": {
     "backend/app/modules": {
@@ -84,6 +86,7 @@
       "faqs": "FAQ content.",
       "field": "Field events from the nurse app. Append-only and idempotent by client_op_id.",
       "field_ops": "Idempotency receipts for offline operations uploaded by the nurse app.",
+      "guide_checks": "Practice tour test records and sign-off.",
       "flags": "Care flags (models and rules).",
       "geo": "Pure location calculations shared by field and admin workflows (rules.py).",
       "jobs": "Public job listings and their administration.",

@@ -37,6 +37,7 @@
   },
   "include": [
     "src",
+    "practice",
     "e2e",
     "vite.config.ts",
     "playwright.config.ts",
