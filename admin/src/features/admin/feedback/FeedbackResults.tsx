@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pagination } from '../../../components/admin/Pagination';
@@ -122,7 +123,7 @@ export function FeedbackResults({ form }: { form: FormDetail }) {
           </Button>
         </div>
       </div>
-      {exportError && <p className={styles.bad} role="alert">{t('feedback.results.exportError')}</p>}
+      {exportError && <Notice tone="error">{t('feedback.results.exportError')}</Notice>}
 
       {data && data.total === 0 ? (
         <p className={styles.muted}>{t('feedback.results.none')}</p>

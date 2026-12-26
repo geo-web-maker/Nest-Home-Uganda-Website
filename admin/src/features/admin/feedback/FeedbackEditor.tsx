@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { fieldProblems } from '../../../admin-native/connection';
 import { useEffect, useRef, useState } from 'react';
@@ -241,7 +242,7 @@ export function FeedbackEditor({ form, canWrite }: Props) {
             </Button>
           </div>
           <p className={styles.muted}>{t('feedback.editor.sampleHelp')}</p>
-          {sampleError && <p className={styles.bad} role="alert">{t('feedback.editor.sampleError')}</p>}
+          {sampleError && <Notice tone="error">{t('feedback.editor.sampleError')}</Notice>}
         </section>
       )}
 
@@ -409,7 +410,7 @@ export function FeedbackEditor({ form, canWrite }: Props) {
         </div>
       )}
       {canWrite && form && confirmDelete && (
-        <div className={styles.danger} role="alert">
+        <Notice tone="error">
           <p>{t('feedback.editor.deleteConfirm')}</p>
           <div className={styles.row}>
             <Button variant="danger" type="button" onClick={() => remove.mutate()} disabled={remove.isPending}>
@@ -419,7 +420,7 @@ export function FeedbackEditor({ form, canWrite }: Props) {
               {t('feedback.editor.deleteNo')}
             </Button>
           </div>
-        </div>
+        </Notice>
       )}
     </form>
   );

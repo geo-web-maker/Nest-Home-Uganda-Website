@@ -88,10 +88,8 @@ export function TestClientPanel({ status, onChanged }: { status: TestClientStatu
           <div className={styles.actions}>
             <Button size="compact" disabled={run.isPending} onClick={() => days(1)}>Next day</Button>
             <Button size="compact" variant="outline" disabled={run.isPending} onClick={() => days(-1)}>Previous day</Button>
-            <label className={styles.field}>Days to move
-              <input type="number" aria-label="Days to move" min={1} max={s.max_step_days} value={step}
+            <Field label="Days to move" type="number" aria-label="Days to move" min={1} max={s.max_step_days} value={step}
                 onChange={(e) => setStep(Math.max(1, Math.min(s.max_step_days, Number(e.target.value) || 1)))} />
-            </label>
             <Button size="compact" variant="outline" disabled={run.isPending} onClick={() => days(step)}>Skip forward</Button>
             <Button size="compact" variant="outline" disabled={run.isPending} onClick={() => days(-step)}>Skip back</Button>
             <Button size="compact" variant="outline" disabled={run.isPending || off === 0} onClick={() => run.mutate({ path: '/days', body: { back_to_today: true }, note: 'Back to today.' })}>Back to today</Button>
@@ -115,9 +113,9 @@ export function TestClientPanel({ status, onChanged }: { status: TestClientStatu
             <legend><strong>Client home (for check-in checks)</strong></legend>
             <p className={styles.help}>{s.place ? `Now ${s.place.lat.toFixed(5)}, ${s.place.lng.toFixed(5)}, radius ${s.place.radius_m} m.` : 'Not set.'} Put it where you are testing from so check-ins read as verified.</p>
             <div className={styles.fields}>
-              <label className={styles.field}>Latitude<input inputMode="decimal" value={place.lat} onChange={(e) => setPlace({ ...place, lat: e.target.value })} placeholder="0.3476" /></label>
-              <label className={styles.field}>Longitude<input inputMode="decimal" value={place.lng} onChange={(e) => setPlace({ ...place, lng: e.target.value })} placeholder="32.5825" /></label>
-              <label className={styles.field}>Radius in metres (50 to 1000)<input inputMode="numeric" value={place.radius} onChange={(e) => setPlace({ ...place, radius: e.target.value })} /></label>
+              <Field label="Latitude" inputMode="decimal" value={place.lat} onChange={(e) => setPlace({ ...place, lat: e.target.value })} placeholder="0.3476" />
+              <Field label="Longitude" inputMode="decimal" value={place.lng} onChange={(e) => setPlace({ ...place, lng: e.target.value })} placeholder="32.5825" />
+              <Field label="Radius in metres (50 to 1000)" inputMode="numeric" value={place.radius} onChange={(e) => setPlace({ ...place, radius: e.target.value })} />
             </div>
             <div className={styles.actions}>
               <Button size="compact" variant="outline" disabled={run.isPending || !place.lat || !place.lng}

@@ -199,9 +199,9 @@ export function PushDiagnosticsSection() {
         <h4>Add a nurse profile to an existing account</h4>
         <p className={styles.help}>For an admin who is also a nurse. Super administrator only. The account keeps its admin permissions and gains the nurse app permissions.</p>
         <div className={styles.fields}>
-          <label className={styles.field}>Account e-mail<input value={addEmail} onChange={(event) => setAddEmail(event.target.value)} autoComplete="off" /></label>
-          <label className={styles.field}>Staff number (leave blank to assign one)<input value={addStaff} onChange={(event) => setAddStaff(event.target.value)} autoComplete="off" /></label>
-          <label className={styles.field}>Supervisor user id (optional)<input value={addSupervisor} onChange={(event) => setAddSupervisor(event.target.value)} autoComplete="off" /></label>
+          <Field label="Account e-mail" value={addEmail} onChange={(event) => setAddEmail(event.target.value)} autoComplete="off" />
+          <Field label="Staff number (leave blank to assign one)" value={addStaff} onChange={(event) => setAddStaff(event.target.value)} autoComplete="off" />
+          <Field label="Supervisor user id (optional)" value={addSupervisor} onChange={(event) => setAddSupervisor(event.target.value)} autoComplete="off" />
         </div>
         <div className={styles.actions}><Button disabled={!addEmail.trim() || (addStaff.trim().length > 0 && addStaff.trim().length < 2) || busy !== ''} onClick={() => void addNurseProfile()}>{busy === 'add-nurse' ? 'Adding…' : 'Add nurse profile'}</Button></div>
         {addDone ? <Notice tone="success"><p>{addDone}</p></Notice> : null}
@@ -210,9 +210,7 @@ export function PushDiagnosticsSection() {
       <div className={styles.block}>
         <h3>2. Why did this person get nothing?</h3>
         <p className={styles.help}>Enter an e-mail address. It walks every gate a mail notification passes and shows their phones.</p>
-        <label className={styles.field}>E-mail or user id
-          <input value={person} onChange={(event) => setPerson(event.target.value)} autoComplete="off" />
-        </label>
+        <Field label="E-mail or user id" value={person} onChange={(event) => setPerson(event.target.value)} autoComplete="off" />
         <div className={styles.actions}>
           <Button disabled={!person.trim() || busy !== ''} onClick={() => void runExplain()}>{busy === 'explain' ? 'Checking…' : 'Explain'}</Button>
           <Button variant="outline" disabled={busy !== ''} onClick={() => void loadDevices()}>{busy === 'devices' ? <LoadingNote inline>Loading…</LoadingNote> : person.trim() ? 'Show their phones' : 'Show all phones'}</Button>
@@ -223,8 +221,8 @@ export function PushDiagnosticsSection() {
       <div className={styles.block}>
         <h3>3. Send a test</h3>
         <div className={styles.fields}>
-          <label className={styles.field}>Title<input value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} /></label>
-          <label className={styles.field}>Message<input value={body} maxLength={300} onChange={(event) => setBody(event.target.value)} /></label>
+          <Field label="Title" value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} />
+          <Field label="Message" value={body} maxLength={300} onChange={(event) => setBody(event.target.value)} />
         </div>
         <Checkbox checked={critical} onChange={(event) => setCritical(event.target.checked)} label="Send on the urgent channel" />
         <p className={styles.help}>"Dry run" asks Google to validate the key, project and token without delivering anything. "Send" shows Google's exact answer. Close the app first, so Android shows the notification.</p>

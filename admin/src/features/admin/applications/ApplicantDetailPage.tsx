@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useState } from 'react';
@@ -108,12 +109,12 @@ export function ApplicantDetailPage() {
   });
   if (item.isError)
     return (
-      <div role="alert">
+      <Notice tone="error">
         <p>{t('applications.detail.error')}</p>
         <ButtonGroup><Button variant="outline" onClick={() => void item.refetch()}>
           {t('common.retry')}
         </Button></ButtonGroup>
-      </div>
+      </Notice>
     );
   if (!item.data) return <LoadingNote>{t('applications.detail.loading')}</LoadingNote>;
   const application = item.data;
@@ -215,7 +216,7 @@ export function ApplicantDetailPage() {
             </Button>
           ) : null}
           </ButtonGroup>
-          {cv.isError && <p role="alert">{t('applications.detail.cvError')}</p>}
+          {cv.isError && <Notice tone="error">{t('applications.detail.cvError')}</Notice>}
         </section>
         <section className={styles.panel}>
           <h2>Education</h2>
@@ -273,7 +274,7 @@ export function ApplicantDetailPage() {
               Open licence card
             </Button></ButtonGroup>
           )}
-          {file.isError && <p role="alert">We could not open that file.</p>}
+          {file.isError && <Notice tone="error">We could not open that file.</Notice>}
         </section>
         <section className={styles.panel}>
           <h2>{t('applications.detail.review')}</h2>
@@ -369,7 +370,7 @@ export function ApplicantDetailPage() {
                 )}
               </>
             )}
-            {update.isError && <p role="alert">{t('applications.detail.updateError')}</p>}
+            {update.isError && <Notice tone="error">{t('applications.detail.updateError')}</Notice>}
             <ButtonGroup flush><Button
               type="submit"
               data-guide="admin.dialogAction"
@@ -413,7 +414,7 @@ export function ApplicantDetailPage() {
             <Button type="submit" disabled={!canWrite || addNote.isPending || !note.trim()}>
               Add note
             </Button>
-            {addNote.isError && <p role="alert">{t('applications.detail.noteError')}</p>}
+            {addNote.isError && <Notice tone="error">{t('applications.detail.noteError')}</Notice>}
           </form>
           <ol className={styles.timeline}>
             {application.events.map((event, index) => (

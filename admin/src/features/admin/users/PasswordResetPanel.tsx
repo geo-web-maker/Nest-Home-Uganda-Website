@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import type { Dispatch, SetStateAction } from 'react';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { Button } from '@shared/components/ui/Button';
@@ -41,7 +42,7 @@ export function PasswordResetPanel({
           />
         ))}
       </fieldset>
-      {errorText && <p role="alert">{errorText}</p>}
+      {errorText && <Notice tone="error">{errorText}</Notice>}
       <ButtonGroup>
         <Button type="button" disabled={isPending || resetDelivery.length === 0} onClick={onSubmit}>
           {t('users.resetSend')}

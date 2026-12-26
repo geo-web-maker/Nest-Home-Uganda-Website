@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
 import { pickNurse } from './pickers';
@@ -400,8 +401,8 @@ export function CareWorkspace() {
           label: String((copy.tabs as Record<string, unknown> | undefined)?.[value] ?? CARE_TAB_LABELS[value]),
         }))}
       />
-      {error && <p role="alert">{error}</p>}
-      {actionMessage && <p role="status">{actionMessage}</p>}
+      {error && <Notice tone="error">{error}</Notice>}
+      {actionMessage && <Notice tone="info">{actionMessage}</Notice>}
       {loading && <LoadingNote>{String(copy.loading ?? 'Loading care data')}</LoadingNote>}
 
       {tab === 'places' && (

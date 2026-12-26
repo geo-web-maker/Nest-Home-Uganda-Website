@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LoadingScreen } from '../../../components/admin/LoadingScreen';
 import { useEffect, useState } from 'react';
@@ -150,9 +151,9 @@ export function LoginPage() {
           {...bind('password')}
         />
         {formError && (
-          <p className={styles.error} role="alert">
+          <Notice tone="error">
             {formError}
-          </p>
+          </Notice>
         )}
         <ButtonGroup flush>
         <Button type="submit" fullWidth arrow disabled={isSubmitting}>

@@ -19,7 +19,7 @@ type CardPosition = 'top' | 'bottom' | 'middle';
 
 const HIGHLIGHT = 'nest-guide-highlight';
 /** How long a review step's card stays open before it shrinks out of the way. */
-const COLLAPSE_AFTER_MS = 6000;
+const COLLAPSE_AFTER_MS = 8000;
 export const ANCHOR_WAIT_MS = 4000;
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -36,6 +36,25 @@ function findAnchor(anchor?: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-guide="${anchor.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`);
 }
 
+/** The ring's box: the target plus a margin, stopped at any fixed header or bottom bar over it. */
+function ringBox(target: HTMLElement): { top: number; left: number; width: number; height: number } | null {
+  const rect = target.getBoundingClientRect();
+  let top = rect.top - 7;
+  let bottom = rect.bottom + 7;
+  const x = Math.min(Math.max(rect.left + rect.width / 2, 0), window.innerWidth - 1);
+  for (const edge of [rect.top, rect.bottom - 1]) {
+    const y = Math.min(Math.max(edge, 0), window.innerHeight - 1);
+    let node = document.elementFromPoint?.(x, y) ?? null;
+    if (!node || target.contains(node) || node.closest('.nest-guide-tour')) continue;
+    while (node && node !== document.body && !['fixed', 'sticky'].includes(window.getComputedStyle(node).position)) node = node.parentElement;
+    if (!node || node === document.body || node.contains(target)) continue;
+    const bar = node.getBoundingClientRect();
+    if (bar.top + bar.height / 2 < window.innerHeight / 2) top = Math.max(top, bar.bottom);
+    else bottom = Math.min(bottom, bar.top);
+  }
+  return bottom > top ? { top, left: rect.left - 7, width: rect.width + 14, height: bottom - top } : null;
+}
+
 export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = false, onFinish, onSection }: Props) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -49,6 +68,8 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
   const [collapsed, setCollapsed] = useState(false);
   const [keepOpen, setKeepOpen] = useState(false);
   const [ring, setRing] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+  // Set when the last action of a section has been done, so the person sees it worked.
+  const [wellDone, setWellDone] = useState(false);
   const cardRef = useRef<HTMLElement>(null);
   const previousTarget = useRef<HTMLElement | null>(null);
   const finished = useRef(false);
@@ -89,15 +110,16 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
   }, [availableTours, initialTour, finish]);
 
   useEffect(() => {
-    if (!currentTour) return;
+    // Stay on the page the last action opened.
+    if (!currentTour || wellDone) return;
     const expectedPath = currentStep?.path ?? currentTour.path;
     if (currentStep?.advance?.event === 'click' && actionNavigation.current) return;
     if (location.pathname === expectedPath) return;
     navigate(expectedPath, { replace: true });
-  }, [currentTour, currentStep, location.pathname, navigate]);
+  }, [currentTour, currentStep, location.pathname, navigate, wellDone]);
 
   useEffect(() => {
-    if (!currentTour || !currentStep) return;
+    if (!currentTour || !currentStep || wellDone) return;
     if (currentStep.advance?.event === 'click' && actionNavigation.current) return;
     setAdvanced(false);
     setTarget(null);
@@ -143,32 +165,43 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
     startTimer();
     sync();
     return () => { observer.disconnect(); window.clearTimeout(timer); };
-  }, [currentTour, currentStep, location.pathname]);
+  }, [currentTour, currentStep, location.pathname, wellDone]);
 
   useEffect(() => () => previousTarget.current?.classList.remove('nest-guide-highlight'), []);
 
-  const goNext = useCallback(() => {
-    if (!currentTour) return;
-    if (stepIndex < currentTour.steps.length - 1) {
-      setStepIndex((value) => value + 1);
-      return;
-    }
-    const count = (steps: Set<string>) => [...steps].filter((id) => id.startsWith(`${currentTour.key}#`)).length;
-    onSection?.({ key: currentTour.key, version: currentTour.version, skipped: count(skippedSteps.current), missing: count(missingSteps.current) });
+  const moveOn = useCallback(() => {
+    setWellDone(false);
     if (tourIndex < queue.length - 1) {
       setTourIndex((value) => value + 1);
       setStepIndex(0);
       return;
     }
     finish('complete');
-  }, [currentTour, stepIndex, tourIndex, queue.length, finish, onSection]);
+  }, [tourIndex, queue.length, finish]);
+
+  const goNext = useCallback((byAction = false) => {
+    if (!currentTour || wellDone) return;
+    if (stepIndex < currentTour.steps.length - 1) {
+      setStepIndex((value) => value + 1);
+      return;
+    }
+    const count = (steps: Set<string>) => [...steps].filter((id) => id.startsWith(`${currentTour.key}#`)).length;
+    onSection?.({ key: currentTour.key, version: currentTour.version, skipped: count(skippedSteps.current), missing: count(missingSteps.current) });
+    if (byAction) {
+      previousTarget.current?.classList.remove(HIGHLIGHT);
+      setTarget(null);
+      setWellDone(true);
+      return;
+    }
+    moveOn();
+  }, [currentTour, stepIndex, wellDone, moveOn, onSection]);
 
   useEffect(() => {
     if (missingAnchor && currentTour) missingSteps.current.add(`${currentTour.key}#${stepIndex}`);
   }, [missingAnchor, currentTour, stepIndex]);
 
   useEffect(() => {
-    if (!currentStep?.advance) return;
+    if (!currentStep?.advance || wellDone) return;
     // Wait for the target. A click elsewhere (including this card) must not count.
     if (currentStep.anchor && !target) return;
     const node: HTMLElement | Document = target ?? document;
@@ -186,13 +219,13 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
         window.setTimeout(() => {
           actionNavigation.current = false;
           setAdvanced(false);
-          goNext();
+          goNext(true);
         }, 0);
       }
     };
     node.addEventListener(eventName, advance, true);
     return () => node.removeEventListener(eventName, advance, true);
-  }, [currentStep, target, goNext]);
+  }, [currentStep, target, goNext, wellDone]);
 
   useEffect(() => {
     const card = cardRef.current;
@@ -207,6 +240,11 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
     setKeepOpen(false);
   }, [currentTour, currentStep]);
 
+  // Keep keyboard focus on the bubble when the card shrinks.
+  useEffect(() => {
+    if (collapsed) cardRef.current?.querySelector('button')?.focus({ preventScroll: true });
+  }, [collapsed]);
+
   // Review steps only: an action step keeps its instruction on screen.
   useEffect(() => {
     if (!currentStep || currentStep.advance || missingAnchor || collapsed || keepOpen) return undefined;
@@ -218,9 +256,9 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
   useEffect(() => {
     if (!target) { setRing(null); return undefined; }
     const place = () => {
-      const { top, left, width, height } = target.getBoundingClientRect();
-      setRing((old) => (old && old.top === top && old.left === left && old.width === width && old.height === height
-        ? old : { top, left, width, height }));
+      const next = ringBox(target);
+      setRing((old) => (old && next && old.top === next.top && old.left === next.left && old.width === next.width && old.height === next.height
+        ? old : next));
     };
     place();
     const timer = window.setInterval(place, 200);
@@ -280,6 +318,34 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
   }, [currentTour, currentStep, target]);
 
   if (!currentTour || !currentStep) return null;
+  if (wellDone) {
+    // A guide for the page the last action opened, if there is one.
+    const here = availableTours.find((tour) => tour.key !== currentTour.key
+      && (location.pathname === tour.path || (tour.path !== '/' && location.pathname.startsWith(`${tour.path}/`))));
+    const inFullTour = tourIndex < queue.length - 1;
+    const openHere = () => {
+      if (!here) return;
+      setQueue([here]);
+      setTourIndex(0);
+      setStepIndex(0);
+      setWellDone(false);
+    };
+    return <div className="nest-guide-tour" aria-live="polite">
+      <section className="nest-guide-tour__card nest-guide-tour__card--bottom" role="dialog" aria-modal="false" aria-labelledby="nest-guide-tour-title">
+        <h2 id="nest-guide-tour-title">{copy.wellDone}</h2>
+        <p>{here && !inFullTour ? copy.wellDoneGuide : copy.wellDoneBody}</p>
+        <div className="nest-guide-tour__controls">
+          {inFullTour ? <>
+            <button type="button" className="nest-guide-tour__quiet" onClick={() => finish('stopped')}>{copy.exit}</button>
+            <button type="button" className="nest-guide-tour__primary" autoFocus onClick={moveOn}>{copy.nextSection}</button>
+          </> : here ? <>
+            <button type="button" className="nest-guide-tour__quiet" onClick={moveOn}>{copy.exit}</button>
+            <button type="button" className="nest-guide-tour__primary" autoFocus onClick={openHere}>{copy.openGuide}</button>
+          </> : <button type="button" className="nest-guide-tour__primary" autoFocus onClick={moveOn}>{copy.exit}</button>}
+        </div>
+      </section>
+    </div>;
+  }
   const stepNumber = stepIndex + 1;
   const totalSteps = currentTour.steps.length;
   const overallNumber = queue.slice(0, tourIndex).reduce((total, tour) => total + tour.steps.length, 0) + stepNumber;
@@ -294,20 +360,27 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
     <section
       ref={cardRef}
       className={`nest-guide-tour__card nest-guide-tour__card--${position}${collapsed ? ' nest-guide-tour__card--collapsed' : ''}`}
-      onPointerDown={() => setKeepOpen(true)}
+      onPointerDown={collapsed ? undefined : () => setKeepOpen(true)}
       role="dialog"
       aria-modal="false"
       aria-labelledby="nest-guide-tour-title"
       aria-describedby="nest-guide-tour-body"
     >
+      {collapsed ? (
+        <button type="button" className="nest-guide-tour__bubble" aria-expanded={false} onClick={() => { setKeepOpen(true); setCollapsed(false); }}>
+          <span id="nest-guide-tour-title" className="nest-guide-tour__sr">{title}</span>
+          {copy.step} {overallNumber} {copy.of} {overallTotal}
+        </button>
+      ) : <>
       <div className="nest-guide-tour__meta">
         <span>{overallNumber} {copy.of} {overallTotal}</span>
         {queue.length > 1 && <span>{currentTour.key}</span>}
-        <button type="button" className="nest-guide-tour__close nest-guide-tour__toggle" aria-expanded={!collapsed} onClick={() => { setKeepOpen(true); setCollapsed((value) => !value); }}>{collapsed ? copy.show : copy.hide}</button>
+        <button type="button" className="nest-guide-tour__close nest-guide-tour__toggle" onClick={() => setCollapsed(true)}>{copy.hide}</button>
         <button type="button" className="nest-guide-tour__close" aria-label={copy.close} onClick={() => finish('stopped')}>{copy.close}</button>
       </div>
       <h2 id="nest-guide-tour-title">{title}</h2>
       <p id="nest-guide-tour-body">{body}</p>
+      {!currentStep.advance && !missingAnchor && !keepOpen && <p className="nest-guide-tour__hint">{copy.bubbleHint}</p>}
       <div className="nest-guide-tour__controls">
         <button type="button" className="nest-guide-tour__quiet" onClick={back} disabled={tourIndex === 0 && stepIndex === 0}>{copy.back}</button>
         <button type="button" className="nest-guide-tour__quiet" onClick={skip}>{copy.skip}</button>
@@ -319,6 +392,7 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
         <span>{currentStep.advance && !canAdvance ? copy.tryAction : `Tour: ${currentTour.key}`}</span>
         <button type="button" className="nest-guide-tour__stop" onClick={() => finish('stopped')}>{copy.stop}</button>
       </div>
+      </>}
     </section>
     {missingAnchor && <span className="nest-guide-tour__missing" role="status">{copy.missing}</span>}
   </div>;

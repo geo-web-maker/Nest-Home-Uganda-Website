@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { dialogs } from '@shared/lib/dialogs';
 import { useMemo, useState } from 'react';
@@ -258,7 +259,7 @@ export function UsersPage() {
         }
       />
       {users.isError || scopes.isError || presets.isError ? (
-        <div role="alert">
+        <Notice tone="error">
           <p>{t('users.error')}</p>
           <ButtonGroup><Button
             variant="outline"
@@ -270,7 +271,7 @@ export function UsersPage() {
           >
             {t('common.retry')}
           </Button></ButtonGroup>
-        </div>
+        </Notice>
       ) : !users.data || !scopes.data || !presets.data ? (
         <LoadingNote>{t('users.loading')}</LoadingNote>
       ) : (

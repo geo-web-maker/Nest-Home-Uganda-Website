@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/Button';
@@ -62,7 +63,7 @@ export function NoAccessPage({ access: suppliedAccess, accessError = '' }: Props
           <p>This account is not authorised to use the admin app, but it is authorised for the nurse app.</p>
           <ButtonGroup flush><Button type="button" disabled={busy} onClick={() => void openNurseApp()}>{busy ? 'Opening…' : 'Open nurse app'}</Button></ButtonGroup>
         </> : null}
-        {message ? <p role="alert">{message}</p> : null}
+        {message ? <Notice tone="error">{message}</Notice> : null}
         <ButtonGroup flush>
         {accessError && <Button type="button" variant="outline" onClick={() => window.location.reload()}>Retry access check</Button>}
         <Button type="button" variant="outline" onClick={() => void logout()}>{t('noAccess.signOut')}</Button>

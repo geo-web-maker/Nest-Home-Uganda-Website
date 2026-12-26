@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -81,7 +82,7 @@ export function FeedbackInvites({ form, canWrite }: { form: FormDetail; canWrite
         )
       )}
       {form.status !== 'open' && <p className={styles.muted}>{t('feedback.invites.notOpen')}</p>}
-      {error && <p className={styles.bad} role="alert">{t('feedback.invites.error')}</p>}
+      {error && <Notice tone="error">{t('feedback.invites.error')}</Notice>}
 
       {invites.data && invites.data.length === 0 && <p className={styles.muted}>{t('feedback.invites.none')}</p>}
       <ul className={styles.responseList} aria-label={t('feedback.invites.listLabel')}>

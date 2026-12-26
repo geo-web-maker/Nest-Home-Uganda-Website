@@ -87,7 +87,7 @@ export function NurseDetailPage() {
   }
 
   if (loading) return <section className="admin-page"><LoadingNote>Loading nurse details…</LoadingNote></section>;
-  if (!details) return <section className="admin-page"><p role="alert">{error || 'Nurse not found.'}</p><ButtonGroup><BackButton onClick={() => navigate('/care/nurses')} label="Back to nurses" /></ButtonGroup></section>;
+  if (!details) return <section className="admin-page"><Notice tone="error">{error || 'Nurse not found.'}</Notice><ButtonGroup><BackButton onClick={() => navigate('/care/nurses')} label="Back to nurses" /></ButtonGroup></section>;
 
   const nurse = details.profile;
   const licenceExpiry = nurse.unmc_licence_expiry;

@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@shared/components/ui/Button';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
@@ -37,7 +38,7 @@ export function RestoreDrillPanel() {
     <div className={styles.card} data-guide="admin.record">
       <h3>Phase 2: automatic restore check</h3>
       <p className={styles.sectionMeta}>After the nightly backup, the latest archive is restored into a temporary database, compared with live data, then removed. Live data is only read.</p>
-      {status.isError ? <p role="alert" className={styles.formError}>{friendlyError(status.error, 'Restore check results could not be loaded.')}</p> : null}
+      {status.isError ? <Notice tone="error">{friendlyError(status.error, 'Restore check results could not be loaded.')}</Notice> : null}
       <div className={styles.markerGrid}>
         {(['primary', 'care'] as const).map((label) => {
           const drill = status.data?.results?.[label];
@@ -57,7 +58,7 @@ export function RestoreDrillPanel() {
           </div>;
         })}
       </div>
-      {run.isError ? <p role="alert" className={styles.formError}>{friendlyError(run.error, 'The restore check did not run.')}</p> : null}
+      {run.isError ? <Notice tone="error">{friendlyError(run.error, 'The restore check did not run.')}</Notice> : null}
       <ButtonGroup>
         <Button variant="outline" loading={running} disabled={running} onClick={() => run.mutate()}>
           {running ? 'Checking restore…' : 'Run restore check now'}

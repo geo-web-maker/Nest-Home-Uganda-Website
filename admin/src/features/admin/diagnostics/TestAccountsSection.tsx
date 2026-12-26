@@ -105,8 +105,8 @@ export function TestAccountsSection() {
                 <legend><strong>Where their email and SMS go</strong></legend>
                 <p className={styles.help}>Default: nowhere. Choose "Real, to my list only" and your own address or number receives the message, marked [TEST]. Nobody else ever does.</p>
                 <div className={styles.fields}>
-                  <label className={styles.field}>Emails (up to 5)<input value={emails ?? config.emails.join(', ')} onChange={(e) => setEmails(e.target.value)} placeholder="you@example.com" /></label>
-                  <label className={styles.field}>Phones, +country code (up to 5)<input value={phones ?? config.phones.join(', ')} onChange={(e) => setPhones(e.target.value)} placeholder="+256700000000" /></label>
+                  <Field label="Emails (up to 5)" value={emails ?? config.emails.join(', ')} onChange={(e) => setEmails(e.target.value)} placeholder="you@example.com" />
+                  <Field label="Phones, +country code (up to 5)" value={phones ?? config.phones.join(', ')} onChange={(e) => setPhones(e.target.value)} placeholder="+256700000000" />
                 </div>
                 <div className={styles.actions}>
                   <Button variant={config.delivery === 'sink' ? 'primary' : 'outline'} size="compact" disabled={change.isPending} onClick={() => saveDelivery('sink')}>Nowhere</Button>

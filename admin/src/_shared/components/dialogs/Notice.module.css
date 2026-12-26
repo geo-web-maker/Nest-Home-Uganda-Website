@@ -58,3 +58,6 @@
 @media (min-width: 700px) {
   .floating { bottom: 1.25rem; max-width: min(32rem, calc(100vw - 2rem)); }
 }
+
+/* A passing confirmation is lifted by its shadow, not boxed. Errors and warnings keep their edge. */
+.floating:not(.error):not(.warning) { border-color: transparent; }

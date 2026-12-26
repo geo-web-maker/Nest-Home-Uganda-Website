@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { FilterTabs } from '../../../components/admin/FilterTabs';
@@ -8,7 +9,6 @@ import { hasScopes } from '../auth/hasScopes';
 import { useAuth } from '../auth/useAuth';
 import { FeedbackEditor } from './FeedbackEditor';
 import { FeedbackResults } from './FeedbackResults';
-import styles from './Feedback.module.css';
 import { useForm } from './useFeedback';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
@@ -26,12 +26,12 @@ export function FeedbackFormPage() {
 
   if (!isNew && form.isError && !form.data) {
     return (
-      <div className={styles.error} role="alert">
+      <Notice tone="error">
         <p>{t('feedback.page.loadError')}</p>
         <ButtonGroup flush><Button type="button" variant="outline" onClick={() => void form.refetch()}>
           {t('feedback.retry')}
         </Button></ButtonGroup>
-      </div>
+      </Notice>
     );
   }
 

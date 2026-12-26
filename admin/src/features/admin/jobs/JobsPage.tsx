@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +9,6 @@ import { Badge } from '@shared/components/ui/Badge';
 import { Button } from '@shared/components/ui/Button';
 import { apiClient } from '@shared/lib/api/client';
 import type { JobAdmin, JobPage } from './types';
-import styles from './JobsPage.module.css';
 import { useAuth } from '../auth/useAuth';
 import { hasScopes } from '../auth/hasScopes';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
@@ -58,12 +58,12 @@ export function JobsPage() {
         }
       />
       {jobs.isError ? (
-        <div className={styles.error} role="alert">
+        <Notice tone="error">
           <p>{t('jobs.error')}</p>
           <ButtonGroup flush><Button variant="outline" onClick={() => void jobs.refetch()}>
             {t('common.retry')}
           </Button></ButtonGroup>
-        </div>
+        </Notice>
       ) : (
         <>
           <DataTable

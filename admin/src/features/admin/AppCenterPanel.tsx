@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@shared/components/ui/Button';
 import { NativeUpdater } from '../../admin-native/nativeUpdater';
@@ -33,7 +34,7 @@ export function AppCenterPanel() {
   return <article className="care-form" aria-labelledby="app-center-title">
     <h2 id="app-center-title" data-guide="admin.page">App Center</h2>
     {appAccess && <OtherAppSuggestion access={appAccess} permanent />}
-    {upgradeRequired && <p role="alert">The server needs a newer version of this app. Install the update below, then open the app again.</p>}
+    {upgradeRequired && <Notice tone="error">The server needs a newer version of this app. Install the update below, then open the app again.</Notice>}
     <dl className="nurse-facts" data-guide="admin.list">
       <div><dt>Running as</dt><dd>{CHANNEL_LABEL[channel]}</dd></div>
       <div><dt>App version</dt><dd>{installed.nativeVersion ?? installed.webVersion}</dd></div>
@@ -44,14 +45,14 @@ export function AppCenterPanel() {
       {checkedAt && <div><dt>Last checked</dt><dd>{checkedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</dd></div>}
     </dl>
     <p role="status">{phase.kind === 'checking' ? 'Checking for updates…' : nothingNew && phase.kind === 'idle' ? 'You have the latest version.' : ''}</p>
-    {phase.kind === 'error' && <p role="alert">{phase.message}</p>}
+    {phase.kind === 'error' && <Notice tone="error">{phase.message}</Notice>}
     {phase.kind === 'downloading' && <p>{phase.what === 'apk' ? 'Downloading the app update' : 'Downloading the latest screens'}… {phase.pct}% <progress value={phase.pct} max={100} aria-label="Download progress" /></p>}
     {phase.kind === 'installing' && <p role="status">{channel === 'native' ? 'Opening the installer. Confirm on the next screen.' : 'Updating…'}</p>}
 
     {stagedBundle && <div className="app-center-block">
       <h3>Version {stagedBundle} is ready</h3>
       <p>It is already downloaded. Restart to start using it. Otherwise it starts the next time you open the app.</p>
-      {restart === 'failed' && <p role="alert">Could not restart the app. Close it and open it again.</p>}
+      {restart === 'failed' && <Notice tone="error">Could not restart the app. Close it and open it again.</Notice>}
       <ButtonGroup flush stack><Button type="button" variant="forest" disabled={busy || restart === 'working'} onClick={() => void restartNow()}>{restart === 'working' ? 'Restarting…' : 'Restart now'}</Button></ButtonGroup>
     </div>}
     {channel === 'native' && bundle && <div className="app-center-block">

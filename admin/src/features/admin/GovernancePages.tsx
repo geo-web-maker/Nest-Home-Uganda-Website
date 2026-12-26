@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
@@ -87,7 +88,7 @@ export function AppReleasesPage() {
       <PageHeader title="App releases" />
 
       {!allowed && (
-        <p role="alert">Super administrator access is required to view or publish app releases.</p>
+        <Notice tone="error">Super administrator access is required to view or publish app releases.</Notice>
       )}
 
       {/* ── APK build store ──────────────────────────────────────────────── */}
@@ -96,10 +97,10 @@ export function AppReleasesPage() {
           <h2 className={styles.sectionTitle}>Build store</h2>
           {releases.isPending && <LoadingNote>Loading release records…</LoadingNote>}
           {releases.isError && (
-            <div role="alert" className={styles.sectionAlert}>
+            <Notice tone="error">
               <p>Release records could not be loaded. Check your access and API connection.</p>
               <ButtonGroup flush><Button variant="outline" onClick={() => void releases.refetch()}>Retry</Button></ButtonGroup>
-            </div>
+            </Notice>
           )}
           <AppBuildsPanel />
         </div>
@@ -128,8 +129,8 @@ export function AppReleasesPage() {
             </div>
             <Field kind="textarea" label="Release notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} rows={3} />
             <Checkbox label="Activate this release policy immediately" checked={active} onChange={(e) => setActive(e.target.checked)} />
-            {formError       && <p role="alert" className={styles.formError}>{formError}</p>}
-            {publish.isError && <p role="alert" className={styles.formError}>{formError || 'Release was not published.'}</p>}
+            {formError       && <Notice tone="error">{formError}</Notice>}
+            {publish.isError && <Notice tone="error">{formError || 'Release was not published.'}</Notice>}
             {publish.isSuccess && <p role="status" className={styles.formOk}>Release published successfully.</p>}
             <ButtonGroup flush><Button type="submit" data-guide="admin.action" disabled={publish.isPending}>
               {publish.isPending ? 'Publishing…' : 'Publish release'}
@@ -280,11 +281,11 @@ export function BackupsHealthPage() {
 
       {canManage && health.isPending ? <LoadingNote>Checking database, storage and GitHub backup configuration…</LoadingNote> : null}
       {canManage && health.isError ? (
-        <div role="alert" className={styles.card}>
+        <Notice tone="error">
           <h2>Live diagnostics could not be loaded</h2>
           <p>{friendlyError(health.error, 'The live health endpoint did not respond. Check API connectivity and system:manage access.')}</p>
           <ButtonGroup flush><Button variant="outline" onClick={() => void health.refetch()}>Try again</Button></ButtonGroup>
-        </div>
+        </Notice>
       ) : null}
 
       {canManage && health.data?.internal ? <>
@@ -332,7 +333,7 @@ export function BackupsHealthPage() {
             <h3>Run an internal backup test</h3>
             <p>This creates a new encrypted dump of the live primary/care database and uploads it to B2, then verifies the uploaded object and marker. It does not restore over, edit or delete the live database. This is a real backup operation and may consume storage and database resources.</p>
             <Checkbox label="I understand this will create and upload a fresh backup of the live database." checked={confirmInternal} onChange={(event) => setConfirmInternal(event.target.checked)} />
-            {internalRun.isError ? <p role="alert" className={styles.formError}>{friendlyError(internalRun.error, 'The internal backup did not complete.')}</p> : null}
+            {internalRun.isError ? <Notice tone="error">{friendlyError(internalRun.error, 'The internal backup did not complete.')}</Notice> : null}
             {internalRun.data ? <div role="status" className={internalRun.data.status === 'succeeded' ? styles.formOk : styles.formError}>
               <p>{internalRun.data.message}</p>
               <ul className={styles.statusList}>{Object.entries(internalRun.data.results).map(([label, result]) => <li key={label}>{label}: <strong>{result.status ?? 'unknown'}</strong>{result.documents !== undefined ? ` · ${result.documents} documents` : ''}{result.error ? ` · ${result.error}` : ''}{result.reason ? ` · ${result.reason}` : ''}</li>)}</ul>
@@ -386,7 +387,7 @@ export function BackupsHealthPage() {
             <p>This sends a workflow-dispatch request to <code>backup.yml</code>. By default, the workflow checks B2 markers and skips databases that already have a recent backup. Tick force to make GitHub run a fresh fallback dump even when markers are recent. The run needs GitHub Actions: write permission and valid repository secrets.</p>
             <Checkbox label="Force a fresh backup even when the existing marker is recent." checked={forceGithub} onChange={(event) => setForceGithub(event.target.checked)} />
             <Checkbox label="I understand this dispatches the backup workflow using the saved GitHub Actions secrets." checked={confirmGithub} onChange={(event) => setConfirmGithub(event.target.checked)} />
-            {githubRun.isError ? <p role="alert" className={styles.formError}>{friendlyError(githubRun.error, 'GitHub did not accept the workflow dispatch.')}</p> : null}
+            {githubRun.isError ? <Notice tone="error">{friendlyError(githubRun.error, 'GitHub did not accept the workflow dispatch.')}</Notice> : null}
             {githubRun.data ? <p role="status" className={styles.formOk}>Workflow dispatch accepted. <a href={githubRun.data.url} target="_blank" rel="noreferrer">Open GitHub Actions</a>. GitHub may take a short time to create the run entry.</p> : null}
             <ButtonGroup flush><Button disabled={!confirmGithub || !github?.configured || githubRun.isPending} loading={githubRun.isPending} onClick={() => githubRun.mutate()}>
               {githubRun.isPending ? 'Dispatching…' : 'Dispatch GitHub backup'}
@@ -419,7 +420,7 @@ export function PermissionsPage() {
   return <section className={styles.page}>
     <PageHeader title="Permissions" />
     {!current ? <LoadingNote>Loading current access…</LoadingNote> : null}
-    {(users.isError || scopes.isError) ? <div role="alert"><p>The permission matrix could not be fully loaded. Your account may lack users:read or the API may be unavailable.</p><ButtonGroup><Button variant="outline" onClick={() => { void users.refetch(); void scopes.refetch(); }}>Retry</Button></ButtonGroup></div> : null}
+    {(users.isError || scopes.isError) ? <Notice tone="error"><p>The permission matrix could not be fully loaded. Your account may lack users:read or the API may be unavailable.</p><ButtonGroup><Button variant="outline" onClick={() => { void users.refetch(); void scopes.refetch(); }}>Retry</Button></ButtonGroup></Notice> : null}
     {users.isPending || scopes.isPending ? <LoadingNote>Loading users and resource scopes…</LoadingNote> : null}
     {!users.isPending && !scopes.isPending && !users.isError && !scopes.isError ? <>
       <div className={styles.card}><p><strong>{userRows.length}</strong> users · <strong>{scopeRows.length}</strong> available scopes</p><Field label="Find a person" data-guide="admin.action" value={query} onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)} placeholder="Name or email" /><p>Superadmins are marked explicitly; the check matrix shows direct scopes only. It does not simulate all server-side reach or policy logic.</p></div>
@@ -460,7 +461,7 @@ export function CareSettingCataloguePage() {
   const filtered = rows.filter((row) => (group === 'all' || row.group === group) && `${row.id} ${row.group} ${row.type}`.toLowerCase().includes(query.toLowerCase()));
   return <section className={styles.page}><PageHeader title="Care setting catalogue" />
     {settings.isPending ? <LoadingNote>Loading setting catalogue…</LoadingNote> : null}
-    {settings.isError ? <div role="alert"><p>Catalogue unavailable. Confirm carecfg:read access and API connectivity.</p><ButtonGroup><Button variant="outline" onClick={() => void settings.refetch()}>Retry</Button></ButtonGroup></div> : null}
+    {settings.isError ? <Notice tone="error"><p>Catalogue unavailable. Confirm carecfg:read access and API connectivity.</p><ButtonGroup><Button variant="outline" onClick={() => void settings.refetch()}>Retry</Button></ButtonGroup></Notice> : null}
     {settings.data ? <><FilterBar label="Filter settings" meta={`${rows.length} registered settings`}><Field label="Search settings" data-guide="admin.action" type="search" className={filterBarGrow} value={query} onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)} placeholder="Key, group or type" /><Field kind="select" label="Group" value={group} onChange={(e) => setGroup(e.target.value)}><option value="all">All groups</option>{groups.map((item) => <option key={item}>{item}</option>)}</Field></FilterBar>
     <DataTable
     columns={[

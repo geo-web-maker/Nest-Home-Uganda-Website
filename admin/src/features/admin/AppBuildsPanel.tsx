@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { RefreshButton } from '../../components/admin/RefreshButton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -128,7 +129,7 @@ export function AppBuildsPanel() {
           whole number, a web update the next small number. Web updates are also published by themselves every time
           the site code is pushed. A build that fails does not use its number up.
         </p>
-        {versions.isError ? <p role="alert">Current versions could not be loaded: {friendlyError(versions.error, 'the server did not answer')}. You can still choose a build; the server works out the number.</p> : null}
+        {versions.isError ? <Notice tone="error">Current versions could not be loaded: {friendlyError(versions.error, 'the server did not answer')}. You can still choose a build; the server works out the number.</Notice> : null}
         <div className={styles.bulkActions}>
           <Button type="button" variant="outline" data-guide="admin.action" onClick={() => both('web')}>Web update for both</Button>
           <Button type="button" variant="outline" onClick={() => both('apk')}>Android app for both</Button>
@@ -151,13 +152,13 @@ export function AppBuildsPanel() {
                 <>
                   <p>{KIND_HINT[choice.kind]}</p>
                   {planned(app) ? <p role="status">This build will be <strong>{planned(app)}</strong>.</p> : null}
-                  {full(app) ? <p role="alert">The web counter is full (99.99). Build a new Android app to start it again.</p> : null}
+                  {full(app) ? <Notice tone="error">The web counter is full (99.99). Build a new Android app to start it again.</Notice> : null}
                 </>
               ) : null}
             </fieldset>
           );
         })}
-        {formError ? <p role="alert">{formError}</p> : null}
+        {formError ? <Notice tone="error">{formError}</Notice> : null}
         {outcome.map((item) => (
           <p key={item.target} role={item.ok ? 'status' : 'alert'}>
             {item.ok ? `Build started for ${item.tag}. Progress appears below.` : `${item.tag} could not start: ${item.error}`}
@@ -171,10 +172,10 @@ export function AppBuildsPanel() {
         <h2>Recent builds</h2>
         {builds.isPending ? <LoadingNote>Loading builds…</LoadingNote> : null}
         {builds.isError ? (
-          <div role="alert">
+          <Notice tone="error">
             <p>{friendlyError(builds.error, 'Builds could not be loaded.')}</p>
             <ButtonGroup><Button variant="outline" onClick={() => void builds.refetch()}>Retry</Button></ButtonGroup>
-          </div>
+          </Notice>
         ) : null}
         {builds.data && builds.data.items.length === 0 ? <p>No builds yet. Start one above.</p> : null}
         {builds.data && builds.data.items.length > 0 ? (

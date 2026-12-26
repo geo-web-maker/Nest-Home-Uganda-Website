@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -38,12 +39,12 @@ export function DashboardPage() {
         actions={<Button href="/enquiries" data-guide="admin.action">{t('dashboard.viewEnquiries')}</Button>}
       />
       {data.isError && !data.data ? (
-        <div className={styles.error} role="alert">
+        <Notice tone="error">
           <p>{t('dashboard.error')} {friendlyError(data.error, '')}</p>
           <ButtonGroup flush><Button variant="outline" onClick={() => void data.refetch()}>
             {t('common.retry')}
           </Button></ButtonGroup>
-        </div>
+        </Notice>
       ) : !data.data ? (
         <LoadingNote>{t('dashboard.loading')}</LoadingNote>
       ) : (

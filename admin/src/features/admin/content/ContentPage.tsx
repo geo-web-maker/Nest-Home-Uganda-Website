@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { ContentTransferPanel } from './ContentTransferPanel';
 import { fieldProblems } from '../../../admin-native/connection';
 import { InlineTextEditor } from '../../../components/admin/InlineTextEditor';
@@ -371,15 +372,15 @@ export function ContentPage() {
         }}
       />
       {tab === 'pages' ? <p className={styles.help}>{t('content.pagesHelp')}</p> : null}
-      {rowError && <p role="alert" className={styles.error}>{rowError}</p>}
-      {rowNotice && !rowError && <p role="status" className={styles.success}>{rowNotice}</p>}
+      {rowError && <Notice tone="error">{rowError}</Notice>}
+      {rowNotice && !rowError && <Notice tone="info">{rowNotice}</Notice>}
       {itemsQuery.isError ? (
-        <div role="alert">
+        <Notice tone="error">
           <p>{t('content.error')}</p>
           <ButtonGroup><Button variant="outline" onClick={() => void itemsQuery.refetch()}>
             {t('common.retry')}
           </Button></ButtonGroup>
-        </div>
+        </Notice>
       ) : (
         <DataTable
           columns={columns}
@@ -401,7 +402,7 @@ export function ContentPage() {
           title={t('content.deleteTitle', { name: itemName(pendingDelete) })}
           onClose={() => setPendingDelete(null)}>
           <p>{t('content.deleteBody')}</p>
-          {remove.isError && <p role="alert">{t('content.deleteError')}</p>}
+          {remove.isError && <Notice tone="error">{t('content.deleteError')}</Notice>}
           <div className={styles.rowActions}>
             <Button variant="outline" onClick={() => setPendingDelete(null)}>{t('common.cancel')}</Button>
             <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(pendingDelete.id)}>
@@ -486,7 +487,7 @@ export function ContentPage() {
                 />
               ),
             )}
-            {save.isError && <p role="alert">{fieldProblems(save.error) ?? t('content.saveError')}</p>}
+            {save.isError && <Notice tone="error">{fieldProblems(save.error) ?? t('content.saveError')}</Notice>}
             <div className={styles.rowActions}>
               <Button type="submit" disabled={!canWrite || save.isPending}>
                 {save.isPending ? t('content.saving') : t('content.saveDraft')}

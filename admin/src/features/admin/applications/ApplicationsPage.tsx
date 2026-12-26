@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -82,12 +83,12 @@ export function ApplicationsPage() {
         tabs={stages.map((value) => ({ value, label: t(`applications.tabs.${value || 'all'}`) }))}
       />
       {applications.isError ? (
-        <div role="alert">
+        <Notice tone="error">
           <p>{t('applications.error')}</p>
           <ButtonGroup><Button variant="outline" onClick={() => void applications.refetch()}>
             {t('common.retry')}
           </Button></ButtonGroup>
-        </div>
+        </Notice>
       ) : (
         <>
           <DataTable

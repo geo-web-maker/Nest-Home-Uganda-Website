@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Button } from '@shared/components/ui/Button';
@@ -59,7 +60,7 @@ export function ExportSectionPicker({ disabled, onExport }: { disabled: boolean;
           onChange={(event) => setSearch(event.target.value)}
         />
         {sections.isLoading ? <p className={styles.help} role="status">Loading sections…</p> : null}
-        {sections.isError ? <p role="alert">The section list could not be loaded. Close this panel and open it again.</p> : null}
+        {sections.isError ? <Notice tone="error">The section list could not be loaded. Close this panel and open it again.</Notice> : null}
         {sections.data && groups.length === 0 ? <p>No sections match your search.</p> : null}
         {groups.map(([group, items]) => (
           <fieldset key={group} className={styles.group}>

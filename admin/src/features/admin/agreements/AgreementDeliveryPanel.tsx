@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import type { ReactNode } from 'react';
 import { Button } from '@shared/components/ui/Button';
 import { Checkbox } from '@shared/components/ui/Checkbox';
@@ -51,7 +52,7 @@ export function AgreementDeliveryPanel({
           onChange={(event) => onChannelsChange({ ...channels, sms: event.target.checked })}
           label="SMS"
         />
-        {noChannel && <p role="alert">Tick at least one way to send.</p>}
+        {noChannel && <Notice tone="error">Tick at least one way to send.</Notice>}
       </fieldset>
       <p>
         Link expiry: 14 days. Reminders: 48 hours and day 5. Expiry warning: 48 hours before

@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -116,9 +117,9 @@ export function SetPasswordPage() {
       ) : token.length === 0 ? (
         <div className={styles.card}>
           <h1 className={styles.title}>{t('setPassword.title')}</h1>
-          <p role="alert" className={styles.error}>
+          <Notice tone="error">
             {t('setPassword.errors.noToken')}
-          </p>
+          </Notice>
         </div>
       ) : (
         <form className={styles.card} onSubmit={(e) => void handleSubmit(onValid)(e)} noValidate>
@@ -149,9 +150,9 @@ export function SetPasswordPage() {
             {...bind('confirm')}
           />
           {formError && (
-            <p className={styles.error} role="alert">
+            <Notice tone="error">
               {formError}
-            </p>
+            </Notice>
           )}
           <ButtonGroup flush><Button type="submit" fullWidth disabled={isSubmitting}>
             {isSubmitting ? t('setPassword.submitting') : t('setPassword.submit')}

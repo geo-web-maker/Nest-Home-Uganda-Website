@@ -1,3 +1,4 @@
+import { DataTable, type DataColumn } from '../../../components/admin/DataTable';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { dialogs } from '@shared/lib/dialogs';
@@ -304,19 +305,19 @@ export function VisitSchedulePage() {
     const next = dateFromKey(anchor); next.setDate(next.getDate() + delta * (view === 'week' ? 7 : 1)); setAnchor(dateKey(next));
   }
 
-  const renderVisit = (visit: Visit) => (
-    <tr key={visit.id} data-guide={visit.id === 'DEMO-VISIT-001' ? 'admin.record' : undefined}>
-      <th scope="row"><strong>{timeLabel(visit.scheduled_start)}</strong><small className="stage-muted">{timeLabel(visit.scheduled_end)} end</small></th>
-      <td>{displayName(nurses, visit.nurse_id, 'nurse')}</td>
-      <td>{displayName(clients, visit.client_id, 'client')}</td>
-      <td>{String(visit.place_snapshot?.address_text ?? visit.place_snapshot?.label ?? visit.place_id ?? '—')}</td>
-      <td><StatusBadge status={String(visit.status ?? '')}>{String(visit.status).replaceAll('_', ' ')}</StatusBadge></td>
-      <td><ButtonGroup size="compact">
+  const visitColumns: DataColumn<Visit>[] = [
+    { key: 'time', header: 'Time', cell: (visit) => <><strong>{timeLabel(visit.scheduled_start)}</strong> <small className="stage-muted">{timeLabel(visit.scheduled_end)} end</small></> },
+    { key: 'nurse', header: 'Nurse', cell: (visit) => displayName(nurses, visit.nurse_id, 'nurse') },
+    { key: 'client', header: 'Client', cell: (visit) => displayName(clients, visit.client_id, 'client') },
+    { key: 'place', header: 'Place', cell: (visit) => String(visit.place_snapshot?.address_text ?? visit.place_snapshot?.label ?? visit.place_id ?? '—') },
+    { key: 'status', header: 'Status', cell: (visit) => <StatusBadge status={String(visit.status ?? '')}>{String(visit.status).replaceAll('_', ' ')}</StatusBadge> },
+    { key: 'actions', header: 'Actions', cell: (visit) => (
+      <ButtonGroup size="compact">
         <Button variant="outline" onClick={() => navigate(`/care/visits/${encodeURIComponent(visit.id)}`)}>Review</Button>
         {canWrite && visit.status === 'scheduled' && <Button variant="outline" onClick={() => void openVisitAction(visit)}>Change</Button>}
-      </ButtonGroup></td>
-    </tr>
-  );
+      </ButtonGroup>
+    ) },
+  ];
 
   return (
     <div className="stage-page">
@@ -335,7 +336,7 @@ export function VisitSchedulePage() {
       {notice && <Notice floating onDismiss={() => setNotice('')}>{notice}</Notice>}
       <div data-guide="admin.list">
       {loading ? <LoadingNote>Loading schedule…</LoadingNote> : visibleVisits.length === 0 ? <section className="stage-panel"><p>No visits are scheduled for this period.</p></section> : (
-        view === 'day' ? <section className="stage-panel"><div className="stage-table-scroll"><table className="stage-table"><caption>Visits for {range.label}</caption><thead><tr><th scope="col">Time</th><th scope="col">Nurse</th><th scope="col">Client</th><th scope="col">Place</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>{visibleVisits.map(renderVisit)}</tbody></table></div></section> : (
+        view === 'day' ? <DataTable columns={visitColumns} rows={visibleVisits} getRowKey={(visit) => visit.id} guideRecordKey="DEMO-VISIT-001" labels={{ caption: `Visits for ${range.label}`, loading: 'Loading schedule…', empty: 'No visits are scheduled for this period.' }} /> : (
           <div className="stage-week-grid">{Array.from({ length: 7 }, (_, offset) => { const day = startOfWeek(dateFromKey(anchor)); day.setDate(day.getDate() + offset); const key = dateKey(day); const dayVisits = visibleVisits.filter((visit) => dateKey(new Date(visit.scheduled_start)) === key); return <section className="stage-panel stage-week-day" key={key}><h2>{new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(day)} <span>{day.getDate()}</span></h2>{dayVisits.length ? dayVisits.map((visit) => <article className="stage-calendar-visit" key={visit.id} data-guide={visit.id === 'DEMO-VISIT-001' ? 'admin.record' : undefined}><strong>{timeLabel(visit.scheduled_start)}</strong><span>{displayName(clients, visit.client_id, 'client')}</span><small>{displayName(nurses, visit.nurse_id, 'nurse')}</small><StatusBadge status={String(visit.status ?? '')}>{String(visit.status).replaceAll('_', ' ')}</StatusBadge><Button variant="outline" onClick={() => navigate(`/care/visits/${encodeURIComponent(visit.id)}`)}>Review</Button>{canWrite && visit.status === 'scheduled' && <Button variant="outline" onClick={() => void openVisitAction(visit)}>Change</Button>}</article>) : <p className="stage-muted">No visits</p>}</section>; })}</div>
         )
       )}

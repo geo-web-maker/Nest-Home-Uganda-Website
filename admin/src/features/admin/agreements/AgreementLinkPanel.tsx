@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@shared/components/ui/Button';
 import { apiClient } from '@shared/lib/api/client';
@@ -72,7 +73,7 @@ export function AgreementLinkPanel({ id, link, onChanged, resend }: Props) {
       <p className={styles.linkHint}>
         If the client reports a problem, ask for the code on their screen. Its middle part should match this ID.
       </p>
-      {message && <p role="status" className={styles.linkMsg}>{message}</p>}
+      {message && <Notice tone="info">{message}</Notice>}
       <div className={styles.linkActions}>
         <Button variant="outline" onClick={() => void copy()} disabled={busy}>Copy link</Button>
         {resend}

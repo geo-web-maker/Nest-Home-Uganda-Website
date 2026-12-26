@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import type { Dispatch, FormEvent, SetStateAction } from 'react';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { Button } from '@shared/components/ui/Button';
@@ -209,7 +210,7 @@ export function UserInvitePanel({
             </div>
           ))}
         </fieldset>
-        {delivery.length === 0 && <p role="alert">{t('users.deliveryNone')}</p>}
+        {delivery.length === 0 && <Notice tone="error">{t('users.deliveryNone')}</Notice>}
         {errorText && (
           <p role="alert" ref={(element) => element?.scrollIntoView({ block: 'center' })}>
             {errorText}

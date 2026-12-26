@@ -1,3 +1,4 @@
+import { Pagination } from '../../components/admin/Pagination';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@shared/components/ui/Button';
@@ -67,10 +68,7 @@ export function CrossAppAuthPage() {
             <Checkbox label="Superadmin allows automatic SSO" checked={person.auto_sso_allowed} disabled={pending || !person.active} onChange={(event) => perUser.mutate({ id: person.id, enabled: event.target.checked })} />
           </div>)}
         </div>}
-        <div className={styles.actions}>
-          <Button variant="outline" disabled={page <= 1 || settings.isFetching} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</Button>
-          <Button variant="outline" disabled={page * data.page_size >= data.total || settings.isFetching} onClick={() => setPage((value) => value + 1)}>Next</Button>
-        </div>
+        <Pagination page={page} pageSize={data.page_size} total={data.total} onChange={setPage} labels={{ nav: 'User pages', previous: 'Previous', next: 'Next', summary: (from, to, total) => `${from} to ${to} of ${total}` }} />
       </article>
     </> : settings.isPending ? <p>Loading cross-app settings…</p> : null}
   </section>;

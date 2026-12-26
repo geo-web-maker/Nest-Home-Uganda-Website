@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fieldProblems } from '../../../admin-native/connection';
 import { useMemo, useState, type ChangeEvent } from 'react';
@@ -259,12 +260,12 @@ export function SettingsPage() {
         }}
       />
       {data.isError ? (
-        <div role="alert">
+        <Notice tone="error">
           <p>{t('settings.error')}</p>
           <ButtonGroup><Button variant="outline" onClick={() => void data.refetch()}>
             {t('common.retry')}
           </Button></ButtonGroup>
-        </div>
+        </Notice>
       ) : !data.data ? (
         <LoadingNote>{t('settings.loading')}</LoadingNote>
       ) : (
@@ -273,7 +274,7 @@ export function SettingsPage() {
             {t(`settings.tabs.${tabs.find((item) => item.id === activeTab)?.title ?? 'business'}`)}
           </h2>
           {activeTab === 'sms' && !canSms ? (
-            <p role="alert">{t('settings.sms.scopeRequired')}</p>
+            <Notice tone="error">{t('settings.sms.scopeRequired')}</Notice>
           ) : activeTab === 'text' ? (
             <SiteTextEditor
               overrides={(byKey['text.overrides'] as Record<string, string> | undefined) ?? {}}
@@ -343,7 +344,7 @@ export function SettingsPage() {
               {activeTab === 'system' && (
                 <p className={styles.note}>{t('settings.system.securityNote')}</p>
               )}
-              {save.isError && <p role="alert">{fieldProblems(save.error) ?? t('settings.saveError')}</p>}
+              {save.isError && <Notice tone="error">{fieldProblems(save.error) ?? t('settings.saveError')}</Notice>}
               <div className={styles.actions}>
                 {canWriteActiveTab && (
                   <Button type="submit" data-guide="admin.action" disabled={save.isPending}>

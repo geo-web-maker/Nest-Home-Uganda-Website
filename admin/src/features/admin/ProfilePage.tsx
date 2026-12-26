@@ -95,7 +95,7 @@ export function ProfilePage() {
       <h2>Nurse application</h2>
       <p>This account can use the nurse app as well. Switching creates an independent nurse-app session; signing out of one app does not sign out of the other.</p>
       {loading ? <LoadingNote>Loading nurse app link…</LoadingNote> : nurseUrl ? <Button type="button" disabled={switchBusy} onClick={() => void openNurseApp()}>{switchBusy ? 'Opening…' : 'Open nurse app'}</Button> : <p>The nurse app URL is not configured for this deployment.</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && <Notice tone="error">{error}</Notice>}
     </article>}
     <article className="care-form">
       <h2>Notifications</h2>
@@ -110,7 +110,7 @@ export function ProfilePage() {
         <p>{!autoSso.admin_allowed ? 'Superadmin has not permitted automatic sign-in for this account.' : autoSso.master_enabled ? 'The Superadmin master switch is ON.' : 'The Superadmin master switch is OFF. Your preference is saved, but automatic sign-in cannot become active until Superadmin enables the master switch.'}</p>
         <p>Effective status: <strong>{autoSso.effective_enabled ? 'ON' : 'OFF'}</strong>.</p>
       </> : <p>Automatic sign-in settings are unavailable. Refresh this page or contact an administrator.</p>}
-      {autoSsoError ? <p role="alert">{autoSsoError}</p> : null}
+      {autoSsoError ? <Notice tone="error">{autoSsoError}</Notice> : null}
     </article>
     <article className="care-form"><h2>Permissions</h2><ul>{(user?.scopes ?? []).map((scope) => <li key={scope}><code>{scope}</code></li>)}</ul></article>
   </section>;

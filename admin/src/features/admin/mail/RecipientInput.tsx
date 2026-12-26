@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '@shared/components/ui/Button';
 import { apiClient } from '@shared/lib/api/client';
@@ -116,6 +117,6 @@ export function RecipientInput({ label, value, onChange, placeholder, error, exc
         <em>{item.source === 'recent' ? 'Recent' : 'Directory'}</em>
       </li>)}
     </ul> : null}
-    {error ? <p role="alert" className={styles.recipientError}>{error}</p> : null}
+    {error ? <Notice tone="error">{error}</Notice> : null}
   </div>;
 }

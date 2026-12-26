@@ -300,7 +300,7 @@ export function ClientDetailPage() {
   }
 
   if (loading) return <section className="admin-page"><LoadingNote>Loading client details…</LoadingNote></section>;
-  if (!client) return <section className="admin-page"><div role="alert">{error || 'Client not found.'}</div><BackButton onClick={() => navigate('/care/clients')} label="Back to clients" /></section>;
+  if (!client) return <section className="admin-page"><Notice tone="error">{error || 'Client not found.'}</Notice><BackButton onClick={() => navigate('/care/clients')} label="Back to clients" /></section>;
 
   return (
     <section className="admin-page client-detail" aria-labelledby="client-detail-title">
@@ -345,7 +345,7 @@ export function ClientDetailPage() {
           )}
         </div>
         {!canReadPlaces && <p>Place history is available to users with the places:read permission.</p>}
-        {placesError && <p role="alert">{placesError}</p>}
+        {placesError && <Notice tone="error">{placesError}</Notice>}
         {canReadPlaces && (
           <>
             {editorOpen && (canCreatePlace || (canEditPlace && editingPlaceId)) && (

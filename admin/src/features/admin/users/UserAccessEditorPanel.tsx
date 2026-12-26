@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import type { Dispatch, SetStateAction } from 'react';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { Button } from '@shared/components/ui/Button';
@@ -140,7 +141,7 @@ export function UserAccessEditorPanel({
           </div>
         ))}
       </fieldset>
-      {updateError && <p role="alert">{t('users.updateError')}</p>}
+      {updateError && <Notice tone="error">{t('users.updateError')}</Notice>}
       <ButtonGroup className={styles.fullRow}>
         <Button
           disabled={!canWrite || selfEdit || updatePending}

@@ -1,3 +1,6 @@
+import { Button } from '@shared/components/ui/Button';
+import { Field } from '@shared/components/ui/Field';
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
@@ -53,26 +56,23 @@ export function GuidePage() {
     <p className={styles.intro}>{copy.intro}</p>
     {sosQueueUnverified && <div className={styles.liveSosPriority} role="alert">
       <div><strong>{sosPriority.status === 'loading' ? 'Checking the live SOS queue.' : 'Live SOS status could not be verified.'}</strong><span> You can still practice, but leave practice to check the live safety queue.</span></div>
-      <button type="button" onClick={() => navigate('/care/sos')}>Open live SOS console</button>
+      <Button variant="outline" type="button" onClick={() => navigate('/care/sos')}>Open live SOS console</Button>
     </div>}
     {liveSosPending && <div className={styles.liveSosPriority} role="alert">
       <div><strong>{openSosCount} live SOS {openSosCount === 1 ? 'case needs' : 'cases need'} attention.</strong><span> Handle the real safety queue before starting a practice tour.</span></div>
-      <button type="button" onClick={() => navigate('/care/sos')}>Open live SOS console</button>
+      <Button variant="outline" type="button" onClick={() => navigate('/care/sos')}>Open live SOS console</Button>
     </div>}
     <section className={styles.tourNotice} aria-labelledby="guide-tour-title">
       <div>
         <h2 id="guide-tour-title">{copy.toursTitle}</h2>
         <p>{copy.toursNotice}</p>
       </div>
-      <button type="button" className={styles.disabledAction} disabled={!canLaunch || liveSosPending} onClick={() => startDemo('all')}>{copy.fullTour}</button>
+      <Button variant="outline" type="button" className={styles.disabledAction} disabled={!canLaunch || liveSosPending} onClick={() => startDemo('all')}>{copy.fullTour}</Button>
       <p className={styles.gate} role="note">{canLaunch ? 'Practice tours use the real admin screens with fictional records.' : DEMO_COPY.notAvailable}</p>
       {testing && <p className={styles.gate} role="note">Test mode: each section you finish is recorded. Tick it under <Link to="/diagnostics">Diagnostics, Practice tours</Link>.</p>}
-      {recordError && <p className={styles.gate} role="alert">{recordError}</p>}
+      {recordError && <Notice tone="error">{recordError}</Notice>}
     </section>
-    <label className={styles.search}>
-      <span>{copy.searchLabel}</span>
-      <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.searchPlaceholder} />
-    </label>
+    <Field className={styles.search} label={copy.searchLabel} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.searchPlaceholder} />
     {filtered.length === 0 ? <p className={styles.empty} role="status">{copy.noResults}</p> : GROUPS.map((group) => {
       const groupTopics = filtered.filter((topic) => topic.group === group);
       if (!groupTopics.length) return null;
@@ -86,14 +86,14 @@ export function GuidePage() {
               {topic.warning && <p className={styles.warning}><strong>{copy.important}</strong> {topic.warning}</p>}
               <div className={styles.actions}>
                 <Link to={topic.path}>{copy.openSection}</Link>
-                <button type="button" className={styles.disabledAction} disabled={!canLaunch || liveSosPending} onClick={() => startDemo(topic.path)}>{copy.showDemo}</button>
+                <Button variant="outline" type="button" className={styles.disabledAction} disabled={!canLaunch || liveSosPending} onClick={() => startDemo(topic.path)}>{copy.showDemo}</Button>
               </div>
             </details>
           ))}
         </div>
       </section>;
     })}
-    {demoError && <p role="alert">{demoError}</p>}
+    {demoError && <Notice tone="error">{demoError}</Notice>}
     {activeTour && canLaunch && !liveSosPending && <DemoHost onSection={record} app="admin" userId={user?.id ?? 'unknown'} tour={activeTour} scopes={demoScopes} name={user?.name ?? 'Demo Administrator'} isSuperadmin={Boolean(user?.is_superadmin)} onExit={() => setActiveTour(null)} onFail={setDemoError}
       emergency={canReadSos ? {
         label: liveSosPending ? `Open live SOS console (${openSosCount})` : 'Open live SOS console',

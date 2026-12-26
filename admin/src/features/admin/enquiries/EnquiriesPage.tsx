@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { DataTable, type DataColumn } from '../../../components/admin/DataTable';
@@ -11,7 +12,6 @@ import { Field } from '@shared/components/ui/Field';
 import { formatUgPhone } from '@shared/lib/phone';
 import { useServices } from '@shared/lib/queries/services';
 import type { EnquiryListItem } from '@shared/types';
-import styles from './EnquiriesPage.module.css';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import {
   ENQUIRIES_PAGE_SIZE,
@@ -169,12 +169,12 @@ export function EnquiriesPage() {
       />
 
       {enquiries.isError && !data ? (
-        <div className={styles.error} role="alert">
+        <Notice tone="error">
           <p>{t('enquiries.error')}</p>
           <ButtonGroup flush><Button type="button" variant="outline" onClick={() => void enquiries.refetch()}>
             {t('enquiries.retry')}
           </Button></ButtonGroup>
-        </div>
+        </Notice>
       ) : (
         <>
           <DataTable

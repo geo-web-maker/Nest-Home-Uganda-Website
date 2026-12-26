@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -71,12 +72,12 @@ export function ReportsPage() {
     <>
       <PageHeader title="Reports overview" />
       {report.isError ? (
-        <div role="alert">
+        <Notice tone="error">
           <p>{t('reports.error')}</p>
           <ButtonGroup><Button variant="outline" onClick={() => void report.refetch()}>
             {t('common.retry')}
           </Button></ButtonGroup>
-        </div>
+        </Notice>
       ) : !report.data ? (
         <LoadingNote>{t('reports.loading')}</LoadingNote>
       ) : (
@@ -179,7 +180,7 @@ export function ReportsPage() {
             <option value="xlsx">{t('reports.excel')}</option>
           </Field>
         </FilterBar>
-        {exportError && <p role="alert">{t('reports.exportError')}</p>}
+        {exportError && <Notice tone="error">{t('reports.exportError')}</Notice>}
       </section>
     </>
   );

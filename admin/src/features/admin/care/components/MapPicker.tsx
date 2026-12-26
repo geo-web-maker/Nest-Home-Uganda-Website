@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
@@ -326,7 +327,7 @@ export function MapPicker({ tileUrl, lat, lng, radius, onChange, markers = NO_MA
           {searching ? 'Searching…' : 'Search'}
         </Button>
       </div>
-      {searchError && <p className={styles.error} role="alert">{searchError}</p>}
+      {searchError && <Notice tone="error">{searchError}</Notice>}
       {results.length > 0 && (
         <ul className={styles.results} aria-label="Search results">
           {results.map((result) => (
@@ -379,8 +380,8 @@ export function MapPicker({ tileUrl, lat, lng, radius, onChange, markers = NO_MA
           <Field label="Longitude" type="number" step="0.000001" value={lng} onChange={(event) => onChange({ lat, lng: event.target.value, radius, source: 'coordinates' })} />
           <Field label="Radius (m)" type="number" min="50" max="1000" value={radius} onChange={(event) => onChange({ lat, lng, radius: event.target.value })} />
         </div>
-        {(lat.trim() || lng.trim()) && !point && <p className={styles.error} role="alert">Latitude must be between -90 and 90, and longitude between -180 and 180.</p>}
-        {radiusInvalid && <p className={styles.error} role="alert">Radius must be between 50 and 1000 metres.</p>}
+        {(lat.trim() || lng.trim()) && !point && <Notice tone="error">Latitude must be between -90 and 90, and longitude between -180 and 180.</Notice>}
+        {radiusInvalid && <Notice tone="error">Radius must be between 50 and 1000 metres.</Notice>}
       </details>
       </>)}
 

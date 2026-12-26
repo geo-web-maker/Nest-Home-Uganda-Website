@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { RefreshButton } from '../../../../components/admin/RefreshButton';
 import { useCallback, useEffect, useState } from 'react';
 import { DataTable } from '../../../../components/admin/DataTable';
@@ -25,7 +26,7 @@ export function CareFormsCopyLog() {
   useEffect(() => { void load(); }, [load]);
   return <section className="care-form cf-copy-log" aria-labelledby="cf-copy-log-title">
     <div className="cf-admin-head"><div><h2 id="cf-copy-log-title">Automatic client-copy log</h2><p>Delivery state and masked recipient hint only. Health information is never included in email bodies or this log.</p></div><RefreshButton loading={loading} onClick={() => void load()} /></div>
-    {error ? <p role="alert">{error}</p> : <DataTable<CopyLogRow>
+    {error ? <Notice tone="error">{error}</Notice> : <DataTable<CopyLogRow>
       columns={[
         { key: 'time', header: 'Time', cell: (row) => when(row.at) },
         { key: 'delivery', header: 'Delivery', cell: (row) => <span className={`cf-copy-status is-${row.status}`}>{row.status}</span> },

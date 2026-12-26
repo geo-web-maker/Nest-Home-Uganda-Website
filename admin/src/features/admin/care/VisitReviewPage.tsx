@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { LoadingNote } from '../../../components/admin/LoadingNote';
 import { useEffect, useState } from 'react';
@@ -40,7 +41,7 @@ export function VisitReviewPage() {
     return (
       <>
         <PageHeader title="Visit review" />
-        {error ? <p role="alert">{error}</p> : <LoadingNote>Loading visit…</LoadingNote>}
+        {error ? <Notice tone="error">{error}</Notice> : <LoadingNote>Loading visit…</LoadingNote>}
       </>
     );
   const eventTimestamp = (event: any) => {

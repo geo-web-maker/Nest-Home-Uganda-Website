@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { fieldProblems } from '../../../admin-native/connection';
 import { useEffect, useState } from "react";
@@ -130,9 +131,9 @@ export function HolidayThemesPanel({ saved, canWrite }: Props) {
                         }
                       />
                       {problem && (
-                        <p role="alert" className={styles.problem}>
+                        <Notice tone="error">
                           {t(`settings.seasonal.problem.${problem}`)}
-                        </p>
+                        </Notice>
                       )}
                     </div>
                   )}
@@ -252,7 +253,7 @@ export function HolidayThemesPanel({ saved, canWrite }: Props) {
           </Button>
         </div>
       )}
-      {save.isError && <p role="alert">{fieldProblems(save.error) ?? t("settings.saveError")}</p>}
+      {save.isError && <Notice tone="error">{fieldProblems(save.error) ?? t("settings.saveError")}</Notice>}
       {done && !save.isPending && (
         <p role="status">{t("settings.seasonal.saved")}</p>
       )}

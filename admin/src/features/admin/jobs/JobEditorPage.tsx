@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fieldProblems } from '../../../admin-native/connection';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -119,7 +120,7 @@ export function JobEditorPage() {
         backLabel="Back to careers"
         title={isNew ? t('jobs.editor.newTitle') : t('jobs.editor.title')}
       />
-      {query.isError && <p role="alert">{t('jobs.editor.loadError')}</p>}
+      {query.isError && <Notice tone="error">{t('jobs.editor.loadError')}</Notice>}
       <form
         className={styles.editor}
         data-guide="admin.record"
@@ -183,7 +184,7 @@ export function JobEditorPage() {
                 onChange={() => change('registration_section', false)}
               />
               {otherProblem && form.department_label.trim() && (
-                <p role="alert">{otherProblem}</p>
+                <Notice tone="error">{otherProblem}</Notice>
               )}
             </fieldset>
           </>
@@ -256,7 +257,7 @@ export function JobEditorPage() {
           disabled={!canWrite}
           onChange={(event) => change('published', event.target.checked)}
         />
-        {save.isError && <p role="alert">{fieldProblems(save.error) ?? t('jobs.editor.saveError')}</p>}
+        {save.isError && <Notice tone="error">{fieldProblems(save.error) ?? t('jobs.editor.saveError')}</Notice>}
         <div className={styles.actions}>
           <Button type="submit" data-guide="admin.action" disabled={!canWrite || save.isPending || Boolean(otherProblem)}>
             {save.isPending

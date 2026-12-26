@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fieldProblems } from '../../../admin-native/connection';
 import { useMemo, useState } from 'react';
@@ -61,7 +62,7 @@ export function SiteTextEditor({ overrides, canWrite }: Props) {
     },
   });
 
-  if (registry.isError) return <p role="alert">{t('settings.error')}</p>;
+  if (registry.isError) return <Notice tone="error">{t('settings.error')}</Notice>;
   if (!registry.data) return <p>{t('settings.loading')}</p>;
   const dirty = Object.keys(edited).length > 0;
   return (
@@ -103,7 +104,7 @@ export function SiteTextEditor({ overrides, canWrite }: Props) {
           })}
         </details>
       ))}
-      {save.isError && <p role="alert">{fieldProblems(save.error) ?? t('settings.saveError')}</p>}
+      {save.isError && <Notice tone="error">{fieldProblems(save.error) ?? t('settings.saveError')}</Notice>}
       <div className={styles.actions}>
         {canWrite && (
           <Button type="submit" disabled={save.isPending || !dirty}>

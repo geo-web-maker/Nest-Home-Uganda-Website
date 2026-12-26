@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@shared/components/ui/Button';
@@ -119,7 +120,7 @@ export function TransferProgress({ label, detail }: { label: string; detail?: st
 function TransferErrorNotice({ error }: { error: TransferFailure }) {
   const fields = Object.entries(error.fields ?? {});
   return (
-    <div className={styles.errorBox} role="alert">
+    <Notice tone="error">
       <strong>{error.title}</strong>
       <p>{error.message}</p>
       {error.reason ? <p><strong>Details:</strong> {error.reason}</p> : null}
@@ -132,7 +133,7 @@ function TransferErrorNotice({ error }: { error: TransferFailure }) {
       ) : null}
       {error.retrySafe ? <p>Previously saved records were kept. Re-import the same ZIP to continue; saved records will be matched rather than duplicated.</p> : null}
       {error.requestId ? <small>Reference: {error.requestId}</small> : null}
-    </div>
+    </Notice>
   );
 }
 
@@ -226,7 +227,7 @@ export function ImportReview({ data, filename }: { data: Validated; filename: st
       ) : null}
       {data.missing_assets?.length ? <p className={styles.warn} role="note">{data.missing_assets.length} media record(s) have no image file in the archive and will be skipped.</p> : null}
       {data.storage_error ? (
-        <p className={styles.blocker} role="alert"><strong>Images cannot be saved, so this import is blocked.</strong> {data.storage_error} Then choose the ZIP again.</p>
+        <Notice tone="error"><strong>Images cannot be saved, so this import is blocked.</strong> {data.storage_error} Then choose the ZIP again.</Notice>
       ) : null}
       <div className={styles.reviewTools}>
         <Field kind="select" label="Show" value={filter} onChange={(event) => setFilter(event.target.value as 'all' | Action)}>

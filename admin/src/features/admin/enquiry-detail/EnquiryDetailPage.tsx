@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useState } from 'react';
@@ -69,12 +70,12 @@ export function EnquiryDetailPage() {
   });
   if (detail.isError)
     return (
-      <div className={styles.state} role="alert">
+      <Notice tone="error">
         <p>{t('enquiryDetail.error')}</p>
         <ButtonGroup><Button variant="outline" onClick={() => void detail.refetch()}>
           {t('common.retry')}
         </Button></ButtonGroup>
-      </div>
+      </Notice>
     );
   const item = detail.data;
   if (!item) return <LoadingNote>{t('enquiryDetail.loading')}</LoadingNote>;
@@ -233,7 +234,7 @@ export function EnquiryDetailPage() {
             >
               {update.isPending ? t('enquiryDetail.saving') : t('enquiryDetail.update')}
             </Button>
-            {update.isError && <p role="alert">{t('enquiryDetail.updateError')}</p>}
+            {update.isError && <Notice tone="error">{t('enquiryDetail.updateError')}</Notice>}
           </form>
         </section>
         <section className={styles.panel}>
@@ -257,7 +258,7 @@ export function EnquiryDetailPage() {
             <Button type="submit" disabled={!canWrite || addNote.isPending || !note.trim()}>
               {addNote.isPending ? t('enquiryDetail.saving') : t('enquiryDetail.saveNote')}
             </Button>
-            {addNote.isError && <p role="alert">{t('enquiryDetail.noteError')}</p>}
+            {addNote.isError && <Notice tone="error">{t('enquiryDetail.noteError')}</Notice>}
           </form>
         </section>
         <section className={styles.panel}>

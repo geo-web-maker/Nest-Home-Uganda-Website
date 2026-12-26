@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { DataTable, type DataColumn } from '../../../components/admin/DataTable';
@@ -8,7 +9,6 @@ import { Badge, type BadgeTone } from '@shared/components/ui/Badge';
 import { Button } from '@shared/components/ui/Button';
 import { useAuth } from '../auth/useAuth';
 import { hasScopes } from '../auth/hasScopes';
-import styles from './Feedback.module.css';
 import type { FormListItem, FormStatus } from './types';
 import { FORMS_PAGE_SIZE, useForms } from './useFeedback';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
@@ -84,12 +84,12 @@ export function FeedbackListPage() {
         onSearch={(value) => update({ q: value })}
       />
       {forms.isError && !data ? (
-        <div className={styles.error} role="alert">
+        <Notice tone="error">
           <p>{t('feedback.error')}</p>
           <ButtonGroup flush><Button type="button" variant="outline" onClick={() => void forms.refetch()}>
             {t('feedback.retry')}
           </Button></ButtonGroup>
-        </div>
+        </Notice>
       ) : (
         <>
           <DataTable

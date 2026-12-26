@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +11,6 @@ import { Button } from '@shared/components/ui/Button';
 import { apiClient } from '@shared/lib/api/client';
 import { TotpGate } from '@shared/components/security/TotpGate';
 import type { ActivityItem, ActivityPage } from './types';
-import styles from './ActivityPage.module.css';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium',
@@ -81,12 +81,12 @@ function ActivityPageContent() {
       </div>
       </div>
       {activity.isError ? (
-        <div className={styles.error} role="alert">
+        <Notice tone="error">
           <p>{t('activity.error')}</p>
           <ButtonGroup flush><Button variant="outline" onClick={() => void activity.refetch()}>
             {t('common.retry')}
           </Button></ButtonGroup>
-        </div>
+        </Notice>
       ) : (
         <>
           <DataTable

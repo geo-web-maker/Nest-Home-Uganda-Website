@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { Notice } from '@shared/components/dialogs/Notice';
 import { Button } from '@shared/components/ui/Button';
@@ -14,6 +14,8 @@ export function TestLinkCard() {
   const [link, setLink] = useState<{ url: string; expires_at: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+
+  const dismiss = useCallback(() => setMessage(''), []);
 
   const create = async (event: FormEvent) => {
     event.preventDefault();
@@ -51,10 +53,10 @@ export function TestLinkCard() {
       <ButtonGroup flush>
         <Button type="submit" disabled={busy}>{busy ? 'Working…' : 'Create test link'}</Button>
       </ButtonGroup>
-      {message ? <Notice tone="info"><p>{message}</p></Notice> : null}
+      {message ? <Notice floating onDismiss={dismiss} tone={message === 'Link copied.' ? 'success' : 'info'}>{message}</Notice> : null}
       {link ? (
         <>
-          <div className={styles.field}><input readOnly aria-label="Test link" value={link.url} onFocus={(event) => event.target.select()} /></div>
+          <Field label="Test link" readOnly value={link.url} onFocus={(event) => event.target.select()} />
           <p className={styles.help}>Expires at {new Date(link.expires_at * 1000).toLocaleTimeString()}.</p>
           <ButtonGroup flush>
             <Button variant="outline" type="button" onClick={() => void copy(link.url)}>Copy link</Button>

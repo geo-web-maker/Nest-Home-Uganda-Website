@@ -1,3 +1,4 @@
+import { Notice } from '@shared/components/dialogs/Notice';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Badge } from '@shared/components/ui/Badge';
@@ -181,10 +182,10 @@ export function ReadinessSection({ data, include, noun, grouped, canWrite }: { d
   if (data.pending) return <LoadingNote>Loading checks…</LoadingNote>;
   if (data.failed) {
     return (
-      <div role="alert" className={styles.failed}>
+      <Notice tone="error">
         <p>The checks could not be loaded. Check your connection, then try again.</p>
         <ButtonGroup flush><Button variant="outline" onClick={data.refetch}>Try again</Button></ButtonGroup>
-      </div>
+      </Notice>
     );
   }
   const items = include ? data.items.filter((item) => include(item.id)) : data.items;
