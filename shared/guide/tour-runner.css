@@ -1,5 +1,7 @@
-.nest-guide-tour { position: fixed; inset: 0; z-index: 10000; pointer-events: none; }
-.nest-guide-tour__scrim { position: absolute; inset: 0; background: rgba(10, 18, 30, .54); pointer-events: none; }
+.nest-guide-tour { position: fixed; inset: 0; z-index: 10002; pointer-events: none; }
+.nest-guide-tour__scrim { position: absolute; inset: 0; pointer-events: none; }
+/* The highlight's own shadow dims the page. This layer dims only when nothing is highlighted. */
+body:not(:has(.nest-guide-highlight)) .nest-guide-tour__scrim { background: rgba(10, 18, 30, .54); }
 .nest-guide-highlight { position: relative !important; z-index: 10001 !important; outline: 3px solid var(--nest-accent, #7c9dff) !important; outline-offset: 4px !important; box-shadow: 0 0 0 9999px rgba(10, 18, 30, .54) !important; border-radius: 8px; }
 .nest-guide-tour__card { position: fixed; left: 50%; z-index: 10002; width: min(560px, calc(100vw - 28px)); max-height: min(42vh, 360px); overflow: auto; transform: translateX(-50%); padding: 18px 20px; border: 1px solid var(--nest-border, #cbd5e1); border-radius: 16px; background: var(--nest-surface, #fff); color: var(--nest-text, #172033); box-shadow: 0 14px 44px rgba(0,0,0,.28); pointer-events: auto; }
 .nest-guide-tour__card--bottom { bottom: max(12px, env(safe-area-inset-bottom)); }
