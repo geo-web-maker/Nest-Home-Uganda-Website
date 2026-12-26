@@ -2,7 +2,9 @@ import { isDemo } from './shared/guide/isDemo';
 
 async function boot(): Promise<void> {
   if (!isDemo()) {
-    await import('./main');
+    // A temporary test link opens practice only, without starting the app or restoring a session.
+    if (window.location.pathname === '/practice-test') await import('./guide/testLink');
+    else await import('./main');
     return;
   }
   const [{ installGuards }, { adminDemoFetch }] = await Promise.all([
