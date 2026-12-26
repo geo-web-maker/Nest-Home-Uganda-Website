@@ -30,3 +30,6 @@
 .cf-card__tabs{display:none}
 @media (min-width:700px){.cf-card__tabs{display:flex;margin-bottom:.6rem}.cf-card .cf-group--other,.cf-card .cf-group h3{display:none}}
 .cf-card__tabs button{flex:1 1 auto;padding:.4rem .6rem;font-size:.8rem}
+/* The chevron marks a form row as something to open. */
+.cf-card .cf-item,.cf-documents .cf-item{position:relative;padding-right:2rem}
+.cf-card .cf-item::after,.cf-documents .cf-item::after{content:'\203A';position:absolute;right:.75rem;top:50%;transform:translateY(-50%);font-size:1.5rem;color:var(--mut)}

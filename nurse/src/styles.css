@@ -1294,3 +1294,15 @@ button .mk-spinner, .mk-banner .mk-spinner { vertical-align: -0.12em; margin-inl
 .guide-first-sign-in__actions a, .guide-first-sign-in__actions button { display:inline-flex; min-height:44px; align-items:center; justify-content:center; padding:0 12px; border:1px solid var(--line); border-radius:999px; background:transparent; color:inherit; font:inherit; font-weight:650; text-decoration:none; cursor:pointer; }
 .guide-first-sign-in__actions a { background:var(--leaf); color:white; border-color:var(--leaf); }
 @media (max-width:560px) { .guide-first-sign-in { align-items:flex-start; flex-direction:column; } }
+
+/* Outline buttons need a firm edge, or they read as another card. */
+.mk-btn--ghost { border-color: color-mix(in srgb, var(--mk-forest-text) 70%, var(--surf)); }
+
+/* Tablet: two equal columns that end on the same line. */
+@media (min-width: 700px) and (max-width: 1039px) {
+  .mk-today { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .mk-today__list, .mk-today__pane, .mk-today__pane .mk-active-visit, .mk-today__pane .mk-visit-detail { display: flex; flex-direction: column; }
+  .mk-today__pane .screen { flex: 1; }
+  .mk-today__list .cf-home, .mk-today__pane .cf-card { flex: 1 0 auto; }
+  .mk-today__list .cf-home > .mk-card__in, .mk-today__pane .cf-card > .mk-card__in { height: 100%; box-sizing: border-box; align-content: start; }
+}
