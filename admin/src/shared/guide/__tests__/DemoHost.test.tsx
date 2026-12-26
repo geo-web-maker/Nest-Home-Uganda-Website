@@ -53,9 +53,24 @@ describe('DemoHost', () => {
     const onExit = vi.fn();
     render(<DemoHost {...base} onExit={onExit} onFail={vi.fn()} />);
     const frame = screen.getByTitle(DEMO_COPY.frameTitle) as HTMLIFrameElement;
-    fireEvent(window, new MessageEvent('message', { origin: 'null', source: frame.contentWindow, data: { source: 'nest-demo', session: nonce, type: 'ready' } }));
+    fireEvent(window, new MessageEvent('message', { origin: 'https://other.example', source: frame.contentWindow, data: { source: 'nest-demo', session: nonce, type: 'ready' } }));
     fireEvent(window, new MessageEvent('message', { origin: window.location.origin, source: window, data: { source: 'nest-demo', session: nonce, type: 'exit-requested' } }));
     expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it('works with a sealed frame, which reports a "null" origin', () => {
+    const { container } = render(<DemoHost {...base} onExit={vi.fn()} onFail={vi.fn()} />);
+    const frame = screen.getByTitle(DEMO_COPY.frameTitle) as HTMLIFrameElement;
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage');
+    const send = (type: string, source: Window) => fireEvent(window, new MessageEvent('message', {
+      origin: 'null', source, data: { source: 'nest-demo', session: nonce, type },
+    }));
+    send('ready', window);
+    expect(post).not.toHaveBeenCalled();
+    send('ready', frame.contentWindow!);
+    expect(post).toHaveBeenCalledWith(expect.objectContaining({ type: 'start-tour', session: nonce }), '*');
+    send('tour-started', frame.contentWindow!);
+    expect(container.firstChild).toHaveClass('demo-host--ready');
   });
 
   it('exits practice and opens the real emergency synchronously', () => {

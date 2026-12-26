@@ -4,7 +4,6 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { READY_TIMEOUT_MS, readFrameMessage, type HostMessage } from './protocol';
 import { DEMO_COPY as copy } from './copy';
-import { hasOpenDialog } from './dialogOpen';
 import './demo-host.css';
 import type { DemoSection } from './sections';
 
@@ -100,7 +99,8 @@ export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSupe
           scopes: [...new Set(latest.current.scopes.filter((scope) => typeof scope === 'string' && scope.length > 0 && scope.length <= 128))],
           isSuperadmin: latest.current.isSuperadmin,
         };
-        peer?.postMessage(payload, window.location.origin);
+        // "*" because a sandboxed frame has no origin to name. The message holds no secrets.
+        peer?.postMessage(payload, '*');
         return;
       }
       const message = readFrameMessage(event, peer, session.current, ['tour-started', 'section-done', 'tour-ended', 'exit-requested', 'failed']);
@@ -131,8 +131,9 @@ export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSupe
         setReady(true);
       }
     };
+    // Keys pressed inside the frame never reach this window: the frame reports those as exit-requested.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !hasOpenDialog(frame.current?.contentDocument)) {
+      if (event.key === 'Escape') {
         event.preventDefault();
         exit();
       }

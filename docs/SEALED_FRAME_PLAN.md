@@ -42,7 +42,8 @@ Done when: the same checks pass for nurse.
 Note: the nurse app (without practice files) measured 405903 gzipped bytes against the 368640 budget
 before this step. The owner raised the limit to 420 KB on 2026-12-26.
 
-### 3. Messages that work sealed or not (users see no change)
+### 3. Messages that work sealed or not (built, awaiting the owner's run)
+The frame side needed no change: it already reports Escape, and its origin checks work when sealed.
 Files: `shared/guide/protocol.ts`, `DemoHost.tsx`, both `src/demo/main.tsx`.
 The host accepts the frame by its window and session, allowing origin `"null"`.
 It posts to the frame with `"*"` (the message holds no secrets). Escape is reported

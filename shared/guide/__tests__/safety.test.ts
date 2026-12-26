@@ -61,7 +61,9 @@ describe('frame protocol', () => {
 
   it('accepts frame messages only from same-origin frame and matching session', () => {
     expect(readFrameMessage(frameEvent(parentOrigin, window), window, session, ['ready'])).toEqual(data);
-    expect(readFrameMessage(frameEvent('null', window), window, session, ['ready'])).toBeNull();
+    expect(readFrameMessage(frameEvent('null', window), window, session, ['ready'])).toEqual(data); // sealed frame
+    expect(readFrameMessage(frameEvent('https://attacker.test', window), window, session, ['ready'])).toBeNull();
+    expect(readFrameMessage(frameEvent('null', null), window, session, ['ready'])).toBeNull();
     expect(readFrameMessage(frameEvent(parentOrigin, null), window, session, ['ready'])).toBeNull();
     expect(readFrameMessage(frameEvent(parentOrigin, window, { ...data, session: 'wrong' }), window, session, ['ready'])).toBeNull();
     expect(readFrameMessage(frameEvent(parentOrigin, window, { ...data, type: 'exit-requested' }), window, session, ['exit-requested'])?.type).toBe('exit-requested');
