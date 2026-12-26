@@ -195,7 +195,7 @@ export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSupe
       name="nest-demo"
       title={copy.frameTitle}
       // No allow-same-origin: practice cannot reach the signed-in app, its storage or its cookies.
-      sandbox="allow-scripts"
+      sandbox="allow-scripts allow-forms"
       src="/practice.html"
       referrerPolicy="no-referrer"
       tabIndex={0}

@@ -42,14 +42,15 @@ function ringBox(target: HTMLElement): { top: number; left: number; width: numbe
   const rect = target.getBoundingClientRect();
   let top = rect.top - 7;
   let bottom = rect.bottom + 7;
-  const x = Math.min(Math.max(rect.left + rect.width / 2, 0), window.innerWidth - 1);
-  for (const edge of [rect.top, rect.bottom - 1]) {
-    const y = Math.min(Math.max(edge, 0), window.innerHeight - 1);
-    let node = document.elementFromPoint?.(x, y) ?? null;
-    if (!node || target.contains(node) || node.closest('.nest-guide-tour')) continue;
-    while (node && node !== document.body && !['fixed', 'sticky'].includes(window.getComputedStyle(node).position)) node = node.parentElement;
-    if (!node || node === document.body || node.contains(target)) continue;
+  const left = rect.left - 7;
+  const right = rect.right + 7;
+  const bars = target.closest('[role="dialog"]') ? [] : document.querySelectorAll<HTMLElement>('header, nav, [class*="bottom"], [class*="topbar"]');
+  for (const node of bars) {
+    if (node.contains(target) || target.contains(node) || node.closest('.nest-guide-tour')) continue;
+    if (!['fixed', 'sticky'].includes(window.getComputedStyle(node).position)) continue;
     const bar = node.getBoundingClientRect();
+    // Skip hidden bars, tall sidebars and anything beside the ring.
+    if (!bar.height || bar.height > window.innerHeight / 2 || right <= bar.left || left >= bar.right) continue;
     if (bar.top + bar.height / 2 < window.innerHeight / 2) top = Math.max(top, bar.bottom);
     else bottom = Math.min(bottom, bar.top);
   }
@@ -155,7 +156,7 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
       window.clearTimeout(timer);
       setMissingAnchor(false);
       highlight(found);
-      found.scrollIntoView?.({ block: 'center', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      found.scrollIntoView?.({ block: 'start', behavior: 'auto' });
       const bounds = found.getBoundingClientRect();
       setPosition(bounds.top > window.innerHeight / 2 ? 'top' : 'bottom');
     };

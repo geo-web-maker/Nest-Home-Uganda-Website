@@ -33,7 +33,7 @@ describe('DemoHost', () => {
     render(<DemoHost {...base} onExit={vi.fn()} onFail={vi.fn()} />);
     const frame = screen.getByTitle(DEMO_COPY.frameTitle) as HTMLIFrameElement;
     expect(frame.name).toBe('nest-demo');
-    expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-forms');
     expect(frame.getAttribute('allow')).toBeNull();
     expect(frame.getAttribute('referrerpolicy')).toBe('no-referrer');
     expect(frame.getAttribute('src')).toBe('/practice.html');

@@ -55,6 +55,15 @@ export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSupe
   const latest = useRef({ tour, scopes, app, userId, name, isSuperadmin, onExit, onFail, onComplete, onSection, emergency });
   latest.current = { tour, scopes, app, userId, name, isSuperadmin, onExit, onFail, onComplete, onSection, emergency };
 
+  // The page behind must not scroll, or it shows a second scrollbar beside the practice screen.
+  useEffect(() => {
+    const root = document.documentElement;
+    const before = [root.style.overflow, document.body.style.overflow] as const;
+    root.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => { [root.style.overflow, document.body.style.overflow] = before; };
+  }, []);
+
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     exitButton.current?.focus();
@@ -185,7 +194,7 @@ export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSupe
       name="nest-demo"
       title={copy.frameTitle}
       // No allow-same-origin: practice cannot reach the signed-in app, its storage or its cookies.
-      sandbox="allow-scripts"
+      sandbox="allow-scripts allow-forms"
       src="/practice.html"
       referrerPolicy="no-referrer"
       tabIndex={0}

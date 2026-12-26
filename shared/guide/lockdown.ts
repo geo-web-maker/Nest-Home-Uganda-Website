@@ -102,7 +102,8 @@ export function installGuards(win: Window & typeof globalThis, fakeFetch: typeof
   const csp = win.document.createElement('meta');
   csp.httpEquiv = 'Content-Security-Policy';
   // Images and frames do not use fetch: keep other sites out of them too.
-  csp.content = "connect-src 'none'; img-src 'self' data: blob:; frame-src 'self' blob:";
+  // The one exception is OpenStreetMap tiles, so practice maps look real. They show only made-up places.
+  csp.content = "connect-src 'none'; img-src 'self' data: blob: https://tile.openstreetmap.org; frame-src 'self' blob:; form-action 'none'";
   win.document.head.append(csp);
 
   const isBlockedLink = (raw: string): boolean => {

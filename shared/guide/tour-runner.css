@@ -2,7 +2,7 @@
 .nest-guide-tour__ring { position: fixed; box-sizing: border-box; border: 3px solid var(--nest-accent, #7c9dff); border-radius: 10px; pointer-events: none; }
 /* Dim the page only when there is something to do. Review steps stay fully readable. */
 .nest-guide-tour__ring--dim { box-shadow: 0 0 0 9999px rgba(10, 18, 30, .54); }
-.nest-guide-tour__card { position: fixed; left: 50%; z-index: 10002; width: min(560px, calc(100vw - 28px)); max-height: min(42vh, 360px); overflow: auto; transform: translateX(-50%); padding: 18px 20px; border: 1px solid var(--nest-border, #cbd5e1); border-radius: 16px; background: var(--nest-surface, #fff); color: var(--nest-text, #172033); box-shadow: 0 14px 44px rgba(0,0,0,.28); pointer-events: auto; }
+.nest-guide-tour__card { position: fixed; left: 50%; z-index: 10002; width: min(560px, calc(100vw - 28px)); max-height: min(70vh, 460px); overflow: auto; transform: translateX(-50%); padding: 18px 20px; border: 1px solid var(--nest-border, #cbd5e1); border-radius: 16px; background: var(--nest-surface, #fff); color: var(--nest-text, #172033); box-shadow: 0 14px 44px rgba(0,0,0,.28); pointer-events: auto; }
 .nest-guide-tour__card--bottom { bottom: max(12px, env(safe-area-inset-bottom)); }
 .nest-guide-tour__card--top { top: max(12px, env(safe-area-inset-top)); }
 .nest-guide-tour__card--middle { top: 50%; transform: translate(-50%, -50%); }
@@ -18,10 +18,12 @@
 .nest-guide-tour__footer { margin-top: 10px; font-size: 12px; color: var(--nest-muted, #64748b); }
 .nest-guide-tour__stop { min-height: 44px !important; min-width: auto !important; padding: 4px 8px !important; font-size: 12px !important; }
 .nest-guide-tour__missing { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); padding: 8px 12px; border-radius: 9px; background: #fff; color: #172033; z-index: 10002; font-size: 13px; }
-@media (max-width: 560px) { .nest-guide-tour__card { max-height: min(38vh, 290px); padding: 14px; border-radius: 14px; } .nest-guide-tour__card p { font-size: 14px; } .nest-guide-tour__controls { justify-content: stretch; } .nest-guide-tour__controls button { flex: 1; } }
+@media (max-width: 560px) { .nest-guide-tour__card { max-height: min(60vh, 400px); padding: 14px; border-radius: 14px; } .nest-guide-tour__card p { font-size: 14px; } .nest-guide-tour__controls { justify-content: stretch; } .nest-guide-tour__controls button { flex: 1; } }
 @media (prefers-reduced-motion: reduce) { .nest-guide-highlight { scroll-behavior: auto; } }
 .nest-guide-tour__close { min-height: 44px; min-width: 64px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .nest-guide-tour__card.nest-guide-tour__card--collapsed { top: auto; left: auto; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); width: auto; transform: none; padding: 0; border: 0; background: none; box-shadow: none; }
 .nest-guide-tour__bubble { min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: #3b5fc0; color: #fff; box-shadow: 0 6px 20px rgba(10, 18, 30, .35); font: inherit; font-weight: 700; cursor: pointer; }
 .nest-guide-tour__hint { font-size: 12px; opacity: .75; }
 .nest-guide-tour__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.nest-guide-highlight { scroll-margin-top: 80px; }
+body:has(.nest-guide-tour__card) { padding-bottom: 60vh; }

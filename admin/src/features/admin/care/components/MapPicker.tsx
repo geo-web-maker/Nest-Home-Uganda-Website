@@ -1,3 +1,4 @@
+import { isDemo } from '../../../../shared/guide/isDemo';
 import { Notice } from '@shared/components/dialogs/Notice';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
@@ -131,7 +132,7 @@ export function MapPicker({ tileUrl, lat, lng, radius, onChange, markers = NO_MA
     const instance = map.current;
     if (mapState !== 'ready' || !L || !instance) return;
     base.current?.remove();
-    const url = satellite ? SATELLITE_TILES : tileUrl?.trim() || OSM_TILES;
+    const url = isDemo() ? OSM_TILES : satellite ? SATELLITE_TILES : tileUrl?.trim() || OSM_TILES;
     setTilesFailed(false);
     let failures = 0;
     base.current = L.tileLayer(url, {

@@ -5,6 +5,9 @@ import type { JobAdmin } from '../features/admin/jobs/types';
 import type { ApplicationDetail } from '../features/admin/applications/types';
 
 type DemoClient = CareRow & { id: string; display_name: string; notes_for_nurse: string; status: string };
+/** A made-up point in Kampala district, different each time practice starts. */
+const kampala = (from: number, to: number) => Number((from + Math.random() * (to - from)).toFixed(4));
+
 const today = new Date();
 const day = (offset: number) => { const value = new Date(today); value.setDate(value.getDate() + offset); return value.toISOString(); };
 const clients: [DemoClient, DemoClient, ...DemoClient[]] = [
@@ -196,7 +199,7 @@ const routes: DemoRoute[] = [
   { method: 'GET', path: /^\/auth\/app-access$/, handle: () => ({ nurse: { allowed: false, url: null, android_package: '', apk_available: false }, admin: { allowed: true, url: null, android_package: '', apk_available: false }, handoff_enabled: false, suggestions_allowed: false, automatic_sso: { master_enabled: false, user_enabled: false, admin_allowed: false, effective_enabled: false } }) },
   { method: 'GET', path: /^\/admin\/dashboard$/, handle: () => ({ stats: { new_enquiries_this_week: 2, unanswered_over_reminder_minutes: 1, reminder_minutes: 30, applications_waiting: 1, care_started_this_month: 2 }, enquiries_per_day: [{ date: day(-2).slice(0, 10), count: 1 }, { date: day(-1).slice(0, 10), count: 2 }], needs_reply: [{ id: 'DEMO-ENQUIRY-001', name: 'Demo Website Enquiry', service: 'Home care', area: 'Demo Area' }], applications_waiting_by_job: [{ job_id: 'DEMO-JOB-001', job_title: 'Demo Care Assistant', count: 1 }] }) },
   { method: 'GET', path: /^\/admin\/care\/dashboard$/, handle: () => ({ visit_counts: { scheduled: 2, in_progress: 1, completed: 3, missed: 0, cancelled: 0 }, open_alerts: alerts.length, critical_alerts: 0, on_call_now: 1, on_call_schedule_enabled: true, on_call_schedule_matches: 1, on_call_schedule_gap: false, as_of: new Date().toISOString() }) },
-  { method: 'GET', path: /^\/admin\/care\/last-seen$/, handle: () => list([{ nurse_id: 'DEMO-NURSE-001', visit_id: 'DEMO-VISIT-001', captured_at: day(-1), lat: 0.01, lng: 0.02, accuracy_m: 50, verification: 'demo-fixture', event_type: 'check_in' }]) },
+  { method: 'GET', path: /^\/admin\/care\/last-seen$/, handle: () => list([{ nurse_id: 'DEMO-NURSE-001', visit_id: 'DEMO-VISIT-001', captured_at: day(-1), lat: kampala(0.28, 0.36), lng: kampala(32.55, 32.63), accuracy_m: 50, verification: 'demo-fixture', event_type: 'check_in' }]) },
   { method: 'GET', path: /^\/admin\/care\/clients$/, handle: () => list(clients) },
   { method: 'POST', path: /^\/admin\/care\/clients$/, handle: (_match, body) => { const row = body as Partial<DemoClient> | undefined; const client: DemoClient = { id: `DEMO-CLIENT-${String(clients.length + 1).padStart(3, '0')}`, display_name: String(row?.display_name ?? 'Demo new patient'), notes_for_nurse: String(row?.notes_for_nurse ?? ''), status: 'active' }; clients.push(client); return accepted(client); } },
   { method: 'GET', path: /^\/admin\/care\/(nurses|visits|flags|team|photos|alerts|timesheets|sos|reports\/visits|notifications)$/, handle: (match) => list(({ nurses, visits, flags, team: nurses, photos, alerts, timesheets, sos, 'reports/visits': visits, notifications: [ { id: 'DEMO-NOTIFICATION-001', channel: 'in-app', status: 'delivered', created_at: day(-1), message: 'Demo notification record.' } ] } as Record<string, unknown[]>)[match[1]!] ?? baseRows) },
