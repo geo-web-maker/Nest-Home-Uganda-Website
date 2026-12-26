@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../../ui/Icon';
+import { IconButton } from '../../ui/IconButton';
 import { Banner } from '../../ui/Banner';
 import { PillButton } from '../../ui/PillButton';
 import { SheetActions } from '../../ui/Sheet';
@@ -61,7 +63,7 @@ export function FormSheet({ formId, clientId, clientName, visitId, doc, onClose 
 
   const title = formTitle(formId);
   return <FormPage labelledBy="cf-title">
-    <div className="cf-page__back"><PillButton type="button" tone="ghost" size="sm" showArrow={false} onClick={onClose}>Back</PillButton></div>
+    <div className="cf-page__back"><IconButton label="Back" title="Back" onClick={onClose}><Icon name="arrow-left" /></IconButton></div>
     <h2 id="cf-title">{title}</h2>
     <p className="cf-hint">{clientName}{def.who === 'staff' ? ' · prefilled from the client’s agreement; change anything that is wrong' : ''}</p>
     {stage === 'edit' && <>

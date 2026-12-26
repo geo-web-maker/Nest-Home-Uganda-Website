@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../../ui/Icon';
+import { IconButton } from '../../ui/IconButton';
 import { Banner } from '../../ui/Banner';
 import { PillButton } from '../../ui/PillButton';
 import { SheetActions } from '../../ui/Sheet';
@@ -45,7 +47,7 @@ export function TrackerSheet({ clientId, clientName, visitId, weekStart, doc, on
     } catch (e) { setError(friendlyError(e, 'Could not save. Entries are kept on this device.')); } finally { setBusy(false); }
   }
   return <FormPage labelledBy="tr-title">
-    <div className="cf-page__back"><PillButton type="button" tone="ghost" size="sm" showArrow={false} onClick={onClose}>Back</PillButton></div>
+    <div className="cf-page__back"><IconButton label="Back" title="Back" onClick={onClose}><Icon name="arrow-left" /></IconButton></div>
     <h2 id="tr-title">{kind === 'baby' ? 'Baby' : 'Mama'} weekly tracker</h2>
     <p className="cf-hint">{clientName} · week of {weekStart}. Temperatures above 37.5 °C{kind === 'baby' ? ' or below 36.5 °C' : ''} need an action entry.</p>
     {stage === 'edit' && <>

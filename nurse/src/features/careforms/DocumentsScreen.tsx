@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Card } from '../../ui/Card';
 import { Chip } from '../../ui/Chip';
-import { PillButton } from '../../ui/PillButton';
+import { RefreshButton } from '../../ui/RefreshButton';
 import { FormLauncher, type Launch } from './FormLauncher';
 import { formTitle, statusChip, statusLabel } from './rules';
 import { useCareFormsContext } from './useCareForms';
@@ -20,7 +20,7 @@ export function DocumentsScreen() {
   }, [care?.boot, filter]);
   return <section className="screen cf-documents" aria-labelledby="documents-heading">
     <header className="screen-heading"><div><p className="eyebrow">Care forms</p><h2 id="documents-heading">Documents</h2></div>
-      <PillButton type="button" data-guide="documents.refresh" tone="ghost" size="sm" showArrow={false} disabled={!care?.online || refreshing} onClick={() => void refresh()}>{refreshing ? 'Syncing…' : 'Refresh'}</PillButton></header>
+      <RefreshButton data-guide="documents.refresh" loading={refreshing} disabled={!care?.online} onClick={() => void refresh()} /></header>
     <div className="cf-tabs" data-guide="documents.list" role="group" aria-label="Filter documents">{FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}</div>
     {!care?.ready && <Card><p>Documents will appear here once they have loaded. They stay available offline after the first load.</p></Card>}
     {care?.ready && groups.length === 0 && <Card><p>No documents match.</p></Card>}

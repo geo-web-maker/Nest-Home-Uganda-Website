@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { RefreshButton } from '../../ui/RefreshButton';
 import { apiRequest } from '../../lib/api/client';
 import { copy } from '../../copy';
 import { Card } from '../../ui/Card';
@@ -104,9 +105,7 @@ export function TimesheetsScreen({ online }: { online: boolean }) {
           <h2 id="timesheets-heading">{copy.timesheets.title}</h2>
           <p>{copy.timesheets.intro}</p>
         </div>
-        <PillButton type="button" data-guide="timesheets.refresh" tone="ghost" size="sm" className="timesheets-retry" disabled={loading || !online} onClick={() => setReloadKey((value) => value + 1)}>
-          {loading ? <><span className="mk-spinner" aria-hidden="true" /> {copy.timesheets.loading}</> : copy.timesheets.refresh}
-        </PillButton>
+        <RefreshButton data-guide="timesheets.refresh" label={copy.timesheets.refresh} loading={loading} disabled={!online} onClick={() => setReloadKey((value) => value + 1)} />
       </header>
 
       {!online && <Banner tone="warn">{copy.timesheets.offline}</Banner>}

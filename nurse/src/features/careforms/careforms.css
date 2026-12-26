@@ -26,10 +26,30 @@
 .cf-pdf{width:100%;height:55vh;border:1px solid var(--line);border-radius:.6rem}
 .cf-card,.cf-group,.cf-group ul,.cf-group li{min-width:0;grid-template-columns:minmax(0,1fr)}
 .cf-card .cf-item{flex-wrap:wrap;min-width:0}.cf-card .cf-item__title{flex:1 1 10rem;min-width:0}
-/* Phones scroll through every group. Wider screens show one group at a time. */
+/* Phones scroll through every group. Wider screens show one group at a time, and every group shares one
+   cell, so the card is the same height whichever tab is open. */
 .cf-card__tabs{display:none}
-@media (min-width:700px){.cf-card__tabs{display:flex;margin-bottom:.6rem}.cf-card .cf-group--other,.cf-card .cf-group h3{display:none}}
+.cf-card__panels{display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem}
+.cf-summary{display:grid;gap:.6rem}
+@media (min-width:700px){
+  .cf-card__tabs{display:flex;margin-bottom:.6rem}
+  .cf-card .cf-group h3{display:none}
+  .cf-card .cf-group{grid-area:1/1;align-content:start}
+  .cf-card .cf-group--other{visibility:hidden}
+  /* One row height for every form: chip under the title in a narrow card, beside it in a wide one. */
+  .cf-card__panels{container-type:inline-size}
+  .cf-card .cf-item{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;align-content:center;gap:.35rem;height:100%;min-height:7rem}
+}
+@container (min-width:420px){
+  .cf-card .cf-item{grid-template-columns:minmax(0,1fr) auto;align-items:center;min-height:5rem}
+}
 .cf-card__tabs button{flex:1 1 auto;padding:.4rem .6rem;font-size:.8rem}
 /* The chevron marks a form row as something to open. */
 .cf-card .cf-item,.cf-documents .cf-item{position:relative;padding-right:2rem}
 .cf-card .cf-item::after,.cf-documents .cf-item::after{content:'\203A';position:absolute;right:.75rem;top:50%;transform:translateY(-50%);font-size:1.5rem;color:var(--mut)}
+.cf-card__head{margin-bottom:.75rem}
+.cf-card__head .eyebrow{margin-bottom:0}
+.cf-card .cf-summary{margin-bottom:.75rem}
+@media (min-width:700px){.cf-card__tabs{flex-wrap:nowrap}.cf-card .cf-card__tabs button{flex:1 1 0;min-width:0;padding-inline:.3rem;line-height:1.2}}
+.cf-tabs button[aria-pressed='true']{border-color:var(--mk-forest-text);box-shadow:inset 0 0 0 1px var(--mk-forest-text)}
+.cf-all{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:.5rem;color:var(--mk-forest-text);font-weight:700}

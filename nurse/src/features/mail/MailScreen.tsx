@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
+import { RefreshButton } from '../../ui/RefreshButton';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { LoadingNote } from '../../ui/Loading';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -447,8 +448,8 @@ export function MailScreen() {
     <header className="screen-heading">
       <div><p className="eyebrow">{copy.mail.eyebrow}</p><h2 id="mail-heading">{copy.mail.title}</h2></div>
       <div className="screen-heading__actions">
-        <PillButton type="button" tone="ghost" size="sm" showArrow={false} disabled={!online || loading} onClick={() => void refresh()}>{loading ? <><span className="mk-spinner" aria-hidden="true" /> {copy.today.syncing}</> : copy.mail.refresh}</PillButton>
         <PillButton type="button" tone="gold" size="sm" showArrow={false} onClick={() => { setProblem(''); setComposer(blank(activeBoxId)); }} disabled={!activeBoxId || !ownerId}>{copy.mail.compose}</PillButton>
+        <RefreshButton label={copy.mail.refresh} loading={loading} disabled={!online} onClick={() => void refresh()} />
       </div>
     </header>
     {!online && <Banner tone="warn">{copy.mail.offline}</Banner>}

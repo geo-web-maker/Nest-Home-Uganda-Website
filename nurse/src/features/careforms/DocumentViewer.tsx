@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Icon } from '../../ui/Icon';
+import { IconButton } from '../../ui/IconButton';
 import { apiRequest } from '../../lib/api/client';
 import { fetchAndCachePdf, readCachedPdf } from './pdfCache';
 import { Banner } from '../../ui/Banner';
@@ -42,7 +44,7 @@ export function DocumentViewer({ doc, clientName, onClose, onCorrect }: { doc: D
     catch (e) { setNote((e as { detail?: string }).detail ?? 'Could not resend.'); }
   }
   return <FormPage labelledBy="dv-title" className="cf-viewer">
-    <div className="cf-page__back"><PillButton type="button" tone="ghost" size="sm" showArrow={false} onClick={onClose}>Back</PillButton></div>
+    <div className="cf-page__back"><IconButton label="Back" title="Back" onClick={onClose}><Icon name="arrow-left" /></IconButton></div>
     <h2 id="dv-title">{formTitle(doc.form_id)}</h2>
     <p className="cf-hint">{clientName} · signed {doc.signed_at ? new Date(doc.signed_at).toLocaleString('en-GB') : ''}{doc.queued ? ' · waiting to sync' : ''}</p>
     {local && <Banner tone="info">This document is saved on this device and will be available to view after it syncs.</Banner>}

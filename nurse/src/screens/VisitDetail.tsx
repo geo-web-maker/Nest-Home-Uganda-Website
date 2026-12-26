@@ -5,23 +5,24 @@ import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
 import { PillButton } from '../ui/PillButton';
 import { PillLink } from '../ui/PillLink';
+import { IconLink } from '../ui/IconLink';
 import { statusKind, statusText } from '../ui/statusChip';
 import { CareFormsCard } from '../features/careforms/CareFormsCard';
 
 type Props = {
-  visit: CachedVisit; photosEnabled: boolean; embedded?: boolean;
+  visit: CachedVisit; photosEnabled: boolean; embedded?: boolean; summaryVisits?: CachedVisit[];
   onArrive: (visit: CachedVisit) => void; onLeave: (visit: CachedVisit) => void;
   onNote: (visit: CachedVisit) => void; onPhoto: (visit: CachedVisit) => void;
 };
 
-export function VisitDetail({ visit, photosEnabled, embedded = false, onArrive, onLeave, onNote, onPhoto }: Props) {
+export function VisitDetail({ visit, photosEnabled, embedded = false, summaryVisits, onArrive, onLeave, onNote, onPhoto }: Props) {
   // The saved pin is exact; the typed address is only a fallback for places that have no pin.
   const hasPin = typeof visit.lat === 'number' && typeof visit.lng === 'number';
   const mapQuery = hasPin ? `${visit.lat},${visit.lng}` : visit.place_address_text ? encodeURIComponent(visit.place_address_text) : null;
   const mapUrl = mapQuery ? `https://www.google.com/maps/search/?api=1&query=${mapQuery}` : null;
   const Heading = embedded ? 'h2' : 'h1';
   return <section data-guide="visit.detail" className={`screen visit-detail-screen mk-visit-detail${embedded ? ' mk-visit-detail--embedded' : ''}`} aria-labelledby="visit-detail-heading">
-    {!embedded && <PillLink to="/" icon="arrow-left" className="mk-back">{copy.generic.backToToday}</PillLink>}
+    {!embedded && <IconLink to="/" label={copy.generic.backToToday} className="mk-back" />}
     <header className="visit-detail-heading mk-detail-heading">
       <div><p className="eyebrow">{copy.visit.detail}</p><Heading id="visit-detail-heading">{visit.client_display_name}</Heading><p>{formatKampalaTime(visit.scheduled_start)} – {formatKampalaTime(visit.scheduled_end)}</p></div>
       <Chip kind={statusKind(visit.status, visit.verification_label)}>{statusText(visit.status, visit.verification_label)}</Chip>
@@ -34,7 +35,7 @@ export function VisitDetail({ visit, photosEnabled, embedded = false, onArrive, 
     <Card className="detail-card mk-detail-card">
       <p className="eyebrow">{copy.visit.instructions}</p><p>{visit.instructions || copy.address.noInstructions}</p>
     </Card>
-    <CareFormsCard visit={visit} />
+    <CareFormsCard visit={visit} summaryVisits={summaryVisits} />
     <div className="detail-primary-action mk-detail-actions" data-guide="visit.arrive">
       {visit.status === 'scheduled' && <PillButton size="full" onClick={() => onArrive(visit)}>{copy.visit.arrive}</PillButton>}
       {visit.status === 'in_progress' && <PillButton onClick={() => onLeave(visit)} tone="gold" size="full">{copy.visit.leave}</PillButton>}

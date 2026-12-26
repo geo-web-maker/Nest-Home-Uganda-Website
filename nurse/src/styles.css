@@ -968,9 +968,7 @@ html[data-theme="dark"] .mk-timesheet-total { background: var(--mk-dark-timeshee
 }
 @media (min-width: 700px) and (max-width: 1039px) { .mk-status-stack { margin-left: 28px; } }
 
-/* Labelled refresh button beside the schedule heading. */
-.mk-refresh { min-height: 44px; padding: 6px 16px; }
-.mk-refresh > span { display: inline-flex; align-items: center; gap: 8px; }
+/* The refresh icon spins while it loads. */
 .mk-refresh.is-loading svg { animation: mk-spin 1s linear infinite; }
 @keyframes mk-spin { to { transform: rotate(360deg); } }
 
@@ -1298,11 +1296,32 @@ button .mk-spinner, .mk-banner .mk-spinner { vertical-align: -0.12em; margin-inl
 /* Outline buttons need a firm edge, or they read as another card. */
 .mk-btn--ghost { border-color: color-mix(in srgb, var(--mk-forest-text) 70%, var(--surf)); }
 
-/* Tablet: two equal columns that end on the same line. */
+/* Tablet: the visit pane gets the wider column. Nothing stretches to match the other side. */
 @media (min-width: 700px) and (max-width: 1039px) {
-  .mk-today { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
-  .mk-today__list, .mk-today__pane, .mk-today__pane .mk-active-visit, .mk-today__pane .mk-visit-detail { display: flex; flex-direction: column; }
-  .mk-today__pane .screen { flex: 1; }
-  .mk-today__list .cf-home, .mk-today__pane .cf-card { flex: 1 0 auto; }
-  .mk-today__list .cf-home > .mk-card__in, .mk-today__pane .cf-card > .mk-card__in { height: 100%; box-sizing: border-box; align-content: start; }
+  .mk-today { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 }
+
+/* The schedule and visit columns end on the same line. No card stretches: the last buttons sit at the bottom. */
+@media (min-width: 700px) {
+  .mk-today__list, .mk-today__pane { display: flex; flex-direction: column; align-self: stretch; }
+  .mk-today__pane .screen { display: flex; flex: 1; flex-direction: column; }
+  /* Unscheduled visit and Leave (or Arrive) are each last in their column, so the two sit side by side. */
+  .mk-today__list > .privacy-hint { margin-top: auto; margin-bottom: 12px; }
+  .mk-today__list > .mk-adhoc-launch { order: 1; margin-block: 0; }
+  .mk-today__pane .mk-detail-actions { order: 1; margin-top: auto; margin-bottom: 0; }
+  .mk-today__list > .mk-adhoc-launch .mk-btn, .mk-today__pane .mk-detail-actions .mk-btn { min-height: 56px; }
+}
+
+/* Wide screens show the day's care form counts inside the visit's care forms card. */
+@media (min-width: 700px) { .mk-today .cf-home--phone { display: none; } }
+.cf-card__head .cf-open { flex: none; }
+.cf-card__head .eyebrow { margin-right: auto; }
+.cf-card .mk-section-title { flex-wrap: wrap; }
+
+/* Back and Open sit beside the visit heading. */
+.mk-detail-heading > .mk-icon-button { flex: none; }
+.mk-detail-heading > div:not(.mk-active-badges) { flex: 1; min-width: 0; }
+a.mk-icon-button { text-decoration: none; }
+.mk-back { justify-self: start; }
+/* A visit in progress is a dark card, so its name and details need light text. */
+.visit-card.mk-card--hot :is(h3, .visit-time, .visit-address, .visit-card-timer, .mk-timer) { color: var(--onf); }

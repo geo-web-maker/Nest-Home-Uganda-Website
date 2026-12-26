@@ -5,6 +5,7 @@ import { friendlyError } from '../lib/friendlyError';
 import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
 import { PillButton } from '../ui/PillButton';
+import { RefreshButton } from '../ui/RefreshButton';
 import { ButtonRow } from '../ui/ButtonRow';
 
 type AuditItem = { id: string; at: string; action: string; item_type: string; item_label?: string | null; event_type?: string; severity?: string; outcome?: string; message?: string | null; request_id?: string | null; http_status?: number | null };
@@ -84,7 +85,7 @@ export function AuditScreen() {
   }
 
   return <section className="screen" aria-labelledby="audit-heading">
-    <header className="screen-heading"><div><p className="eyebrow">ACCOUNT HISTORY</p><h2 id="audit-heading">My activity & errors</h2><p>Recent actions and system issues linked to your account.</p></div>{unlocked && <PillButton tone="ghost" size="sm" showArrow={false} onClick={() => void load()} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</PillButton>}</header>
+    <header className="screen-heading"><div><p className="eyebrow">ACCOUNT HISTORY</p><h2 id="audit-heading">My activity & errors</h2><p>Recent actions and system issues linked to your account.</p></div>{unlocked && <RefreshButton loading={loading} onClick={() => void load()} />}</header>
 
     {totpChecking && <Card><p>Checking authenticator protection…</p></Card>}
     {totpError && <Card className="empty-state"><h3>Authenticator verification unavailable</h3><p>{totpError}</p><ButtonRow><PillButton onClick={() => void refreshTotp()}>Retry</PillButton></ButtonRow></Card>}

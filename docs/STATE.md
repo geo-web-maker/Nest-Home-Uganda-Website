@@ -337,3 +337,7 @@ This pass starts at item 3 in `REMAINING_FIXES.md`; items 1 and 2 were already m
 - The extracted repository has no `.git` metadata, so no Git commits were created.
 
 **Status: partial completion, not release-ready.** The 81 passing repository scripts are a useful validation gate, but they do not clear the outstanding backend, app-test, build, browser, bundle or Ruff checks above.
+
+## Nurse home on wide screens
+
+One care forms card holds the day counts and the visit forms. Back and Refresh are icon buttons. Test suite NOT RUN.

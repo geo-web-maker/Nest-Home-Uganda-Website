@@ -14,6 +14,7 @@ import { Row } from '../ui/Row';
 import { Chip } from '../ui/Chip';
 import { PillButton } from '../ui/PillButton';
 import { PillLink } from '../ui/PillLink';
+import { RefreshButton } from '../ui/RefreshButton';
 import { MapPlaceholder } from '../ui/MapPlaceholder';
 import { Banner } from '../ui/Banner';
 import { Sheet, SheetActions } from '../ui/Sheet';
@@ -51,9 +52,7 @@ export function TodayScreen(props: Props) {
 
       <div className="mk-schedule-heading">
         <h2>{copy.today.scheduleHeading}</h2>
-        <ButtonRow flush><PillButton type="button" tone="ghost" size="sm" showArrow={false} className={`mk-refresh${props.loading ? ' is-loading' : ''}`} onClick={props.onSync} disabled={props.loading}>
-          <Icon name="sync" size={16} />{props.loading ? copy.today.syncing : copy.today.refresh}
-        </PillButton></ButtonRow>
+        <RefreshButton label={copy.today.refresh} loading={props.loading} onClick={props.onSync} />
       </div>
       {props.pendingPhotoCount > 20 && <Banner tone="warn">{copy.today.photoQueueWarning}</Banner>}
 
@@ -63,14 +62,14 @@ export function TodayScreen(props: Props) {
         <ButtonRow><PillButton onClick={props.onSync} disabled={props.loading} size="full">{copy.generic.syncSchedule}</PillButton></ButtonRow>
       </Card> : <div className="visit-list mk-visit-list" data-guide="today.visits">{ordered.map((visit) => <VisitCard key={visit.id} visit={visit} selected={paneVisit?.id === visit.id} photosEnabled={props.photosEnabled} onArrive={props.onArrive} onLeave={props.onLeave} onNote={props.onNote} onPhoto={props.onPhoto} />)}</div>}
       {props.adhocAllowed && <div className="adhoc-launch mk-adhoc-launch"><PillButton type="button" tone="forest" size="full" onClick={props.onAdhocOpen} aria-expanded={props.adhocOpen}>{copy.today.adhocOpen}</PillButton></div>}
-      <HomeSummaryCard visits={props.visits} />
+      <HomeSummaryCard visits={props.visits} phoneOnly={Boolean(paneVisit?.client_id)} />
       <p className="privacy-hint">{copy.visit.locationHint}</p>
     </div>
 
     {paneVisit && <aside className={`mk-today__pane${activeVisit ? ' mk-today__pane--active' : ''}`} aria-label={activeVisit ? copy.today.currentVisitLandmark : copy.today.selectedVisitLandmark}>
       {activeVisit
-        ? <ActiveVisit visit={activeVisit} onNote={props.onNote} onPhoto={props.onPhoto} onLeave={props.onLeave} photosEnabled={props.photosEnabled} embedded />
-        : <VisitDetail visit={paneVisit} photosEnabled={props.photosEnabled} onArrive={props.onArrive} onLeave={props.onLeave} onNote={props.onNote} onPhoto={props.onPhoto} embedded />}
+        ? <ActiveVisit visit={activeVisit} onNote={props.onNote} onPhoto={props.onPhoto} onLeave={props.onLeave} photosEnabled={props.photosEnabled} embedded summaryVisits={props.visits} />
+        : <VisitDetail visit={paneVisit} photosEnabled={props.photosEnabled} onArrive={props.onArrive} onLeave={props.onLeave} onNote={props.onNote} onPhoto={props.onPhoto} embedded summaryVisits={props.visits} />}
     </aside>}
 
     <aside className="mk-today__side" aria-label={copy.today.summaryLandmark}>
