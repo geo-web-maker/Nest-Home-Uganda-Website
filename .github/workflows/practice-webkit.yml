@@ -3,6 +3,15 @@ name: practice-webkit
 # WebKit needs system libraries that Ubuntu has and CachyOS may lack.
 on:
   workflow_dispatch:
+    inputs:
+      tours:
+        description: Test name filter ("." runs all)
+        default: admin tour 0[1-4]$
+      project:
+        description: Device
+        type: choice
+        options: [iphone-webkit, ipad-webkit]
+        default: iphone-webkit
 
 permissions:
   contents: read
@@ -27,9 +36,14 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps webkit
       - run: npm run build
-      - run: npx playwright test -c playwright.practice.config.ts --project=ipad-webkit --project=iphone-webkit --reporter=line --trace=off 2>&1 | tee run.log
+      - run: npx playwright test -c playwright.practice.config.ts --project="$DEVICE" -g "$TOURS" --reporter=line --trace=retain-on-failure --output=test-results 2>&1 | tee run.log
+        env:
+          TOURS: ${{ inputs.tours }}
+          DEVICE: ${{ inputs.project }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: practice-webkit-log
-          path: admin/run.log
+          path: |
+            admin/run.log
+            admin/test-results
