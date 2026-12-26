@@ -2,7 +2,7 @@ import { fileURLToPath, URL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
-import { loadEnv, type Plugin } from 'vite';
+import { build, loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 import { manifest } from './src/pwa/manifest';
@@ -20,6 +20,26 @@ function readVersionFile(): string | undefined {
   }
 }
 const appVersion = SEMVER.test(process.env.APP_VERSION ?? '') ? (process.env.APP_VERSION as string) : (readVersionFile() ?? pkg.version);
+
+/** Builds the practice frame after the app, in the same mode, so web updates and the APK carry it. */
+function practiceBundlePlugin(mode: string): Plugin {
+  return {
+    name: 'admin-practice-bundle',
+    apply: 'build',
+    closeBundle: {
+      // After the service worker, so the practice files stay out of its precache.
+      order: 'post',
+      sequential: true,
+      async handler() {
+        await build({
+          configFile: fileURLToPath(new URL('./practice/vite.config.ts', import.meta.url)),
+          mode,
+          define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36).slice(-4)), __BUNDLE_VERSION__: JSON.stringify(appVersion) },
+        });
+      },
+    },
+  };
+}
 
 function headersPlugin(apiUrl: string, mailStorageUrl: string): Plugin {
   return {
@@ -40,7 +60,7 @@ function headersPlugin(apiUrl: string, mailStorageUrl: string): Plugin {
       const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
         .map((m) => `'sha256-${createHash('sha256').update(m[1] ?? '').digest('base64')}'`);
       const scriptSrc = ["'self'", ...hashes].join(' ');
-      const csp = `default-src 'self'; script-src ${scriptSrc}; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; connect-src ${connect}; frame-ancestors 'self'`;
+      const csp = `default-src 'self'; script-src ${scriptSrc}; img-src 'self' data: blob: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src ${connect}; frame-ancestors 'self'`;
       writeFileSync('dist/_headers', `/*\n  X-Robots-Tag: noindex, nofollow\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Cache-Control: no-cache\n\n/sw.js\n  Cache-Control: no-cache\n\n/index.html\n  Cache-Control: no-cache\n`);
     },
   };
@@ -60,8 +80,9 @@ export default defineConfig(({ mode }) => {
         // InstallHint owns registration and the explicit update action.
         injectRegister: null,
         manifest: { ...manifest, icons: [...manifest.icons] },
-        injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+        injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['practice*'] },
       }),
+      practiceBundlePlugin(mode),
     ],
     resolve: {
       alias: {

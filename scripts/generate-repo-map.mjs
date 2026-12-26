@@ -20,7 +20,7 @@ const OUTPUT = 'docs/REPO_MAP.md';
 const listDirs = (root, rel) => {
   const full = path.join(root, rel);
   if (!fs.existsSync(full)) return [];
-  return fs.readdirSync(full, { withFileTypes: true }).filter((e) => e.isDirectory() && !SKIP.has(e.name) && !e.name.startsWith('.')).map((e) => e.name).sort();
+  return fs.readdirSync(full, { withFileTypes: true }).filter((e) => e.isDirectory() && !SKIP.has(e.name) && !e.name.endsWith(".egg-info") && !e.name.startsWith('.')).map((e) => e.name).sort();
 };
 
 /** Pure: everything the map needs, as data. Problems are returned, not thrown. */

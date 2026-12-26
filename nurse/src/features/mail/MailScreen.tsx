@@ -119,7 +119,8 @@ export function MailScreen() {
     void (async () => {
       const cached = await readMailCache();
       if (cached) { setBoxes(cached.boxes); setMessages(cached.messages); if (cached.folder === 'inbox') setFolder('inbox'); }
-      await recoverInterruptedDrafts(ownerId);
+      // A device that cannot encrypt cannot rewrite drafts; still list what is readable.
+      await recoverInterruptedDrafts(ownerId).catch(() => undefined);
       await reloadDrafts();
     })();
   }, [ownerId, reloadDrafts]);

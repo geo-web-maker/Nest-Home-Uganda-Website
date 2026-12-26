@@ -29,11 +29,11 @@ for (const app of ['nurse', 'admin']) {
       }
     });
 
-    it('uses the same-origin host frame rather than a drawn stand-in screen', () => {
+    it('uses the sealed host frame rather than a drawn stand-in screen', () => {
       const host = read(`${app}/src/shared/guide/DemoHost.tsx`);
       assert.match(host, /name="nest-demo"/);
-      assert.match(host, /src="\/?\?demo=1"/);
-      assert.doesNotMatch(host, /sandbox=/);
+      assert.match(host, /src="\/practice\.html"/);
+      assert.match(host, /sandbox="allow-scripts"/);
       const copy = read('shared/guide/copy.ts');
       assert.match(copy, /DEMO DATA - not live records/);
     });

@@ -18,14 +18,17 @@ export type HostMessage = {
 
 const SESSION_PATTERN = /^[a-f0-9]{32,64}$/;
 
-/** Accept messages only from the exact same-origin frame. The frame supplies the first nonce. */
+/**
+ * Accept messages only from the exact frame window. The frame supplies the first nonce.
+ * A sandboxed frame has no origin of its own and arrives as "null".
+ */
 export function readFrameMessage(
   event: MessageEvent,
   peer: Window | null,
   session: string | null,
   types: readonly FrameMessage['type'][],
 ): FrameMessage | null {
-  if (!peer || event.source !== peer || event.origin !== window.location.origin) return null;
+  if (!peer || event.source !== peer || (event.origin !== window.location.origin && event.origin !== 'null')) return null;
   const data = event.data as Partial<FrameMessage> | null;
   if (data?.source !== 'nest-demo' || typeof data.session !== 'string'
     || !SESSION_PATTERN.test(data.session) || (session !== null && data.session !== session)

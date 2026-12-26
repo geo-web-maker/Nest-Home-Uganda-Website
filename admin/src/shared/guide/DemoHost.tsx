@@ -4,7 +4,6 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { READY_TIMEOUT_MS, readFrameMessage, type HostMessage } from './protocol';
 import { DEMO_COPY as copy } from './copy';
-import { hasOpenDialog } from './dialogOpen';
 import './demo-host.css';
 import type { DemoSection } from './sections';
 
@@ -77,13 +76,15 @@ export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSupe
       }, 900);
     };
     exitRef.current = exit;
-    const fail = () => {
+    const fail = (message: string = copy.failed) => {
       if (failed.current) return;
       failed.current = true;
-      latest.current.onFail(copy.failed);
+      latest.current.onFail(message);
       exit();
     };
-    readyTimer.current = window.setTimeout(fail, READY_TIMEOUT_MS);
+    // The service worker does not serve a sealed frame, so a browser needs a connection. The Android app has the files.
+    if (!Capacitor.isNativePlatform() && !navigator.onLine) fail(copy.offline);
+    else readyTimer.current = window.setTimeout(() => fail(), READY_TIMEOUT_MS);
     const onMessage = (event: MessageEvent) => {
       const peer = frame.current?.contentWindow ?? null;
       if (!readyOnce.current) {
@@ -100,7 +101,8 @@ export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSupe
           scopes: [...new Set(latest.current.scopes.filter((scope) => typeof scope === 'string' && scope.length > 0 && scope.length <= 128))],
           isSuperadmin: latest.current.isSuperadmin,
         };
-        peer?.postMessage(payload, window.location.origin);
+        // "*" because a sandboxed frame has no origin to name. The message holds no secrets.
+        peer?.postMessage(payload, '*');
         return;
       }
       const message = readFrameMessage(event, peer, session.current, ['tour-started', 'section-done', 'tour-ended', 'exit-requested', 'failed']);
@@ -129,10 +131,13 @@ export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSupe
         if (readyTimer.current !== null) window.clearTimeout(readyTimer.current);
         readyTimer.current = null;
         setReady(true);
+        // A sealed frame cannot take focus on its own, so the host hands it over.
+        frame.current?.focus();
       }
     };
+    // Keys pressed inside the frame never reach this window: the frame reports those as exit-requested.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !hasOpenDialog(frame.current?.contentDocument)) {
+      if (event.key === 'Escape') {
         event.preventDefault();
         exit();
       }
@@ -174,7 +179,9 @@ export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSupe
       ref={frame}
       name="nest-demo"
       title={copy.frameTitle}
-      src="/?demo=1"
+      // No allow-same-origin: practice cannot reach the signed-in app, its storage or its cookies.
+      sandbox="allow-scripts"
+      src="/practice.html"
       referrerPolicy="no-referrer"
       tabIndex={0}
     />

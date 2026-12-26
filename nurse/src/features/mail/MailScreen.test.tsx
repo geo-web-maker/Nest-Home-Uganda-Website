@@ -130,7 +130,7 @@ describe('nurse MailScreen', () => {
   it('rejects a bad address inside the sheet and saves nothing', async () => {
     const dialog = await openCompose();
     await fill(dialog, 'not-an-address');
-    await sendNow(dialog);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Check these addresses: not-an-address');
     // The composer autosaves a plain draft on the device; what must not exist is a queued send.
     expect((await listDrafts('u1')).filter((d) => d.state !== 'draft')).toHaveLength(0);

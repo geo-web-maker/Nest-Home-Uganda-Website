@@ -1,0 +1,51 @@
+name: practice-trial
+
+# A separate debug app that tests whether practice can run in a sealed frame.
+# It has its own app ID, so it installs beside the real admin app and shares no data with it.
+on:
+  workflow_dispatch:
+  push:
+    branches: [practice-trial]
+
+permissions:
+  contents: read
+
+jobs:
+  trial-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CAP_APP_ID_ADMIN: ug.nesthomecare.practicetrial
+      VITE_APP_NAME_ADMIN: Practice trial
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install Android SDK components for Capacitor 7
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+      - run: npm ci --no-audit --no-fund
+      - run: npx vite build -c trial/vite.config.ts
+      - run: npx cap add android
+      - run: npx cap sync android
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Assemble the debug APK
+        working-directory: admin/android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: practice-trial-apk
+          path: admin/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

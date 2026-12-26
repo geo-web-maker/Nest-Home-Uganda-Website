@@ -68,9 +68,11 @@ These folders are overwritten by a sync script. CI fails if they drift. Edit the
 | `admin/` | Staff admin app (React 18 + Vite + TypeScript PWA, Capacitor for Android). Dev port 5175. Served at admin.bhcug.com. |
 | `admin/assets/` | Source icons for the admin Android app. |
 | `admin/e2e/` | Playwright specs for the admin app (native shell, accessibility, responsive, reference fidelity). |
+| `admin/practice/` | Practice frame bundle: a single classic script built into dist/ beside the app. |
 | `admin/public/` | Static files copied as-is: fonts, icons, _headers, _redirects. |
 | `admin/scripts/` | Helper scripts for the admin route prefix work (classify, drop prefix, dump routes). |
 | `admin/src/` | Admin app source. Pages are in features/admin, shared UI is in components/admin, copied code is in _shared and shared. |
+| `admin/trial/` | Trial of the sealed practice frame, not part of the app |
 | `admin/worker/` | Cloudflare Worker that serves the app and proxies /api/* to the backend. |
 | `android-shared/` | Java code and branding shared by the admin and nurse Android builds. |
 | `android-shared/branding/` | Android launcher and splash branding files. |
@@ -111,6 +113,7 @@ These folders are overwritten by a sync script. CI fails if they drift. Edit the
 | `nurse/android-overrides/` | Android manifest and Kotlin files applied over the generated Android project. |
 | `nurse/assets/` | Source icons for the nurse Android app. |
 | `nurse/e2e/` | Playwright specs for the nurse app. |
+| `nurse/practice/` | Build of the nurse practice frame (practice.html), run after the nurse app build. |
 | `nurse/public/` | Static files for the nurse app. |
 | `nurse/src/` | Nurse app source. screens/ are pages, features/ are domain logic, offline/ is the sync queue, ui/ are the nurse app's own components. |
 | `nurse/worker/` | Cloudflare Worker that serves the app and proxies /api/* to the backend. Same code as the other three Workers (a test keeps them identical). |
@@ -151,6 +154,7 @@ These folders are overwritten by a sync script. CI fails if they drift. Edit the
 | `field_ops/` | Idempotency receipts for offline operations uploaded by the nurse app. |
 | `flags/` | Care flags (models and rules). |
 | `geo/` | Pure location calculations shared by field and admin workflows (rules.py). |
+| `guide_checks/` | Practice tour test records and sign-off. |
 | `jobs/` | Public job listings and their administration. |
 | `mail/` | Organisational mail on a separate Postgres data plane. |
 | `media/` | Media library. |

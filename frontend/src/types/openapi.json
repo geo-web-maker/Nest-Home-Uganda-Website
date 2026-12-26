@@ -5357,19 +5357,6 @@
         "title": "LabelBody",
         "type": "object"
       },
-      "LinkBody": {
-        "properties": {
-          "supervises": {
-            "title": "Supervises",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "supervises"
-        ],
-        "title": "LinkBody",
-        "type": "object"
-      },
       "LinkCheckIn": {
         "properties": {
           "purpose": {
@@ -10719,6 +10706,20 @@
         "title": "TestimonialUpdate",
         "type": "object"
       },
+      "TokenBody": {
+        "properties": {
+          "token": {
+            "maxLength": 200,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "TokenBody",
+        "type": "object"
+      },
       "TokenResponse": {
         "properties": {
           "access_token": {
@@ -11371,6 +11372,30 @@
         "title": "NoteIn",
         "type": "object"
       },
+      "app__modules__guide_checks__router__LinkBody": {
+        "properties": {
+          "app": {
+            "enum": [
+              "admin",
+              "nurse"
+            ],
+            "title": "App",
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 64,
+            "minLength": 6,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app",
+          "code"
+        ],
+        "title": "LinkBody",
+        "type": "object"
+      },
       "app__modules__push__router__ExplainBody": {
         "additionalProperties": false,
         "properties": {
@@ -11430,6 +11455,19 @@
           "scenario"
         ],
         "title": "ScenarioBody",
+        "type": "object"
+      },
+      "app__modules__test_accounts__router__LinkBody": {
+        "properties": {
+          "supervises": {
+            "title": "Supervises",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "supervises"
+        ],
+        "title": "LinkBody",
         "type": "object"
       },
       "app__modules__test_accounts__router__ScenarioBody": {
@@ -21920,6 +21958,68 @@
         ]
       }
     },
+    "/api/v1/admin/guide-checks/test-link": {
+      "post": {
+        "operationId": "create_test_link_api_v1_admin_guide_checks_test_link_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__guide_checks__router__LinkBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Test Link",
+        "tags": [
+          "guide"
+        ]
+      }
+    },
     "/api/v1/admin/jobs": {
       "get": {
         "operationId": "admin_list_api_v1_admin_jobs_get",
@@ -25723,7 +25823,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LinkBody"
+                "$ref": "#/components/schemas/app__modules__test_accounts__router__LinkBody"
               }
             }
           },
@@ -27247,6 +27347,45 @@
           }
         ],
         "summary": "Guide Status",
+        "tags": [
+          "guide"
+        ]
+      }
+    },
+    "/api/v1/auth/guide-test-link": {
+      "post": {
+        "operationId": "check_test_link_api_v1_auth_guide_test_link_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Test Link",
         "tags": [
           "guide"
         ]

@@ -40,6 +40,8 @@ const bespokeButtons: Record<string, number> = {
   'screens/PhotoSheet.tsx': 2,
   // Practice-tour overlay controls, not pill buttons.
   'shared/guide/DemoHost.tsx': 2,
+  // The tour list on a temporary test link.
+  'shared/guide/TestLinkPage.tsx': 1,
   'shared/guide/TourRunner.tsx': 5,
 };
 

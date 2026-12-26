@@ -8,6 +8,7 @@ import { Checkbox } from '@shared/components/ui/Checkbox';
 import { apiClient } from '@shared/lib/api/client';
 import { friendlyError } from '../../../admin-native/connection';
 import { ADMIN_NAV } from '../nav';
+import { TestLinkCard } from './TestLinkCard';
 import { demoTarget, type DemoTarget } from '../../../shared/guide/sections';
 
 type Item = {
@@ -89,6 +90,7 @@ export function PracticeToursSection() {
           ? `This device counts as: ${TARGETS.find((target) => target.id === here)?.label}.`
           : 'Tablets do not count towards any of the four checks.'}
       </p>
+      <TestLinkCard />
       {error ? <Notice tone="error"><p>{error}</p></Notice> : null}
       {list?.released ? <Notice tone="success"><p>Every section is ticked. Practice tours are open to everyone.</p></Notice> : null}
       <Button onClick={() => void load()} disabled={busy}>{busy ? 'Working…' : 'Refresh'}</Button>
