@@ -52,10 +52,12 @@ async function start(): Promise<void> {
       createRoot(document.getElementById('root')!).render(
         <StrictMode><HelmetProvider><QueryClientProvider client={queryClient}><MemoryRouter><DemoAdminRoot command={command} /><DemoNotice /></MemoryRouter></QueryClientProvider></HelmetProvider></StrictMode>,
       );
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      // Not requestAnimationFrame: a browser may pause it while the frame is still hidden.
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
       frameMessage('tour-started');
-    } catch {
-      frameMessage('failed', 'Demo boot failed.');
+    } catch (error) {
+      console.error('[practice] The tour could not start.', error);
+      frameMessage('failed', String(error).slice(0, 300));
     }
   });
   frameMessage('ready');
@@ -67,4 +69,7 @@ async function start(): Promise<void> {
   }, true);
 }
 
-void start().catch(() => frameMessage('failed', 'Demo boot failed.'));
+void start().catch((error: unknown) => {
+  console.error('[practice] The frame could not start.', error);
+  frameMessage('failed', String(error).slice(0, 300));
+});

@@ -78,6 +78,8 @@ export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSupe
     const fail = (message: string = copy.failed) => {
       if (failed.current) return;
       failed.current = true;
+      const stage = readyOnce.current ? 'the frame answered but the tour did not start' : 'no answer from practice.js';
+      console.error(`[practice] Failed: ${stage}.`);
       latest.current.onFail(message);
       exit();
     };
@@ -106,7 +108,11 @@ export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSupe
       }
       const message = readFrameMessage(event, peer, session.current, ['tour-started', 'section-done', 'tour-ended', 'exit-requested', 'failed']);
       if (!message) return;
-      if (message.type === 'failed') { fail(); return; }
+      if (message.type === 'failed') {
+        console.error('[practice] The frame reported:', message.reason);
+        fail();
+        return;
+      }
       if (message.type === 'section-done') {
         if (message.section) latest.current.onSection?.(message.section);
         return;
