@@ -5,6 +5,7 @@ import { Button } from '@shared/components/ui/Button';
 import { Field } from '@shared/components/ui/Field';
 import { apiClient } from '@shared/lib/api/client';
 import { friendlyError } from '../../../admin-native/connection';
+import styles from './Diagnostics.module.css';
 
 /** A one-hour link to practice only. A fresh authenticator code is needed for each link. */
 export function TestLinkCard() {
@@ -39,22 +40,24 @@ export function TestLinkCard() {
   };
 
   return (
-    <form onSubmit={(event) => void create(event)}>
+    <form className={styles.block} onSubmit={(event) => void create(event)}>
       <h3>Temporary test link</h3>
-      <p>Opens practice only, with made-up data and no sign-in, for 1 hour. Anyone with the link can use it, and it cannot be cancelled early.</p>
+      <p className={styles.help}>Opens practice only, with made-up data and no sign-in, for 1 hour. Anyone with the link can use it, and it cannot be cancelled early.</p>
       <Field kind="select" label="App" value={app} onChange={(event) => setApp(event.target.value as 'admin' | 'nurse')}>
         <option value="admin">Admin</option>
         <option value="nurse">Nurse</option>
       </Field>
       <Field label="Authenticator code" value={code} onChange={(event) => setCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" minLength={6} required requiredLabel="(required)" />
-      <Button type="submit" disabled={busy}>{busy ? 'Working…' : 'Create test link'}</Button>
+      <ButtonGroup flush>
+        <Button type="submit" disabled={busy}>{busy ? 'Working…' : 'Create test link'}</Button>
+      </ButtonGroup>
       {message ? <Notice tone="info"><p>{message}</p></Notice> : null}
       {link ? (
         <>
-          <p><input readOnly aria-label="Test link" value={link.url} onFocus={(event) => event.target.select()} style={{ width: '100%' }} /></p>
-          <p>Expires at {new Date(link.expires_at * 1000).toLocaleTimeString()}.</p>
-          <ButtonGroup>
-            <Button type="button" onClick={() => void copy(link.url)}>Copy link</Button>
+          <div className={styles.field}><input readOnly aria-label="Test link" value={link.url} onFocus={(event) => event.target.select()} /></div>
+          <p className={styles.help}>Expires at {new Date(link.expires_at * 1000).toLocaleTimeString()}.</p>
+          <ButtonGroup flush>
+            <Button variant="outline" type="button" onClick={() => void copy(link.url)}>Copy link</Button>
           </ButtonGroup>
         </>
       ) : null}

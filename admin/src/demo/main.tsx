@@ -1,6 +1,6 @@
 import { StrictMode, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { readHostMessage } from '../../../shared/guide/protocol';
@@ -49,9 +49,8 @@ async function start(): Promise<void> {
         user: { id: 'DEMO-ADMIN-001', name: `Demo ${command.name}`.slice(0, 100), email: 'demo.admin@example.invalid', scopes: command.scopes, is_superadmin: Boolean(command.isSuperadmin) },
       });
       queryClient.clear();
-      window.history.replaceState({}, '', '/');
       createRoot(document.getElementById('root')!).render(
-        <StrictMode><HelmetProvider><QueryClientProvider client={queryClient}><BrowserRouter><DemoAdminRoot command={command} /><DemoNotice /></BrowserRouter></QueryClientProvider></HelmetProvider></StrictMode>,
+        <StrictMode><HelmetProvider><QueryClientProvider client={queryClient}><MemoryRouter><DemoAdminRoot command={command} /><DemoNotice /></MemoryRouter></QueryClientProvider></HelmetProvider></StrictMode>,
       );
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       frameMessage('tour-started');

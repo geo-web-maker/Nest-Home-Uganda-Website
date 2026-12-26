@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { BrowserRouter, useNavigate } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { apiRequest } from '../lib/api/client';
 import { useNurseHistory } from '../features/history/useNurseHistory';
@@ -82,7 +82,11 @@ function loginFailureMessage(error: unknown): string {
 }
 export type NurseDemoTourLaunch = { tour: string; scopes: readonly string[]; onFinish: (result: 'complete' | 'stopped') => void; onSection?: (section: DemoSection) => void };
 
-export function App({ demoTour }: { demoTour?: NurseDemoTourLaunch } = {}) { return <BrowserRouter><NurseWorkspace demoTour={demoTour} /></BrowserRouter>; }
+export function App({ demoTour }: { demoTour?: NurseDemoTourLaunch } = {}) {
+  // Practice runs in a sealed frame, where Safari refuses to change the address. Keep it in memory there.
+  const Router = isDemo() ? MemoryRouter : BrowserRouter;
+  return <Router><NurseWorkspace demoTour={demoTour} /></Router>;
+}
 
 function NurseWorkspace({ demoTour }: { demoTour?: NurseDemoTourLaunch }) {
   const navigate = useNavigate();

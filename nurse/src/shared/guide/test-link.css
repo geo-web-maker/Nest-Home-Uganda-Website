@@ -1,0 +1,10 @@
+/* GENERATED from shared/guide. Edit there, then run: node scripts/sync-guide.mjs */
+.test-link{box-sizing:border-box;max-width:60rem;margin:0 auto;padding:1.5rem 1rem 3rem}
+.test-link h1{margin:0 0 .5rem}
+.test-link h2{margin:1.75rem 0 .75rem;font-size:1.1rem}
+.test-link__note{margin:0;color:var(--mut,#4d635c);line-height:1.5}
+.test-link__message{margin:0 0 1rem;padding:.8rem 1rem;border:1px solid var(--line,#cfdcd6);border-radius:.8rem;background:var(--surf,#fff)}
+.test-link__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:.75rem;margin:0;padding:0;list-style:none}
+.test-link__grid button{width:100%;height:100%;min-height:56px;padding:.75rem 1rem;border:1px solid var(--line,#cfdcd6);border-radius:1rem;background:var(--surf,#fff);color:var(--ink,#14231f);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.test-link__grid button:hover{border-color:var(--forest,#123d34)}
+.test-link__grid button:focus-visible{outline:3px solid var(--forest,#123d34);outline-offset:2px}

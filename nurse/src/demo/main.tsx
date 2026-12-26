@@ -38,7 +38,6 @@ async function start(): Promise<void> {
       sessionStorage.setItem('nurse_csrf_token', 'DEMO-CSRF');
       localStorage.setItem('nest.nurse.cache-user-id', 'DEMO-NURSE-001');
       await seedNurseDemoData();
-      window.history.replaceState({}, '', '/');
       const [{ App }, { ClientErrorBoundary }] = await Promise.all([
         import('../app/App'), import('../components/ClientErrorBoundary'), import('../styles.css'), import('../features/careforms/careforms.css'),
       ]);

@@ -1,4 +1,4 @@
-export const READY_TIMEOUT_MS = 8_000;
+export const READY_TIMEOUT_MS = 45_000;
 export type FrameMessage = {
   source: 'nest-demo';
   session: string;
