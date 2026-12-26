@@ -162,7 +162,8 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
       const before = found.getBoundingClientRect();
       if (before.top < 80 || before.bottom > window.innerHeight * 0.45) found.scrollIntoView?.({ block: 'start', behavior: 'auto' });
       const bounds = found.getBoundingClientRect();
-      setPosition(bounds.top > window.innerHeight / 2 ? 'top' : 'bottom');
+      // No space is added to the page, so the card takes the side of the target with more room.
+      setPosition(bounds.top > window.innerHeight - bounds.bottom ? 'top' : 'bottom');
     };
     previousTarget.current?.classList.remove(HIGHLIGHT);
     previousTarget.current = null;

@@ -27,5 +27,3 @@
 .nest-guide-tour__hint { font-size: 12px; opacity: .75; }
 .nest-guide-tour__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .nest-guide-highlight { scroll-margin-top: 80px; }
-/* Room to scroll the last item above the card. None once the card is hidden or elsewhere. */
-body:has(.nest-guide-tour__card--bottom:not(.nest-guide-tour__card--collapsed)) { padding-bottom: 60vh; }
