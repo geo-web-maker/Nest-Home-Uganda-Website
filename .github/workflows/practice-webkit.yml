@@ -1,0 +1,35 @@
+name: practice-webkit
+
+# WebKit needs system libraries that Ubuntu has and CachyOS may lack.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+        working-directory: admin
+    env:
+      PRACTICE_APP: admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps webkit
+      - run: npm run build
+      - run: npx playwright test -c playwright.practice.config.ts --project=ipad-webkit --project=iphone-webkit --reporter=line --trace=off 2>&1 | tee run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: practice-webkit-log
+          path: admin/run.log
