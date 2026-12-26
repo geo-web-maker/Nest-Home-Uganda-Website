@@ -7,6 +7,7 @@ import { confirmDemoSwitch } from '../shared/guide/confirmSwitch';
 import { guideProgress } from '../shared/guide/progress';
 import { Link } from 'react-router-dom';
 import { Card } from '../ui/Card';
+import { ConfirmSheet } from '../ui/ConfirmSheet';
 import { PillButton } from '../ui/PillButton';
 import { ButtonRow } from '../ui/ButtonRow';
 import { NURSE_GUIDE_COPY as copy } from './copy';
@@ -23,6 +24,7 @@ export function GuideScreen({ scopes, sosEnabled = false, name = 'Demo Nurse', u
   const [query, setQuery] = useState('');
   const [activeTour, setActiveTour] = useState<string | null>(null);
   const [demoError, setDemoError] = useState('');
+  const [answer, setAnswer] = useState<{ message: string; resolve: (ok: boolean) => void } | null>(null);
   const { canLaunch, testing, record, recordError, isClosed, blocked, done, updated, progressError } = useDemoAccess(guideApi, 'nurse');
   const topics = useMemo(() => visibleNurseGuideTopics(scopes), [scopes]);
   const overall = guideProgress(topics.map((topic) => topic.key), done, blocked);
@@ -31,8 +33,9 @@ export function GuideScreen({ scopes, sosEnabled = false, name = 'Demo Nurse', u
   const filtered = topics.filter((topic) => `${topic.title} ${topic.summary} ${topic.group}`.toLocaleLowerCase().includes(normalized));
   const groups = [...new Set(filtered.map((topic) => topic.group))];
   const startDemo = (tour: string) => {
-    void confirmDemoSwitch(() => setActiveTour(tour), (message) => window.confirm(message));
+    void confirmDemoSwitch(() => setActiveTour(tour), (message) => new Promise<boolean>((resolve) => setAnswer({ message, resolve })));
   };
+  const reply = (ok: boolean) => { answer?.resolve(ok); setAnswer(null); };
 
   return <section className="nurse-guide" aria-labelledby="nurse-guide-title">
     <header className="nurse-guide__header">
@@ -82,6 +85,7 @@ export function GuideScreen({ scopes, sosEnabled = false, name = 'Demo Nurse', u
       </section>;
     })}
     {demoError && <p role="alert">{demoError}</p>}
+    {answer && <ConfirmSheet title={copy.confirmTitle} message={answer.message} confirmLabel={copy.confirmStart} onConfirm={() => reply(true)} onCancel={() => reply(false)} />}
     {activeTour && canLaunch && <DemoHost onSection={record} app="nurse" userId={userId} tour={activeTour} scopes={scopes} name={name} closed={blocked} onExit={() => setActiveTour(null)} onFail={setDemoError}
       emergency={sosEnabled ? { label: 'Real emergency', alert: 'Practice is not an emergency channel. Exit to use the live SOS confirmation.', open: () => window.dispatchEvent(new CustomEvent('nest:open-sos')) } : undefined} />}
   </section>;

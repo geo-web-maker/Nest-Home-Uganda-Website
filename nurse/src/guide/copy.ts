@@ -6,6 +6,8 @@ export const NURSE_GUIDE_COPY = {
   intro: 'Step-by-step help for your daily tasks.',
   tourTitle: 'Guided tours',
   tourNotice: 'Try any section with made-up records. Nothing you do there changes real data.',
+  confirmTitle: 'Start practice?',
+  confirmStart: 'Start practice',
   fullTour: 'Take the full tour',
   searchLabel: 'Search the guide',
   searchPlaceholder: 'Search tasks or screens',

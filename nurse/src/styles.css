@@ -317,8 +317,6 @@ small, .muted, .hint { color: var(--mut); }
 .connection-banner { grid-template-columns: auto 1fr; }
 .connection-banner strong { grid-column: 1 / -1; }
 .connection-banner > a { justify-self: start; padding-top: .15rem; font-size: .82rem; }
-.adhoc-launch button { width: auto; min-height: 44px; padding: .45rem .55rem .45rem 1rem; border: 0; border-radius: 999px; background: var(--mint); color: var(--ink); }
-.adhoc-launch button span { width: 2rem; height: 2rem; display: grid; place-items: center; margin-left: .35rem; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .adhoc-sheet { padding-top: .7rem; }
 .sheet-handle { width: 40px; height: 4px; margin: 0 auto 1rem; border-radius: 99px; background: var(--line); }
 .adhoc-sheet h2 { margin-bottom: .25rem; font-family: var(--serif); font-size: 1.4rem; }
@@ -645,7 +643,7 @@ small, .muted, .hint { color: var(--mut); }
 .mk-active-instructions p { margin: 0; font-size: 12px; }
 .mk-timer-panel { padding: 16px 18px; border-radius: 23px; background: var(--forest); color: var(--onf); text-align: center; }
 .mk-timer-panel .mk-timer { color: var(--onf); }
-.mk-timer-panel p { margin: 7px 0 0; color: color-mix(in srgb, var(--onf) 78%, transparent); font-size: 11px; line-height: 1.45; }
+.mk-timer-panel p:not(.mk-timer) { margin: 7px 0 0; color: color-mix(in srgb, var(--onf) 78%, transparent); font-size: 11px; line-height: 1.45; }
 .mk-active-section .mk-card__in { padding: 15px; }
 .mk-section-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .mk-section-title span { color: var(--mut); font-size: 11px; }
@@ -657,7 +655,7 @@ small, .muted, .hint { color: var(--mut); }
 .mk-pane-hint { margin: 0; color: var(--mut); font-size: 11px; line-height: 1.45; }
 .privacy-hint { margin: 16px 0 0; color: var(--mut); font-size: 11px; line-height: 1.5; }
 
-.mk-adhoc-launch button { min-height: 44px; border-radius: 999px; }
+.mk-adhoc-launch { margin-block: .75rem; }
 .sheet-backdrop { padding: 0; align-items: flex-end; }
 .sheet { width: 100%; max-width: none; max-height: calc(92dvh - env(safe-area-inset-bottom)); overflow: auto; border-radius: 28px 28px 0 0; padding: 24px 22px calc(26px + env(safe-area-inset-bottom)); }
 .sheet-actions { display: flex; flex-wrap: wrap; gap: 9px; }

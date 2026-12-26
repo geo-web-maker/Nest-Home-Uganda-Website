@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Banner } from '../../ui/Banner';
 import { PillButton } from '../../ui/PillButton';
-import { Sheet, SheetActions } from '../../ui/Sheet';
+import { SheetActions } from '../../ui/Sheet';
+import { FormPage } from './FormPage';
 import { SigningBlock } from './SigningBlock';
 import { MAMA_CARE, TRACKER_FIELDS, addDays, tempNeedsAction, trackerKind, unmcProblem } from './rules';
 import { clearDraft, newOpId, readDraft, writeDraft, type DocRow } from './store';
@@ -23,7 +24,7 @@ export function TrackerSheet({ clientId, clientName, visitId, weekStart, doc, on
   useEffect(() => { if (!userId || loaded.current) return; loaded.current = true; void readDraft(userId, clientId, 'tracker', null, weekStart).then((d) => { if (d) setData(d as unknown as TData); }); }, [userId, clientId, weekStart]);
   useEffect(() => { if (userId && loaded.current && stage === 'edit') void writeDraft(userId, clientId, 'tracker', null, data as unknown as Record<string, unknown>, weekStart); }, [data, userId, clientId, weekStart, stage]);
   if (!care) return null;
-  if (!kind) return <Sheet labelledBy="tr-title"><h2 id="tr-title">Weekly tracker</h2><Banner tone="info">Daily trackers are only for patients set as Mama or Baby by admin.</Banner><SheetActions><PillButton tone="ghost" size="full" showArrow={false} onClick={onClose}>Close</PillButton></SheetActions></Sheet>;
+  if (!kind) return <FormPage labelledBy="tr-title"><h2 id="tr-title">Weekly tracker</h2><Banner tone="info">Daily trackers are only for patients set as Mama or Baby by admin.</Banner><SheetActions><PillButton tone="ghost" size="full" showArrow={false} onClick={onClose}>Close</PillButton></SheetActions></FormPage>;
 
   const fields = TRACKER_FIELDS[kind];
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
@@ -43,7 +44,8 @@ export function TrackerSheet({ clientId, clientName, visitId, weekStart, doc, on
       onClose();
     } catch (e) { setError(friendlyError(e, 'Could not save. Entries are kept on this device.')); } finally { setBusy(false); }
   }
-  return <Sheet labelledBy="tr-title" className="cf-sheet">
+  return <FormPage labelledBy="tr-title">
+    <div className="cf-page__back"><PillButton type="button" tone="ghost" size="sm" showArrow={false} onClick={onClose}>Back</PillButton></div>
     <h2 id="tr-title">{kind === 'baby' ? 'Baby' : 'Mama'} weekly tracker</h2>
     <p className="cf-hint">{clientName} · week of {weekStart}. Temperatures above 37.5 °C{kind === 'baby' ? ' or below 36.5 °C' : ''} need an action entry.</p>
     {stage === 'edit' && <>
@@ -64,5 +66,5 @@ export function TrackerSheet({ clientId, clientName, visitId, weekStart, doc, on
     </>}
     {stage === 'sign' && <><SigningBlock mode="nurse" formId="tracker" online={care.online} problem={unmcProblem(care.registration)} busy={busy} onSubmit={async (sig) => { await send(sig); }} />{error && <Banner tone="warn">{error}</Banner>}<SheetActions><PillButton tone="ghost" size="full" showArrow={false} onClick={() => setStage('edit')}>Back</PillButton></SheetActions></>}
     {stage === 'done' && <><Banner tone="ok">Week signed.</Banner><SheetActions><PillButton tone="gold" size="full" showArrow={false} onClick={onClose}>Done</PillButton></SheetActions></>}
-  </Sheet>;
+  </FormPage>;
 }

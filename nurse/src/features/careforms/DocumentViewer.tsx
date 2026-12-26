@@ -4,7 +4,8 @@ import { fetchAndCachePdf, readCachedPdf } from './pdfCache';
 import { Banner } from '../../ui/Banner';
 import { PillButton } from '../../ui/PillButton';
 import { PillLink } from '../../ui/PillLink';
-import { Sheet, SheetActions } from '../../ui/Sheet';
+import { SheetActions } from '../../ui/Sheet';
+import { FormPage } from './FormPage';
 import { formTitle } from './rules';
 import type { DocRow } from './store';
 import { useCareFormsContext } from './useCareForms';
@@ -40,7 +41,8 @@ export function DocumentViewer({ doc, clientName, onClose, onCorrect }: { doc: D
     try { const r = await apiRequest<{ copy: string }>(`/field/care-forms/${doc.id}/resend`, { method: 'POST' }); setNote(r.copy === 'sent' ? 'Copy emailed.' : r.copy === 'failed' ? 'The copy could not be sent. See Sync.' : 'No email copy: the client did not agree or has no address.'); }
     catch (e) { setNote((e as { detail?: string }).detail ?? 'Could not resend.'); }
   }
-  return <Sheet labelledBy="dv-title" className="cf-sheet cf-viewer">
+  return <FormPage labelledBy="dv-title" className="cf-viewer">
+    <div className="cf-page__back"><PillButton type="button" tone="ghost" size="sm" showArrow={false} onClick={onClose}>Back</PillButton></div>
     <h2 id="dv-title">{formTitle(doc.form_id)}</h2>
     <p className="cf-hint">{clientName} · signed {doc.signed_at ? new Date(doc.signed_at).toLocaleString('en-GB') : ''}{doc.queued ? ' · waiting to sync' : ''}</p>
     {local && <Banner tone="info">This document is saved on this device and will be available to view after it syncs.</Banner>}
@@ -53,5 +55,5 @@ export function DocumentViewer({ doc, clientName, onClose, onCorrect }: { doc: D
       <PillButton tone="ghost" size="full" showArrow={false} onClick={onCorrect}>Add a correction</PillButton>
       <PillButton data-guide="documents.close" tone="ghost" size="full" showArrow={false} onClick={onClose}>Close</PillButton>
     </SheetActions>
-  </Sheet>;
+  </FormPage>;
 }

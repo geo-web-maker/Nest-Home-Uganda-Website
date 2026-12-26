@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Banner } from '../../ui/Banner';
 import { PillButton } from '../../ui/PillButton';
-import { Sheet, SheetActions } from '../../ui/Sheet';
+import { SheetActions } from '../../ui/Sheet';
+import { FormPage } from './FormPage';
 import { SigningBlock } from './SigningBlock';
 import { administrationProblem, clientOptional, clientTakesPart, defOf, formTitle, tempNeedsAction, unmcProblem } from './rules';
 import { clearDraft, newOpId, readDraft, writeDraft, type ClientSigPayload, type DocRow, type NurseSigPayload } from './store';
@@ -59,7 +60,8 @@ export function FormSheet({ formId, clientId, clientName, visitId, doc, onClose 
   }
 
   const title = formTitle(formId);
-  return <Sheet labelledBy="cf-title" className="cf-sheet">
+  return <FormPage labelledBy="cf-title">
+    <div className="cf-page__back"><PillButton type="button" tone="ghost" size="sm" showArrow={false} onClick={onClose}>Back</PillButton></div>
     <h2 id="cf-title">{title}</h2>
     <p className="cf-hint">{clientName}{def.who === 'staff' ? ' · prefilled from the client’s agreement; change anything that is wrong' : ''}</p>
     {stage === 'edit' && <>
@@ -89,7 +91,7 @@ export function FormSheet({ formId, clientId, clientName, visitId, doc, onClose 
       </SheetActions>
     </>}
     {stage === 'done' && <><Banner tone="ok">{doneText}</Banner><SheetActions><PillButton tone="gold" size="full" showArrow={false} onClick={onClose}>Done</PillButton></SheetActions></>}
-  </Sheet>;
+  </FormPage>;
 }
 
 function Item({ item, data, set }: { item: FormItem; data: Data; set: (k: string, v: unknown) => void }) {
