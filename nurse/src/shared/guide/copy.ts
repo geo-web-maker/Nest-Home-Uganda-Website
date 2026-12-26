@@ -20,6 +20,8 @@ export const GUIDE_TOUR_COPY = {
   skip: 'Skip',
   stop: 'Stop tour',
   close: 'Close',
+  hide: 'Hide',
+  show: 'Show',
   tryAction: 'Try the highlighted action to continue.',
   missing: 'The highlighted section is not visible. Continue when ready.',
   of: 'of',

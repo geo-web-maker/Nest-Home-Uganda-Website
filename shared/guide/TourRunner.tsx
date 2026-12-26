@@ -18,6 +18,8 @@ type Props = {
 type CardPosition = 'top' | 'bottom' | 'middle';
 
 const HIGHLIGHT = 'nest-guide-highlight';
+/** How long a review step's card stays open before it shrinks out of the way. */
+const COLLAPSE_AFTER_MS = 6000;
 export const ANCHOR_WAIT_MS = 4000;
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -44,6 +46,9 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
   const [missingAnchor, setMissingAnchor] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [position, setPosition] = useState<CardPosition>('bottom');
+  const [collapsed, setCollapsed] = useState(false);
+  const [keepOpen, setKeepOpen] = useState(false);
+  const [ring, setRing] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   const cardRef = useRef<HTMLElement>(null);
   const previousTarget = useRef<HTMLElement | null>(null);
   const finished = useRef(false);
@@ -196,6 +201,38 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
     focusable?.focus({ preventScroll: true });
   }, [currentTour, currentStep]);
 
+  // Every step starts with the full card.
+  useEffect(() => {
+    setCollapsed(false);
+    setKeepOpen(false);
+  }, [currentTour, currentStep]);
+
+  // Review steps only: an action step keeps its instruction on screen.
+  useEffect(() => {
+    if (!currentStep || currentStep.advance || missingAnchor || collapsed || keepOpen) return undefined;
+    const timer = window.setTimeout(() => setCollapsed(true), COLLAPSE_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [currentStep, missingAnchor, collapsed, keepOpen]);
+
+  // The ring is drawn in the tour layer, so the target keeps its own stacking order.
+  useEffect(() => {
+    if (!target) { setRing(null); return undefined; }
+    const place = () => {
+      const { top, left, width, height } = target.getBoundingClientRect();
+      setRing((old) => (old && old.top === top && old.left === left && old.width === width && old.height === height
+        ? old : { top, left, width, height }));
+    };
+    place();
+    const timer = window.setInterval(place, 200);
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+    };
+  }, [target]);
+
   const next = () => {
     if (canAdvance) goNext();
   };
@@ -253,10 +290,11 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
     : currentStep.body;
 
   return <div className="nest-guide-tour" aria-live="polite">
-    <div className="nest-guide-tour__scrim" aria-hidden="true" />
+    {ring && <div className={`nest-guide-tour__ring${currentStep.advance ? ' nest-guide-tour__ring--dim' : ''}`} style={ring} aria-hidden="true" />}
     <section
       ref={cardRef}
-      className={`nest-guide-tour__card nest-guide-tour__card--${position}`}
+      className={`nest-guide-tour__card nest-guide-tour__card--${position}${collapsed ? ' nest-guide-tour__card--collapsed' : ''}`}
+      onPointerDown={() => setKeepOpen(true)}
       role="dialog"
       aria-modal="false"
       aria-labelledby="nest-guide-tour-title"
@@ -265,6 +303,7 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
       <div className="nest-guide-tour__meta">
         <span>{overallNumber} {copy.of} {overallTotal}</span>
         {queue.length > 1 && <span>{currentTour.key}</span>}
+        <button type="button" className="nest-guide-tour__close nest-guide-tour__toggle" aria-expanded={!collapsed} onClick={() => { setKeepOpen(true); setCollapsed((value) => !value); }}>{collapsed ? copy.show : copy.hide}</button>
         <button type="button" className="nest-guide-tour__close" aria-label={copy.close} onClick={() => finish('stopped')}>{copy.close}</button>
       </div>
       <h2 id="nest-guide-tour-title">{title}</h2>
