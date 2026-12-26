@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 import { Notice } from '@shared/components/dialogs/Notice';
 import { SectionHeader } from '@shared/components/dialogs/SectionHeader';
 import { Button } from '@shared/components/ui/Button';
@@ -8,6 +9,9 @@ import { Checkbox } from '@shared/components/ui/Checkbox';
 import { apiClient } from '@shared/lib/api/client';
 import { friendlyError } from '../../../admin-native/connection';
 import { ADMIN_NAV } from '../nav';
+import { FilterTabs } from '../../../components/admin/FilterTabs';
+import { Pagination } from '../../../components/admin/Pagination';
+import styles from './Diagnostics.module.css';
 import { TestLinkCard } from './TestLinkCard';
 import { demoTarget, type DemoTarget } from '../../../shared/guide/sections';
 
@@ -29,6 +33,8 @@ const TARGETS: { id: DemoTarget; label: string }[] = [
   { id: 'androidAdmin', label: 'Admin Android app' },
 ];
 
+const PAGE_SIZE = 10;
+
 /** Owner sign-off of the practice tours. A box opens only after that section was finished on that device. */
 export function PracticeToursSection() {
   const { t } = useTranslation('admin');
@@ -36,6 +42,8 @@ export function PracticeToursSection() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const here = demoTarget('admin');
+  const [target, setTarget] = useState<DemoTarget>(here ?? 'desktopBrowser');
+  const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -78,13 +86,20 @@ export function PracticeToursSection() {
     return `Gone through ${new Date(item.ran_at).toLocaleString()}${notes.length ? ` · ${notes.join(' · ')}` : ''}`;
   };
 
+  const items = list?.items.filter((item) => item.target === target) ?? [];
+  const current = Math.min(page, Math.max(1, Math.ceil(items.length / PAGE_SIZE)));
+  const tabs = TARGETS.map(({ id, label }) => {
+    const rows = list?.items.filter((item) => item.target === id) ?? [];
+    return { value: id, label: `${label} (${rows.filter((item) => item.passed_at).length}/${rows.length})` };
+  });
+
   return (
-    <section aria-labelledby="practice-tours-heading">
+    <section className={styles.panel} aria-labelledby="practice-tours-heading">
       <SectionHeader
         title="Practice tours"
         note="Go through each section from the Guide on each device, then tick it if it was clean. Tours open for everyone when every box is ticked."
       />
-      <p>
+      <p className={styles.help}>
         Run the tours from the <Link to="/guide">admin Guide</Link> and from the Guide in the nurse app (sign in with a
         test nurse account). {here
           ? `This device counts as: ${TARGETS.find((target) => target.id === here)?.label}.`
@@ -93,27 +108,37 @@ export function PracticeToursSection() {
       <TestLinkCard />
       {error ? <Notice tone="error"><p>{error}</p></Notice> : null}
       {list?.released ? <Notice tone="success"><p>Every section is ticked. Practice tours are open to everyone.</p></Notice> : null}
-      <Button onClick={() => void load()} disabled={busy}>{busy ? 'Working…' : 'Refresh'}</Button>
-      {list ? TARGETS.map((target) => {
-        const items = list.items.filter((item) => item.target === target.id);
-        const done = items.filter((item) => item.passed_at).length;
-        return (
-          <details key={target.id} open={target.id === here}>
-            <summary><strong>{target.label}</strong> ({done} of {items.length} ticked)</summary>
-            {items.map((item) => (
-              <div key={`${item.app}|${item.key}`}>
-                <Checkbox
-                  label={name(item)}
-                  checked={Boolean(item.passed_at)}
-                  disabled={busy || !item.ran_at}
-                  onChange={(event) => void tick(item, event.target.checked)}
-                />
-                <p>{detail(item)}</p>
-              </div>
-            ))}
-          </details>
-        );
-      }) : null}
+      <div className={styles.block}>
+        <h3>Sign-off checklist</h3>
+        {list ? (
+          <>
+            <FilterTabs label="Device" tabs={tabs} value={target} onChange={(value) => { setTarget(value as DemoTarget); setPage(1); }} controls="practice-checklist" />
+            <ul id="practice-checklist" className={styles.checkList}>
+              {items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((item) => (
+                <li className={styles.row} key={`${item.app}|${item.key}`}>
+                  <Checkbox
+                    label={name(item)}
+                    checked={Boolean(item.passed_at)}
+                    disabled={busy || !item.ran_at}
+                    onChange={(event) => void tick(item, event.target.checked)}
+                  />
+                  <p className={styles.help}>{detail(item)}</p>
+                </li>
+              ))}
+            </ul>
+            <Pagination
+              page={current}
+              pageSize={PAGE_SIZE}
+              total={items.length}
+              onChange={setPage}
+              labels={{ nav: 'Checklist pages', previous: 'Previous', next: 'Next', summary: (from, to, total) => `${from} to ${to} of ${total}` }}
+            />
+          </>
+        ) : null}
+        <ButtonGroup flush>
+          <Button variant="outline" onClick={() => void load()} disabled={busy}>{busy ? 'Working…' : 'Refresh'}</Button>
+        </ButtonGroup>
+      </div>
     </section>
   );
 }

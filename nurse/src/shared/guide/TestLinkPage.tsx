@@ -1,8 +1,9 @@
 /* GENERATED from shared/guide. Edit there, then run: node scripts/sync-guide.mjs */
 import { useEffect, useState } from 'react';
 import { DemoHost } from './DemoHost';
+import './test-link.css';
 
-type Tour = { key: string; scopes?: readonly string[] };
+type Tour = { key: string; label?: string; group?: string; scopes?: readonly string[] };
 type Props = { app: 'admin' | 'nurse'; tours: readonly Tour[]; verify: (token: string) => Promise<{ app: string; expires_at: number }> };
 
 /** What a temporary test link opens: the sealed practice frame only. Nothing here counts towards sign-off. */
@@ -30,25 +31,35 @@ export function TestLinkPage({ app, tours, verify }: Props) {
   }, [expires]);
 
   const scopes = [...new Set(tours.flatMap((item) => item.scopes ?? []))];
+  const groups = [...new Set(tours.map((item) => item.group ?? 'Sections'))];
+  const label = (item: Tour) => {
+    if (item.label) return item.label;
+    const words = item.key.replace(/^\//, '').replace(/[-/]/g, ' ') || 'home';
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  };
+
   return (
-    <main style={{ padding: '1rem' }}>
+    <main className="test-link">
       <h1>Practice test</h1>
-      {message ? <p role="status">{message}</p> : null}
+      {message ? <p className="test-link__message" role="status">{message}</p> : null}
       {expires ? (
         <>
-          <p>Made-up data only. This link works until {new Date(expires * 1000).toLocaleTimeString()}.</p>
-          <ul>
-            {tours.map((item) => (
-              <li key={item.key}>
-                <button type="button" style={{ minHeight: 44 }} onClick={() => { setMessage(''); setTour(item.key); }}>
-                  {item.key.replace(/^\//, '').replace(/[-/]/g, ' ') || 'home'}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <p className="test-link__note">Choose a section. It uses made-up data only. This link works until {new Date(expires * 1000).toLocaleTimeString()}.</p>
+          {groups.map((group) => (
+            <section key={group}>
+              <h2>{group}</h2>
+              <ul className="test-link__grid">
+                {tours.filter((item) => (item.group ?? 'Sections') === group).map((item) => (
+                  <li key={item.key}>
+                    <button type="button" onClick={() => { setMessage(''); setTour(item.key); }}>{label(item)}</button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </>
       ) : null}
-      {tour ? <DemoHost app={app} userId="test-link" tour={tour} scopes={scopes} name="Practice Tester" isSuperadmin={app === 'admin'} onExit={() => setTour(null)} onFail={setMessage} /> : null}
+      {tour ? <DemoHost app={app} userId="test-link" tour={tour} scopes={scopes} name="Practice Tester" isSuperadmin={app === 'admin'} onExit={() => setTour(null)} onFail={() => setMessage('The practice could not start. Check your connection, then choose the section again.')} /> : null}
     </main>
   );
 }
