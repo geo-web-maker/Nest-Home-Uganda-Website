@@ -148,4 +148,21 @@ describe('GuideTourRunner input, targets and keyboard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
     expect(await screen.findByText('Second step')).toBeTruthy();
   });
+
+  it('leaves closed sections out of the full tour and will not open one by name', async () => {
+    const section = (key: string): GuideTourDefinition => ({
+      key, version: 1, path: '/', scopes: ['field:use'], steps: [{ title: `Step in ${key}`, body: 'Read this.' }],
+    });
+    const view = (initialTour: string, onFinish: () => void) => <MemoryRouter initialEntries={['/']}>
+      <GuideTourRunner tours={[section('first'), section('second')]} initialTour={initialTour} closed={['first']} scopes={['field:use']} onFinish={onFinish} />
+    </MemoryRouter>;
+    render(view('all', vi.fn()));
+    expect(await screen.findByText('Step in second')).toBeTruthy();
+    expect(screen.queryByText('Step in first')).not.toBeInTheDocument();
+    cleanup();
+    const onFinish = vi.fn();
+    render(view('first', onFinish));
+    await waitFor(() => expect(onFinish).toHaveBeenCalledWith('stopped'));
+    expect(screen.queryByText('Step in first')).not.toBeInTheDocument();
+  });
 });

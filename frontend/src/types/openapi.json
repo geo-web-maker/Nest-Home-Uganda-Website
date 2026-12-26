@@ -6797,6 +6797,35 @@
         "title": "NurseSignIn",
         "type": "object"
       },
+      "OpenBody": {
+        "properties": {
+          "app": {
+            "enum": [
+              "admin",
+              "nurse"
+            ],
+            "title": "App",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "app",
+          "key",
+          "open"
+        ],
+        "title": "OpenBody",
+        "type": "object"
+      },
       "OrderIn": {
         "properties": {
           "client_id": {
@@ -21953,6 +21982,68 @@
           }
         ],
         "summary": "Set Passed",
+        "tags": [
+          "guide"
+        ]
+      }
+    },
+    "/api/v1/admin/guide-checks/open": {
+      "put": {
+        "operationId": "set_open_api_v1_admin_guide_checks_open_put",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mail_totp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mail Totp"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Open",
         "tags": [
           "guide"
         ]

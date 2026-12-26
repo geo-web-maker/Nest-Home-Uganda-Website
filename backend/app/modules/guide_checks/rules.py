@@ -21,6 +21,10 @@ def current_version(target: str, app: str, key: str) -> int | None:
     return catalogue.sections(app).get(key)
 
 
+def known_section(app: str, key: str) -> bool:
+    return key in catalogue.sections(app)
+
+
 def released(rows: Iterable[Row]) -> bool:
     """True only when every required section is ticked at its current version."""
     passed = {(r.target, r.app, r.key, r.version) for r in rows if r.passed_at}

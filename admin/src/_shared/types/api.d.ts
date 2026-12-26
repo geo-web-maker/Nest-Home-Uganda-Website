@@ -2825,6 +2825,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/guide-checks/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Open */
+        put: operations["set_open_api_v1_admin_guide_checks_open_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/guide-checks/test-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Test Link */
+        post: operations["create_test_link_api_v1_admin_guide_checks_test_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/jobs": {
         parameters: {
             query?: never;
@@ -4137,6 +4171,23 @@ export interface paths {
         get: operations["guide_status_api_v1_auth_guide_status_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/guide-test-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Test Link */
+        post: operations["check_test_link_api_v1_auth_guide_test_link_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8846,11 +8897,6 @@ export interface components {
             /** Name */
             name: string;
         };
-        /** LinkBody */
-        LinkBody: {
-            /** Supervises */
-            supervises: boolean;
-        };
         /** LinkCheckIn */
         LinkCheckIn: {
             /** Purpose */
@@ -9339,6 +9385,18 @@ export interface components {
             image?: string | null;
             /** Method */
             method: string;
+        };
+        /** OpenBody */
+        OpenBody: {
+            /**
+             * App
+             * @enum {string}
+             */
+            app: "admin" | "nurse";
+            /** Key */
+            key: string;
+            /** Open */
+            open: boolean;
         };
         /** OrderIn */
         OrderIn: {
@@ -10867,6 +10925,11 @@ export interface components {
                 [key: string]: string;
             } | null;
         };
+        /** TokenBody */
+        TokenBody: {
+            /** Token */
+            token: string;
+        };
         /** TokenResponse */
         TokenResponse: {
             /** Access Token */
@@ -11116,6 +11179,16 @@ export interface components {
             /** Id */
             id: string;
         };
+        /** LinkBody */
+        app__modules__guide_checks__router__LinkBody: {
+            /**
+             * App
+             * @enum {string}
+             */
+            app: "admin" | "nurse";
+            /** Code */
+            code: string;
+        };
         /** ExplainBody */
         app__modules__push__router__ExplainBody: {
             /**
@@ -11135,6 +11208,11 @@ export interface components {
             scenario: string;
             /** User */
             user: string;
+        };
+        /** LinkBody */
+        app__modules__test_accounts__router__LinkBody: {
+            /** Supervises */
+            supervises: boolean;
         };
         /** ScenarioBody */
         app__modules__test_accounts__router__ScenarioBody: {
@@ -17373,6 +17451,76 @@ export interface operations {
             };
         };
     };
+    set_open_api_v1_admin_guide_checks_open_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                mail_totp?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_test_link_api_v1_admin_guide_checks_test_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                mail_totp?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__guide_checks__router__LinkBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_list_api_v1_admin_jobs_get: {
         parameters: {
             query?: {
@@ -19531,7 +19679,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LinkBody"];
+                "application/json": components["schemas"]["app__modules__test_accounts__router__LinkBody"];
             };
         };
         responses: {
@@ -20445,6 +20593,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    check_test_link_api_v1_auth_guide_test_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

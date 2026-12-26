@@ -29,7 +29,7 @@ export function GuidePage() {
   const [query, setQuery] = useState('');
   const [activeTour, setActiveTour] = useState<string | null>(null);
   const [demoError, setDemoError] = useState('');
-  const { canLaunch, testing, record, recordError } = useDemoAccess(apiClient, 'admin');
+  const { canLaunch, testing, record, recordError, isClosed, blocked } = useDemoAccess(apiClient, 'admin');
   const canReadSos = hasScopes(user, ['alerts:read']);
   const demoScopes = useMemo(() => user?.is_superadmin
     ? [...new Set(ADMIN_NAV.filter((item) => !item.superadminOnly).flatMap((item) => [
@@ -39,7 +39,7 @@ export function GuidePage() {
   const sosPriority = useOpenSosPriority(canReadSos);
   const openSosCount = sosPriority.count;
   const liveSosPending = canReadSos && openSosCount > 0;
-  const sosQueueUnverified = canReadSos && sosPriority.status !== 'ready';
+  const sosQueueUnverified = canReadSos && sosPriority.status === 'error';
   const startDemo = (tour: string) => {
     void confirmDemoSwitch(() => setActiveTour(tour), (message) => dialogs.confirm(message));
   };
@@ -55,7 +55,7 @@ export function GuidePage() {
     <PageHeader title={copy.title} />
     <p className={styles.intro}>{copy.intro}</p>
     {sosQueueUnverified && <div className={styles.liveSosPriority} role="alert">
-      <div><strong>{sosPriority.status === 'loading' ? 'Checking the live SOS queue.' : 'Live SOS status could not be verified.'}</strong><span> You can still practice, but leave practice to check the live safety queue.</span></div>
+      <div><strong>Live SOS status could not be verified.</strong><span> You can still practice, but leave practice to check the live safety queue.</span></div>
       <Button variant="outline" type="button" onClick={() => navigate('/care/sos')}>Open live SOS console</Button>
     </div>}
     {liveSosPending && <div className={styles.liveSosPriority} role="alert">
@@ -67,8 +67,8 @@ export function GuidePage() {
         <h2 id="guide-tour-title">{copy.toursTitle}</h2>
         <p>{copy.toursNotice}</p>
       </div>
-      <Button variant="outline" type="button" className={styles.disabledAction} disabled={!canLaunch || liveSosPending} onClick={() => startDemo('all')}>{copy.fullTour}</Button>
-      <p className={styles.gate} role="note">{canLaunch ? 'Practice tours use the real admin screens with fictional records.' : DEMO_COPY.notAvailable}</p>
+      <Button variant="outline" type="button" className={styles.disabledAction} disabled={!canLaunch || liveSosPending || topics.every((topic) => blocked.includes(topic.path))} onClick={() => startDemo('all')}>{copy.fullTour}</Button>
+      {!canLaunch && <p className={styles.gate} role="note">{DEMO_COPY.notAvailable}</p>}
       {testing && <p className={styles.gate} role="note">Test mode: each section you finish is recorded. Tick it under <Link to="/diagnostics">Diagnostics, Practice tours</Link>.</p>}
       {recordError && <Notice tone="error">{recordError}</Notice>}
     </section>
@@ -84,9 +84,10 @@ export function GuidePage() {
               <summary><span><strong>{t(`nav.${topic.titleKey}`)}</strong><small>{topic.summary}</small></span></summary>
               <ol>{topic.steps.map((step, index) => <li key={`${topic.key}-${index}`}>{step}</li>)}</ol>
               {topic.warning && <p className={styles.warning}><strong>{copy.important}</strong> {topic.warning}</p>}
+              {isClosed(topic.path) && <p className={styles.gate} role="note">{testing ? DEMO_COPY.closedForOthers : DEMO_COPY.closed}</p>}
               <div className={styles.actions}>
                 <Link to={topic.path}>{copy.openSection}</Link>
-                <Button variant="outline" type="button" className={styles.disabledAction} disabled={!canLaunch || liveSosPending} onClick={() => startDemo(topic.path)}>{copy.showDemo}</Button>
+                <Button variant="outline" type="button" className={styles.disabledAction} disabled={!canLaunch || liveSosPending || blocked.includes(topic.path)} onClick={() => startDemo(topic.path)}>{copy.showDemo}</Button>
               </div>
             </details>
           ))}
@@ -94,8 +95,8 @@ export function GuidePage() {
       </section>;
     })}
     {demoError && <Notice tone="error">{demoError}</Notice>}
-    {activeTour && canLaunch && !liveSosPending && <DemoHost onSection={record} app="admin" userId={user?.id ?? 'unknown'} tour={activeTour} scopes={demoScopes} name={user?.name ?? 'Demo Administrator'} isSuperadmin={Boolean(user?.is_superadmin)} onExit={() => setActiveTour(null)} onFail={setDemoError}
-      emergency={canReadSos ? {
+    {activeTour && canLaunch && !liveSosPending && <DemoHost onSection={record} app="admin" userId={user?.id ?? 'unknown'} tour={activeTour} scopes={demoScopes} name={user?.name ?? 'Demo Administrator'} isSuperadmin={Boolean(user?.is_superadmin)} closed={blocked} onExit={() => setActiveTour(null)} onFail={setDemoError}
+      emergency={liveSosPending || sosQueueUnverified ? {
         label: liveSosPending ? `Open live SOS console (${openSosCount})` : 'Open live SOS console',
         alert: liveSosPending ? 'An active live SOS case is waiting. Leave practice to handle the real case.' : sosQueueUnverified ? 'The live SOS queue could not be verified. Leave practice to check the real safety queue.' : undefined,
         open: () => navigate('/care/sos'),

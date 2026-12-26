@@ -7,7 +7,9 @@ export const DEMO_COPY = {
   exit: 'Exit demo',
   failed: 'The demo could not start. You are still on live records.',
   offline: 'Practice needs a connection. You are still on live records.',
-  notAvailable: 'Interactive practice is disabled until desktop, phone and Android acceptance is recorded.',
+  notAvailable: 'Interactive practice is not available right now. Check the connection and open this page again.',
+  closed: 'Practice for this section is closed for now.',
+  closedForOthers: 'Closed to other users. You can still run it to test.',
   starting: 'Preparing demo data',
   disabled: 'Disabled in practice',
 };

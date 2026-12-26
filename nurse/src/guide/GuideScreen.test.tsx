@@ -21,8 +21,8 @@ describe('nurse Guide centre', () => {
   it('renders help and keeps demo tours unavailable', () => {
     render(<MemoryRouter><GuideScreen scopes={['field:use', 'mail:use', 'sos:send']} /></MemoryRouter>);
     expect(screen.getByRole('heading', { name: 'Guide' })).toBeInTheDocument();
-    expect(screen.getByText(/practice tours use separate fictional records/i)).toBeInTheDocument();
-    expect(screen.getByText(/interactive practice is disabled/i)).toBeInTheDocument();
+    expect(screen.getByText(/try any section with made-up records/i)).toBeInTheDocument();
+    expect(screen.getByText(/interactive practice is not available/i)).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Show me (demo)' }).every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
   });
 

@@ -2,7 +2,7 @@ export const ADMIN_GUIDE_COPY = {
   title: 'Guide',
   intro: 'Task-based help for the areas your account can access. Topics follow the same permission rules as the main navigation.',
   toursTitle: 'Guided tours',
-  toursNotice: 'Practice tours use the real admin screens with fictional records and cannot update live client or staff data. They are enabled only in preview builds until the owner records desktop, phone and Android acceptance.',
+  toursNotice: 'Try any section with made-up records. Nothing you do there changes real data.',
   fullTour: 'Take the full tour',
   searchLabel: 'Search the guide',
   searchPlaceholder: 'Search topics or areas',

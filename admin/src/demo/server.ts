@@ -206,7 +206,7 @@ const routes: DemoRoute[] = [
   { method: 'GET', path: /^\/admin\/care\/sos\/drills$/, handle: () => list(drills) },
   { method: 'POST', path: /^\/admin\/care\/sos\/drills$/, handle: (_match, body) => { const row = body as Record<string, unknown> | undefined; const drill = { id: `DEMO-DRILL-${drills.length + 1}`, at: new Date().toISOString(), outcome: row?.outcome ?? 'passed', notes: row?.notes ?? 'Demo drill', actor_id: 'DEMO-USER-001' }; drills.unshift(drill); return accepted(drill); } },
   { method: 'GET', path: /^\/admin\/care\/sos\/([^/]+)\/follow$/, handle: () => ({ active: false, until: null, snapshots: [] }) },
-  { method: 'POST', path: /^\/admin\/care\/sos\/([^/]+)\/(acknowledge|resolve)$/, handle: () => accepted() },
+  { method: 'POST', path: /^\/admin\/care\/sos\/([^/]+)\/(acknowledge|resolve)$/, handle: (match) => { const row = sos.find((item) => item.id === match[1]); if (row) row.status = match[2] === 'resolve' ? 'resolved' : 'acknowledged'; return accepted(); } },
   { method: 'GET', path: /^\/admin\/care\/clients\/([^/]+)\/(places|stays)$/, handle: (_match) => list([{ id: 'DEMO-PLACE-001', label: 'Demo Home One', address_text: 'Demo location only', is_primary: true, client_id: clients[0].id }]) },
   { method: 'POST', path: /^\/admin\/care\/clients\/([^/]+)\/(places|stays)$/, handle: (_match, body) => accepted(body) },
   { method: 'GET', path: /^\/admin\/care\/visits\/([^/]+)$/, handle: (match) => ({ visit: visits.find((row) => row.id === match[1]) ?? visits[0], events: [], notes: [], flags: [], photos: [], annotations: [], audit: [] }) },

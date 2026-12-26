@@ -36,6 +36,12 @@ class PassBody(SectionRef):
     passed: bool
 
 
+class OpenBody(BaseModel):
+    app: Literal["admin", "nurse"]
+    key: str = Field(min_length=1, max_length=128)
+    open: bool
+
+
 class LinkBody(BaseModel):
     app: Literal["admin", "nurse"]
     code: str = Field(min_length=6, max_length=64)
@@ -77,3 +83,8 @@ async def checklist(_: Principal = Depends(_superadmin)):
 @admin_router.put("")
 async def set_passed(body: PassBody, principal: Principal = Depends(_superadmin)):
     return await service.set_passed(principal, **body.model_dump())
+
+
+@admin_router.put("/open")
+async def set_open(body: OpenBody, principal: Principal = Depends(_superadmin)):
+    return await service.set_open(principal, app=body.app, key=body.key, is_open=body.open)

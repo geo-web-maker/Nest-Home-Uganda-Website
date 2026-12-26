@@ -80,7 +80,7 @@ function loginFailureMessage(error: unknown): string {
   if (status >= 500) return copy.login.serverError;
   return copy.login.failed;
 }
-export type NurseDemoTourLaunch = { tour: string; scopes: readonly string[]; onFinish: (result: 'complete' | 'stopped') => void; onSection?: (section: DemoSection) => void };
+export type NurseDemoTourLaunch = { tour: string; scopes: readonly string[]; closed?: readonly string[]; onFinish: (result: 'complete' | 'stopped') => void; onSection?: (section: DemoSection) => void };
 
 export function App({ demoTour }: { demoTour?: NurseDemoTourLaunch } = {}) {
   // Practice runs in a sealed frame, where Safari refuses to change the address. Keep it in memory there.
@@ -679,7 +679,7 @@ function NurseWorkspace({ demoTour }: { demoTour?: NurseDemoTourLaunch }) {
             void signOut();
           }}
         />
-        {demoTour && <GuideTourRunner tours={NURSE_TOURS} initialTour={demoTour.tour} scopes={demoTour.scopes} onFinish={demoTour.onFinish} onSection={demoTour.onSection} />}
+        {demoTour && <GuideTourRunner tours={NURSE_TOURS} initialTour={demoTour.tour} scopes={demoTour.scopes} closed={demoTour.closed} onFinish={demoTour.onFinish} onSection={demoTour.onSection} />}
       </AppShell>
     </CareFormsProvider>
   );

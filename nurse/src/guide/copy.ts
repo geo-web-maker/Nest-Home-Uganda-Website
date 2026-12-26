@@ -5,7 +5,7 @@ export const NURSE_GUIDE_COPY = {
   title: 'Guide',
   intro: 'Find help for the tasks available in your account. The steps below describe the live app screens.',
   tourTitle: 'Guided tours',
-  tourNotice: 'Practice tours use the real nurse screens with fictional records. They are enabled only in preview builds until the owner records desktop, phone and Android acceptance.',
+  tourNotice: 'Try any section with made-up records. Nothing you do there changes real data.',
   fullTour: 'Take the full tour',
   searchLabel: 'Search the guide',
   searchPlaceholder: 'Search tasks or screens',

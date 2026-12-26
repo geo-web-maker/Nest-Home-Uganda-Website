@@ -1,1 +1,1 @@
-"""Owner sign-off of the practice tours, one box per section and device."""
+"""Practice tours: owner sign-off per section and device, and which sections are closed."""

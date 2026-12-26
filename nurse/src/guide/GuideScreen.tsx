@@ -22,7 +22,7 @@ export function GuideScreen({ scopes, sosEnabled = false, name = 'Demo Nurse', u
   const [query, setQuery] = useState('');
   const [activeTour, setActiveTour] = useState<string | null>(null);
   const [demoError, setDemoError] = useState('');
-  const { canLaunch, testing, record, recordError } = useDemoAccess(guideApi, 'nurse');
+  const { canLaunch, testing, record, recordError, isClosed, blocked } = useDemoAccess(guideApi, 'nurse');
   const topics = useMemo(() => visibleNurseGuideTopics(scopes), [scopes]);
   const normalized = query.trim().toLocaleLowerCase();
   const filtered = topics.filter((topic) => `${topic.title} ${topic.summary} ${topic.group}`.toLocaleLowerCase().includes(normalized));
@@ -41,9 +41,9 @@ export function GuideScreen({ scopes, sosEnabled = false, name = 'Demo Nurse', u
       <h2>{copy.tourTitle}</h2>
       <p>{copy.tourNotice}</p>
       <ButtonRow flush>
-        <PillButton type="button" tone="ghost" size="full" showArrow={false} disabled={!canLaunch} onClick={() => startDemo('all')}>{copy.fullTour}</PillButton>
+        <PillButton type="button" tone="ghost" size="full" showArrow={false} disabled={!canLaunch || topics.every((topic) => blocked.includes(topic.key))} onClick={() => startDemo('all')}>{copy.fullTour}</PillButton>
       </ButtonRow>
-      <p className="nurse-guide__gate" role="note">{canLaunch ? 'Practice tours use separate fictional records on the real nurse screens.' : `${HOST_COPY.notAvailable} Interactive practice is disabled. Practice tours use separate fictional records.`}</p>
+      {!canLaunch && <p className="nurse-guide__gate" role="note">{HOST_COPY.notAvailable}</p>}
       {testing && <p className="nurse-guide__gate" role="note">Test mode: each section you finish is recorded for sign-off in the admin app under Diagnostics.</p>}
       {recordError && <p role="alert">{recordError}</p>}
     </Card>
@@ -60,9 +60,10 @@ export function GuideScreen({ scopes, sosEnabled = false, name = 'Demo Nurse', u
               <summary><span><strong>{topic.title}</strong><small>{topic.summary}</small></span></summary>
               <ol>{topic.steps.map((step, index) => <li key={`${topic.key}-${index}`}>{step}</li>)}</ol>
               {topic.tip && <p className="nurse-guide__tip"><strong>{copy.tip}</strong> {topic.tip}</p>}
+              {isClosed(topic.key) && <p className="nurse-guide__gate" role="note">{testing ? HOST_COPY.closedForOthers : HOST_COPY.closed}</p>}
               <div className="nurse-guide__actions">
                 <Link className="nurse-guide__open" to={topic.path}>{copy.openSection}</Link>
-                <PillButton type="button" tone="ghost" size="sm" showArrow={false} disabled={!canLaunch} onClick={() => startDemo(topic.key)}>{copy.showDemo}</PillButton>
+                <PillButton type="button" tone="ghost" size="sm" showArrow={false} disabled={!canLaunch || blocked.includes(topic.key)} onClick={() => startDemo(topic.key)}>{copy.showDemo}</PillButton>
               </div>
             </details>
           ))}
@@ -70,7 +71,7 @@ export function GuideScreen({ scopes, sosEnabled = false, name = 'Demo Nurse', u
       </section>
     ))}
     {demoError && <p role="alert">{demoError}</p>}
-    {activeTour && canLaunch && <DemoHost onSection={record} app="nurse" userId={userId} tour={activeTour} scopes={scopes} name={name} onExit={() => setActiveTour(null)} onFail={setDemoError}
+    {activeTour && canLaunch && <DemoHost onSection={record} app="nurse" userId={userId} tour={activeTour} scopes={scopes} name={name} closed={blocked} onExit={() => setActiveTour(null)} onFail={setDemoError}
       emergency={sosEnabled ? { label: 'Real emergency', alert: 'Practice is not an emergency channel. Exit to use the live SOS confirmation.', open: () => window.dispatchEvent(new CustomEvent('nest:open-sos')) } : undefined} />}
   </section>;
 }

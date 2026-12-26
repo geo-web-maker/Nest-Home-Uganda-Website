@@ -5,7 +5,7 @@ from app.core.deps import Principal
 from app.core.errors import AppError, Forbidden
 from app.modules.audit import service as audit
 from app.modules.guide_checks import catalogue, rules
-from app.modules.guide_checks.models import GuideCheck
+from app.modules.guide_checks.models import GuideCheck, GuideClosure
 
 
 def _id(target: str, app: str, key: str) -> str:
@@ -17,9 +17,44 @@ async def can_test(principal: Principal) -> bool:
     return principal.is_superadmin or await sandbox.is_test_user(principal.user_id)
 
 
+async def closed_sections() -> list[str]:
+    return sorted(row.id for row in await GuideClosure.find_all().to_list())
+
+
 async def status(principal: Principal) -> dict:
+    """Tours are open to everyone, apart from the sections listed in "closed"."""
     rows = await GuideCheck.find_all().to_list()
-    return {"released": rules.released(rows), "can_test": await can_test(principal)}
+    closed = await closed_sections()
+    return {
+        "open": True,
+        "closed": closed,
+        # Older apps only read "released" and cannot close one section, so they stay
+        # locked unless everything is signed off and nothing is closed.
+        "released": rules.released(rows) and not closed,
+        "can_test": await can_test(principal),
+    }
+
+
+async def set_open(principal: Principal, *, app: str, key: str, is_open: bool) -> dict:
+    if not rules.known_section(app, key):
+        raise AppError("guide_section_unknown", "That tour section does not exist.", 422)
+    section = f"{app}|{key}"
+    row = await GuideClosure.get(section)
+    if is_open == (row is None):
+        return await checklist()
+    if row is None:
+        row = GuideClosure(id=section, closed_at=datetime.now(UTC), closed_by=principal.user_id)
+        await row.save()
+    else:
+        await row.delete()
+    await audit.record(
+        principal,
+        "guide.section_opened" if is_open else "guide.section_closed",
+        "guide_closure",
+        section,
+        section,
+    )
+    return await checklist()
 
 
 async def record_run(
@@ -78,7 +113,11 @@ async def checklist() -> dict:
                 "passed_at": current.passed_at if current else None,
             }
         )
-    return {"released": rules.released(stored), "items": items}
+    return {
+        "released": rules.released(stored),
+        "closed": await closed_sections(),
+        "items": items,
+    }
 
 
 async def set_passed(

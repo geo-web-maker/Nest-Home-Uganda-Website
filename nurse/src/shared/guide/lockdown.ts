@@ -122,11 +122,13 @@ export function installGuards(win: Window & typeof globalThis, fakeFetch: typeof
       announceDisabled(win, 'External links and device actions are disabled in practice.');
     }
   }, true);
-  win.document.addEventListener('submit', (event) => {
+  // Listens last, so the screen's own submit code has already run against the fake API.
+  // Only a plain browser submit, which would leave the page, is left to stop here.
+  win.addEventListener('submit', (event) => {
+    if (event.defaultPrevented || (event.target as HTMLFormElement | null)?.method === 'dialog') return;
     event.preventDefault();
-    event.stopImmediatePropagation();
     announceDisabled(win, 'Browser form submission is disabled in practice.');
-  }, true);
+  });
   win.addEventListener('beforeunload', (event) => {
     // Keep same-origin SPA navigation available, but prevent accidental top-level escapes.
     if (win.parent === win) return;

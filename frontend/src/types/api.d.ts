@@ -2824,6 +2824,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/guide-checks/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Open */
+        put: operations["set_open_api_v1_admin_guide_checks_open_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/guide-checks/test-link": {
         parameters: {
             query?: never;
@@ -9367,6 +9384,18 @@ export interface components {
             image?: string | null;
             /** Method */
             method: string;
+        };
+        /** OpenBody */
+        OpenBody: {
+            /**
+             * App
+             * @enum {string}
+             */
+            app: "admin" | "nurse";
+            /** Key */
+            key: string;
+            /** Open */
+            open: boolean;
         };
         /** OrderIn */
         OrderIn: {
@@ -17398,6 +17427,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PassBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_open_api_v1_admin_guide_checks_open_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                mail_totp?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenBody"];
             };
         };
         responses: {

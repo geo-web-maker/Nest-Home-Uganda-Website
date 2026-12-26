@@ -11,6 +11,8 @@ type Props = {
   initialTour: string;
   scopes: readonly string[];
   isSuperadmin?: boolean;
+  /** Tour keys that are closed to this person. */
+  closed?: readonly string[];
   onFinish: (result: 'complete' | 'stopped') => void;
   /** Called when the user gets past the last step of one tour. */
   onSection?: (section: DemoSection) => void;
@@ -57,7 +59,7 @@ function ringBox(target: HTMLElement): { top: number; left: number; width: numbe
   return bottom > top ? { top, left: rect.left - 7, width: rect.width + 14, height: bottom - top } : null;
 }
 
-export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = false, onFinish, onSection }: Props) {
+export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = false, closed, onFinish, onSection }: Props) {
   const location = useLocation();
   const navigate = useNavigate();
   const [queue, setQueue] = useState<GuideTourDefinition[]>([]);
@@ -80,9 +82,10 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
   const missingSteps = useRef(new Set<string>());
 
   const availableTours = useMemo(() => tours
+    .filter((tour) => !closed?.includes(tour.key))
     .filter((tour) => isSuperadmin || hasGuideScopes(scopes, tour.scopes ?? []))
     .map((tour) => ({ ...tour, steps: tour.steps.filter((step) => permitted(step, scopes, isSuperadmin)) }))
-    .filter((tour) => tour.steps.length > 0), [tours, scopes, isSuperadmin]);
+    .filter((tour) => tour.steps.length > 0), [tours, scopes, isSuperadmin, closed]);
 
   const currentTour = queue[tourIndex];
   const currentStep = currentTour?.steps[stepIndex];
@@ -156,7 +159,9 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
       window.clearTimeout(timer);
       setMissingAnchor(false);
       highlight(found);
-      found.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+      // Leave the page where it is when the target is already in the upper part of the screen.
+      const before = found.getBoundingClientRect();
+      if (before.top < 80 || before.bottom > window.innerHeight * 0.45) found.scrollIntoView?.({ block: 'start', behavior: 'auto' });
       const bounds = found.getBoundingClientRect();
       setPosition(bounds.top > window.innerHeight / 2 ? 'top' : 'bottom');
     };

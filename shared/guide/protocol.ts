@@ -14,6 +14,8 @@ export type HostMessage = {
   name: string;
   scopes: string[];
   isSuperadmin?: boolean;
+  /** Tour keys that are closed to this person. */
+  closed?: string[];
 };
 
 const SESSION_PATTERN = /^[a-f0-9]{32,64}$/;
@@ -50,6 +52,8 @@ export function readHostMessage(
     || typeof data.name !== 'string' || data.name.length > 100
     || !Array.isArray(data.scopes) || data.scopes.length > 100
     || !data.scopes.every((scope) => typeof scope === 'string' && scope.length > 0 && scope.length <= 128)
-    || (data.isSuperadmin !== undefined && typeof data.isSuperadmin !== 'boolean')) return null;
+    || (data.isSuperadmin !== undefined && typeof data.isSuperadmin !== 'boolean')
+    || (data.closed !== undefined && (!Array.isArray(data.closed) || data.closed.length > 200
+      || !data.closed.every((key) => typeof key === 'string' && key.length <= 128)))) return null;
   return data as HostMessage;
 }

@@ -13,6 +13,7 @@ type Props = {
   userId: string;
   name?: string;
   isSuperadmin?: boolean;
+  closed?: readonly string[];
   onExit: () => void;
   onFail: (message: string) => void;
   onComplete?: () => void;
@@ -41,7 +42,7 @@ async function clearDemoDatabases(): Promise<void> {
   })));
 }
 
-export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSuperadmin = false, onExit, onFail, onComplete, onSection, emergency }: Props) {
+export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSuperadmin = false, closed = [], onExit, onFail, onComplete, onSection, emergency }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const exitButton = useRef<HTMLButtonElement>(null);
   const failed = useRef(false);
@@ -52,8 +53,8 @@ export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSupe
   const readyTimer = useRef<number | null>(null);
   const [ready, setReady] = useState(false);
   const [closing, setClosing] = useState(false);
-  const latest = useRef({ tour, scopes, app, userId, name, isSuperadmin, onExit, onFail, onComplete, onSection, emergency });
-  latest.current = { tour, scopes, app, userId, name, isSuperadmin, onExit, onFail, onComplete, onSection, emergency };
+  const latest = useRef({ tour, scopes, app, userId, name, isSuperadmin, closed, onExit, onFail, onComplete, onSection, emergency });
+  latest.current = { tour, scopes, app, userId, name, isSuperadmin, closed, onExit, onFail, onComplete, onSection, emergency };
 
   // The page behind must not scroll, or it shows a second scrollbar beside the practice screen.
   useEffect(() => {
@@ -110,6 +111,7 @@ export function DemoHost({ tour, scopes, app, userId, name = 'Demo User', isSupe
           name: latest.current.name.trim().slice(0, 100) || 'Demo User',
           scopes: [...new Set(latest.current.scopes.filter((scope) => typeof scope === 'string' && scope.length > 0 && scope.length <= 128))],
           isSuperadmin: latest.current.isSuperadmin,
+          closed: [...latest.current.closed],
         };
         // "*" because a sandboxed frame has no origin to name. The message holds no secrets.
         peer?.postMessage(payload, '*');

@@ -24,7 +24,8 @@ type Item = {
   missing: number;
   passed_at: string | null;
 };
-type Checklist = { released: boolean; items: Item[] };
+type Checklist = { released: boolean; closed: string[]; items: Item[] };
+type Section = Pick<Item, 'app' | 'key'>;
 
 const TARGETS: { id: DemoTarget; label: string }[] = [
   { id: 'desktopBrowser', label: 'Desktop browser' },
@@ -35,7 +36,7 @@ const TARGETS: { id: DemoTarget; label: string }[] = [
 
 const PAGE_SIZE = 10;
 
-/** Owner sign-off of the practice tours. A box opens only after that section was finished on that device. */
+/** Opens and closes tour sections, and records the owner's sign-off of each one on each device. */
 export function PracticeToursSection() {
   const { t } = useTranslation('admin');
   const [list, setList] = useState<Checklist | null>(null);
@@ -44,6 +45,7 @@ export function PracticeToursSection() {
   const here = demoTarget('admin');
   const [target, setTarget] = useState<DemoTarget>(here ?? 'desktopBrowser');
   const [page, setPage] = useState(1);
+  const [openPage, setOpenPage] = useState(1);
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -71,7 +73,19 @@ export function PracticeToursSection() {
     }
   };
 
-  const name = (item: Item) => {
+  const setOpen = async (section: Section, open: boolean) => {
+    setBusy(true);
+    setError('');
+    try {
+      setList(await apiClient.put<Checklist>('/admin/guide-checks/open', { app: section.app, key: section.key, open }));
+    } catch (reason) {
+      setError(friendlyError(reason, open ? 'The section was not opened.' : 'The section was not closed.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const name = (item: Section) => {
     if (item.app === 'nurse') return `Nurse: ${item.key.replaceAll('-', ' ')}`;
     const nav = ADMIN_NAV.find((entry) => entry.path === item.key);
     return `Admin: ${nav ? t(`nav.${nav.labelKey}`) : item.key}`;
@@ -88,6 +102,10 @@ export function PracticeToursSection() {
 
   const items = list?.items.filter((item) => item.target === target) ?? [];
   const current = Math.min(page, Math.max(1, Math.ceil(items.length / PAGE_SIZE)));
+  // Each section once, whichever devices it is checked on.
+  const sections = [...new Map((list?.items ?? []).map((item) => [`${item.app}|${item.key}`, item])).values()];
+  const openCurrent = Math.min(openPage, Math.max(1, Math.ceil(sections.length / PAGE_SIZE)));
+  const closed = list?.closed ?? [];
   const tabs = TARGETS.map(({ id, label }) => {
     const rows = list?.items.filter((item) => item.target === id) ?? [];
     return { value: id, label: `${label} (${rows.filter((item) => item.passed_at).length}/${rows.length})` };
@@ -97,7 +115,7 @@ export function PracticeToursSection() {
     <section className={styles.panel} aria-labelledby="practice-tours-heading">
       <SectionHeader
         title="Practice tours"
-        note="Go through each section from the Guide on each device, then tick it if it was clean. Tours open for everyone when every box is ticked."
+        note="Tours are open to everyone. Close a section here if it has a problem, and open it again when it is fixed."
       />
       <p className={styles.help}>
         Run the tours from the <Link to="/guide">admin Guide</Link> and from the Guide in the nurse app (sign in with a
@@ -107,7 +125,38 @@ export function PracticeToursSection() {
       </p>
       <TestLinkCard />
       {error ? <Notice tone="error"><p>{error}</p></Notice> : null}
-      {list?.released ? <Notice tone="success"><p>Every section is ticked. Practice tours are open to everyone.</p></Notice> : null}
+      {list ? (
+        <div className={styles.block}>
+          <h3>Open sections</h3>
+          <p className={styles.help} role="status">
+            {closed.length ? `${closed.length} of ${sections.length} closed.` : `All ${sections.length} sections are open.`} Untick
+            a section to close it. Users see the change the next time they open the Guide.
+          </p>
+          <ul className={styles.checkList}>
+            {sections.slice((openCurrent - 1) * PAGE_SIZE, openCurrent * PAGE_SIZE).map((section) => {
+              const open = !closed.includes(`${section.app}|${section.key}`);
+              return (
+                <li className={styles.row} key={`${section.app}|${section.key}`}>
+                  <Checkbox
+                    label={`Open ${name(section)}`}
+                    checked={open}
+                    disabled={busy}
+                    onChange={(event) => void setOpen(section, event.target.checked)}
+                  />
+                  {open ? null : <p className={styles.help}>Closed to users. You and test accounts can still run it.</p>}
+                </li>
+              );
+            })}
+          </ul>
+          <Pagination
+            page={openCurrent}
+            pageSize={PAGE_SIZE}
+            total={sections.length}
+            onChange={setOpenPage}
+            labels={{ nav: 'Open section pages', previous: 'Previous', next: 'Next', summary: (from, to, total) => `${from} to ${to} of ${total}` }}
+          />
+        </div>
+      ) : null}
       <div className={styles.block}>
         <h3>Sign-off checklist</h3>
         {list ? (

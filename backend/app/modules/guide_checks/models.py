@@ -20,3 +20,14 @@ class GuideCheck(Document):
 
     class Settings:
         name = "guide_checks"
+
+
+class GuideClosure(Document):
+    """A section closed to ordinary users. The id is "app|key". No record means open."""
+
+    id: str
+    closed_at: datetime
+    closed_by: str
+
+    class Settings:
+        name = "guide_closures"

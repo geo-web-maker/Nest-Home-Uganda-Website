@@ -61,6 +61,13 @@ export function createDemoFetch(routes: readonly DemoRoute[], record: (message: 
       }
     }
     record(`${method} ${path} (unknown route)`);
+    // A save with no fixture still succeeds, so the form can be tried. Nothing is sent anywhere.
+    if (method !== 'GET' && method !== 'HEAD') {
+      let sent: unknown;
+      try { sent = JSON.parse(await request.clone().text()); } catch { sent = undefined; }
+      const fields = sent && typeof sent === 'object' && !Array.isArray(sent) ? sent : {};
+      return response({ ...fields, id: 'DEMO-NEW-001', status: 'accepted', practice: true });
+    }
     throw new DemoBlocked(`${method} ${path}`);
   };
 }

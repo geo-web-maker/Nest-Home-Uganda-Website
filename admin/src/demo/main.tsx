@@ -34,7 +34,7 @@ function DemoAdminRoot({ command }: { command: HostMessage }) {
   const permittedTours = ADMIN_TOURS.filter((tour) => tourPaths.has(tour.path));
   return <>
     <Routes><Route path="admin/*" element={<LegacyAdminRedirect />} /><Route path="/*" element={<AdminApp />} /></Routes>
-    <GuideTourRunner tours={permittedTours} initialTour={command.tour} scopes={command.scopes} isSuperadmin={Boolean(command.isSuperadmin)} onFinish={onFinish} onSection={(section) => frameMessage('section-done', undefined, section)} />
+    <GuideTourRunner tours={permittedTours} initialTour={command.tour} scopes={command.scopes} isSuperadmin={Boolean(command.isSuperadmin)} closed={command.closed} onFinish={onFinish} onSection={(section) => frameMessage('section-done', undefined, section)} />
   </>;
 }
 
