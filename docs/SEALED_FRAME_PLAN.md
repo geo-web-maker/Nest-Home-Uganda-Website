@@ -50,7 +50,7 @@ It posts to the frame with `"*"` (the message holds no secrets). Escape is repor
 by the frame; the host stops reading `contentDocument`.
 Done when: all tests pass and practice behaves as before.
 
-### 4. Switch on the seal (the only step users notice)
+### 4. Switch on the seal (the only step users notice; built, awaiting the owner's run)
 `DemoHost.tsx`: add `sandbox="allow-scripts"` and load `practice.html`. Check focus: a sealed frame
 cannot take focus on its own, so test the tour card with a keyboard. In a browser
 with no connection, say that practice needs one. Update the tests that require no

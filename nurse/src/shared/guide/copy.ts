@@ -7,6 +7,7 @@ export const DEMO_COPY = {
   switchWarning: 'Before starting practice, save any work in the live app. Unsaved changes are not copied into practice and may be lost when you leave the current screen. Continue?',
   exit: 'Exit demo',
   failed: 'The demo could not start. You are still on live records.',
+  offline: 'Practice needs a connection. You are still on live records.',
   notAvailable: 'Interactive practice is disabled until desktop, phone and Android acceptance is recorded.',
   starting: 'Preparing demo data',
   disabled: 'Disabled in practice',

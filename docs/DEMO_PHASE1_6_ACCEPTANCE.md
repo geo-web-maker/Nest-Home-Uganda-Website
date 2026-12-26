@@ -140,3 +140,9 @@ The following source synchronization and repository consistency commands were ru
 | `git diff --check` | PASS |
 
 No test suite, app lint, semantic typecheck, application build, browser E2E or Android/device check was run for this corrective snapshot. Release remains NOT READY until the owner restores dependencies, executes app-level checks and accepts the desktop, phone and Android behaviour. The same-origin/no-sandbox security review remains mandatory.
+
+## Sealed practice frame
+
+Practice now runs in a frame with `sandbox="allow-scripts"`. Re-run every tour on each device,
+including ones ticked before this change. Check keyboard use of the tour card and an offline
+start in the Android apps. In a browser, practice needs a connection.

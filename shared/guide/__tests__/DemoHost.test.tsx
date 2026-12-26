@@ -29,14 +29,25 @@ describe('DemoHost', () => {
     expect(onExit).toHaveBeenCalledOnce();
   });
 
-  it('uses the same-origin app route in a named frame without sandboxing', () => {
+  it('loads the practice page in a sealed, named frame', () => {
     render(<DemoHost {...base} onExit={vi.fn()} onFail={vi.fn()} />);
     const frame = screen.getByTitle(DEMO_COPY.frameTitle) as HTMLIFrameElement;
     expect(frame.name).toBe('nest-demo');
-    expect(frame.getAttribute('sandbox')).toBeNull();
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
     expect(frame.getAttribute('allow')).toBeNull();
     expect(frame.getAttribute('referrerpolicy')).toBe('no-referrer');
-    expect(frame.getAttribute('src')).toBe('/?demo=1');
+    expect(frame.getAttribute('src')).toBe('/practice.html');
+  });
+
+  it('says practice needs a connection when the browser is offline', () => {
+    vi.useFakeTimers();
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const onExit = vi.fn(); const onFail = vi.fn();
+    render(<DemoHost {...base} onExit={onExit} onFail={onFail} />);
+    expect(onFail).toHaveBeenCalledWith(DEMO_COPY.offline);
+    act(() => { vi.advanceTimersByTime(900); });
+    expect(onExit).toHaveBeenCalledOnce();
+    online.mockRestore();
   });
 
   it('shows the app only after the child acknowledges the requested tour', () => {

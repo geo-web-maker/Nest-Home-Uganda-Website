@@ -15,11 +15,12 @@ test('both apps enter through the guarded entry module', () => {
   }
 });
 
-test('the host uses a same-origin named frame with no sandbox attribute', () => {
+test('the host seals a named frame: scripts only, never same-origin', () => {
   const host = read('shared/guide/DemoHost.tsx');
   assert.match(host, /name="nest-demo"/);
-  assert.match(host, /src="\/\?demo=1"/);
-  assert.doesNotMatch(host, /sandbox=/);
+  assert.match(host, /src="\/practice\.html"/);
+  assert.match(host, /sandbox="allow-scripts"/);
+  assert.doesNotMatch(host, /sandbox="[^"]*allow-same-origin/);
   assert.match(host, /READY_TIMEOUT_MS/);
   assert.match(read('shared/guide/isDemo.ts'), /window\.parent !== window && window\.name === 'nest-demo'/);
 });
