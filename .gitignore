@@ -76,3 +76,6 @@ local-tests/logs.zip
 /reconstruction-patches/
 local-tests/logs/
 practice-report/
+
+# Output of scripts/audit-contrast.mjs
+contrast-report/
