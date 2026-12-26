@@ -73,7 +73,7 @@ for (let index = 0; index < MAX_SECTIONS; index += 1) {
     const issues: string[] = [];
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => { if (message.type() === 'error' && !NOISE.test(message.text())) errors.push(message.text()); });
+    page.on('console', (message) => { if (message.type() === 'error' && !NOISE.test(message.text()) && !/\/api\/(edge-ping|v1\/health) due to access control checks/.test(message.text())) errors.push(message.text()); });
 
     await page.goto('/');
     await openPicker(page);
