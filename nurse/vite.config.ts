@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { fileURLToPath, URL } from 'node:url';
+import { build, defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { manifest } from './src/pwa/manifest';
@@ -19,7 +20,7 @@ function headersPlugin(apiUrl: string, mailStorageUrl: string): Plugin {
       } catch { /* A missing or invalid value leaves uploads blocked by CSP. */ }
       if (!storageOrigin) console.warn('[nurse-headers] VITE_MAIL_STORAGE_URL is missing or not https: mail attachment uploads will be blocked by the CSP.');
       const connect = ["'self'", origin, storageOrigin, 'https://api.cloudinary.com'].filter(Boolean).join(' ');
-      const csp = `default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; connect-src ${connect}; frame-ancestors 'self'`;
+      const csp = `default-src 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src ${connect}; frame-ancestors 'self'`;
       writeFileSync('dist/_headers', `/*\n  X-Robots-Tag: noindex, nofollow\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n`);
     },
   };
@@ -39,6 +40,26 @@ function readVersionFile(): string | undefined {
 }
 const appVersion = SEMVER.test(process.env.APP_VERSION ?? '') ? (process.env.APP_VERSION as string) : (readVersionFile() ?? pkg.version);
 
+/** Builds the practice frame after the app, in the same mode, so web updates and the APK carry it. */
+function practiceBundlePlugin(mode: string): Plugin {
+  return {
+    name: 'nurse-practice-bundle',
+    apply: 'build',
+    closeBundle: {
+      // After the service worker, so the practice files stay out of its precache.
+      order: 'post',
+      sequential: true,
+      async handler() {
+        await build({
+          configFile: fileURLToPath(new URL('./practice/vite.config.ts', import.meta.url)),
+          mode,
+          define: { __BUNDLE_VERSION__: JSON.stringify(appVersion) },
+        });
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
@@ -53,10 +74,12 @@ export default defineConfig(({ mode }) => {
       // navigation to /api/... and must reach the Worker, never be answered with the app shell.
       workbox: {
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/assets\//, /^\/sw\.js$/, /^\/manifest\.webmanifest$/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/assets\//, /^\/sw\.js$/, /^\/manifest\.webmanifest$/, /^\/practice\.html/],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['practice*'],
       },
     }),
+    practiceBundlePlugin(mode),
   ],
   define: { __BUNDLE_VERSION__: JSON.stringify(appVersion) },
   server: { host: '0.0.0.0' },

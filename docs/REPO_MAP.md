@@ -113,6 +113,7 @@ These folders are overwritten by a sync script. CI fails if they drift. Edit the
 | `nurse/android-overrides/` | Android manifest and Kotlin files applied over the generated Android project. |
 | `nurse/assets/` | Source icons for the nurse Android app. |
 | `nurse/e2e/` | Playwright specs for the nurse app. |
+| `nurse/practice/` | Build of the nurse practice frame (practice.html), run after the nurse app build. |
 | `nurse/public/` | Static files for the nurse app. |
 | `nurse/src/` | Nurse app source. screens/ are pages, features/ are domain logic, offline/ is the sync queue, ui/ are the nurse app's own components. |
 | `nurse/worker/` | Cloudflare Worker that serves the app and proxies /api/* to the backend. Same code as the other three Workers (a test keeps them identical). |

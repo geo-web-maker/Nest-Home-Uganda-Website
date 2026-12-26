@@ -4,8 +4,9 @@ import { gzipSync } from 'node:zlib';
 
 const root = process.argv[2] ?? 'dist';
 // Raised by the owner (2026-11-05) from 200 KB total / 80 KB per route chunk to fit the lazy-loaded TipTap mail
-// editor (measured: 320 KB total, 151 KB editor chunk, gzipped). Do not raise further without the owner's say-so.
-const initialLimit = Number(process.env.MAX_GZIP_BYTES ?? 360 * 1024);
+// editor (measured: 320 KB total, 151 KB editor chunk, gzipped). Raised again by the owner (2026-12-26) to
+// 420 KB total (measured: 396 KB). Do not raise further without the owner's say-so.
+const initialLimit = Number(process.env.MAX_GZIP_BYTES ?? 420 * 1024);
 const chunkLimit = Number(process.env.MAX_ROUTE_CHUNK_GZIP_BYTES ?? 160 * 1024);
 const isNurse = /(?:^|[\\/])nurse(?:[\\/])dist$/.test(path.resolve(root)) || path.resolve(root).endsWith(`${path.sep}nurse${path.sep}dist`);
 
@@ -25,8 +26,11 @@ function walk(dir) {
 walk(root);
 
 const sizes = assets.map((file) => ({ file, gzip: gzipSync(fs.readFileSync(file)).byteLength }));
-const total = sizes.reduce((sum, item) => sum + item.gzip, 0);
-const largest = [...sizes].sort((a, b) => b.gzip - a.gzip).slice(0, 10);
+// The practice frame is a second copy of the nurse app, fetched only for practice, so it is outside these budgets.
+// The Leaflet check below still reads it.
+const appSizes = sizes.filter((item) => !/^practice\.(js|css)$/.test(path.relative(root, item.file)));
+const total = appSizes.reduce((sum, item) => sum + item.gzip, 0);
+const largest = [...appSizes].sort((a, b) => b.gzip - a.gzip).slice(0, 10);
 
 console.log(`Compressed JS/CSS bytes: ${total}; initial budget: ${initialLimit}`);
 for (const item of largest) console.log(`  ${item.gzip} ${path.relative(root, item.file)}`);
@@ -37,7 +41,7 @@ if (total > initialLimit) {
   failed = true;
 }
 if (isNurse) {
-  const routeChunks = sizes.filter((item) => /\.js$/.test(item.file) && !/(?:^|[\\/])index-[^/]+\.js$/.test(item.file));
+  const routeChunks = appSizes.filter((item) => /\.js$/.test(item.file) && !/(?:^|[\\/])index-[^/]+\.js$/.test(item.file));
   const oversized = routeChunks.filter((item) => item.gzip > chunkLimit);
   if (oversized.length) {
     console.error(`Nurse route chunk budget exceeded (${chunkLimit} bytes gzipped):`);

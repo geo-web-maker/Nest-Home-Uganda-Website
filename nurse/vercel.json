@@ -15,7 +15,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https: https://api.cloudinary.com; frame-ancestors 'self'"
+          "value": "default-src 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: https://api.cloudinary.com; frame-ancestors 'self'"
         },
         {
           "key": "X-Content-Type-Options",

@@ -32,12 +32,15 @@ so web updates and the APK include it. Add `font-src` to the headers in
 `admin/vite.config.ts` and `admin/public/_headers`.
 Done when: typecheck, lint, tests and build pass, and `dist/` holds the practice files.
 
-### 2. Nurse practice bundle (users see no change)
+### 2. Nurse practice bundle (built, awaiting the owner's run)
 `scripts/check-bundle-size.mjs` runs on `nurse/dist` in CI and will count the practice
 files. Exclude them or agree a budget with the owner.
 The same for `nurse`, including its headers (`nurse/vite.config.ts`,
 `nurse/public/_headers`, `nurse/vercel.json`).
 Done when: the same checks pass for nurse.
+
+Note: the nurse app (without practice files) measured 405903 gzipped bytes against the 368640 budget
+before this step. The owner raised the limit to 420 KB on 2026-12-26.
 
 ### 3. Messages that work sealed or not (users see no change)
 Files: `shared/guide/protocol.ts`, `DemoHost.tsx`, both `src/demo/main.tsx`.

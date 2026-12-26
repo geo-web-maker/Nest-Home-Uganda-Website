@@ -62,7 +62,8 @@
     "shared/guide": "Shared host/frame practice demo, strict lockdown, scope-filtered tour engine and safety tests.",
     "admin/src/demo": "Guarded Phase 0 admin demo entry and fixture server; mounts the real admin clients workspace.",
     "nurse/src/demo": "Guarded Phase 0 nurse demo entry and fixture server; mounts the real nurse Today screen.",
-    "admin/trial": "Trial of the sealed practice frame, not part of the app"
+    "admin/trial": "Trial of the sealed practice frame, not part of the app",
+    "nurse/practice": "Build of the nurse practice frame (practice.html), run after the nurse app build."
   },
   "child_roots": {
     "backend/app/modules": {
