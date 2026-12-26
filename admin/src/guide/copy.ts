@@ -1,6 +1,6 @@
 export const ADMIN_GUIDE_COPY = {
   title: 'Guide',
-  intro: 'Task-based help for the areas your account can access. Topics follow the same permission rules as the main navigation.',
+  intro: 'Step-by-step help for the parts of the app you use.',
   toursTitle: 'Guided tours',
   toursNotice: 'Try any section with made-up records. Nothing you do there changes real data.',
   fullTour: 'Take the full tour',
@@ -27,7 +27,7 @@ export const ADMIN_GUIDE_ARTICLES: Record<string, AdminGuideArticle> = {
   },
   '/enquiries': {
     summary: 'Review incoming enquiries and open a record when it needs a response.',
-    steps: ['Open Enquiries.', 'Use the available search and filters to find the record.', 'Open the record to review its details and any response history.', 'Use the actions shown on the record that your scopes allow.'],
+    steps: ['Open Enquiries.', 'Use the available search and filters to find the record.', 'Open the record to review its details and any response history.', 'Use the actions shown on the record.'],
   },
   '/care/clients': {
     summary: 'Find a client record and review the care information available to your account.',

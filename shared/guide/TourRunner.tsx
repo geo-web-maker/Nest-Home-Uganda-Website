@@ -187,6 +187,7 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
 
   const goNext = useCallback((byAction = false) => {
     if (!currentTour || wellDone) return;
+    if (byAction) skippedSteps.current.delete(`${currentTour.key}#${stepIndex}`);
     if (stepIndex < currentTour.steps.length - 1) {
       setStepIndex((value) => value + 1);
       return;
@@ -358,7 +359,7 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
   const overallTotal = queue.reduce((total, tour) => total + tour.steps.length, 0);
   const title = currentStep.title;
   const body = missingAnchor
-    ? `${currentStep.body} This target is not on the current screen. You can continue.`
+    ? `${currentStep.body} This item is not on this screen. You can continue.`
     : currentStep.body;
 
   return <div className="nest-guide-tour" aria-live="polite">
@@ -380,7 +381,6 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
       ) : <>
       <div className="nest-guide-tour__meta">
         <span>{overallNumber} {copy.of} {overallTotal}</span>
-        {queue.length > 1 && <span>{currentTour.key}</span>}
         <button type="button" className="nest-guide-tour__close nest-guide-tour__toggle" onClick={() => setCollapsed(true)}>{copy.hide}</button>
         <button type="button" className="nest-guide-tour__close" aria-label={copy.close} onClick={() => finish('stopped')}>{copy.close}</button>
       </div>
@@ -395,7 +395,7 @@ export function GuideTourRunner({ tours, initialTour, scopes, isSuperadmin = fal
         </button>
       </div>
       <div className="nest-guide-tour__footer">
-        <span>{currentStep.advance && !canAdvance ? copy.tryAction : `Tour: ${currentTour.key}`}</span>
+        <span>{currentStep.advance && !canAdvance ? copy.tryAction : null}</span>
         <button type="button" className="nest-guide-tour__stop" onClick={() => finish('stopped')}>{copy.stop}</button>
       </div>
       </>}

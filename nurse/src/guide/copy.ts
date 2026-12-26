@@ -3,7 +3,7 @@ import type { NurseGuideTopic } from './types';
 export const NURSE_GUIDE_COPY = {
   eyebrow: 'Help and guidance',
   title: 'Guide',
-  intro: 'Find help for the tasks available in your account. The steps below describe the live app screens.',
+  intro: 'Step-by-step help for your daily tasks.',
   tourTitle: 'Guided tours',
   tourNotice: 'Try any section with made-up records. Nothing you do there changes real data.',
   fullTour: 'Take the full tour',

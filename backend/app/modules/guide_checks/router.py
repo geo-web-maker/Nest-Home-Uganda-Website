@@ -32,6 +32,12 @@ class RunBody(SectionRef):
     missing: int = Field(default=0, ge=0, le=100)
 
 
+class ProgressBody(BaseModel):
+    app: Literal["admin", "nurse"]
+    key: str = Field(min_length=1, max_length=128)
+    version: int = Field(ge=1)
+
+
 class PassBody(SectionRef):
     passed: bool
 
@@ -73,6 +79,14 @@ async def guide_status(principal: Principal = Depends(get_principal)):
 @router.post("/guide-runs", status_code=204)
 async def record_run(body: RunBody, principal: Principal = Depends(get_principal)) -> None:
     await service.record_run(principal, **body.model_dump())
+
+
+# Any signed-in user records their own progress. It is never shown to anyone else.
+@router.post("/guide-progress", status_code=204)
+async def record_progress(
+    body: ProgressBody, principal: Principal = Depends(get_principal)
+) -> None:
+    await service.record_progress(principal, **body.model_dump())
 
 
 @admin_router.get("")

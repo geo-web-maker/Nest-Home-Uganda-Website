@@ -4143,6 +4143,23 @@ export interface paths {
         patch: operations["update_my_auto_sso_settings_api_v1_auth_auto_sso_patch"];
         trace?: never;
     };
+    "/api/v1/auth/guide-progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Progress */
+        post: operations["record_progress_api_v1_auth_guide_progress_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/guide-runs": {
         parameters: {
             query?: never;
@@ -9839,6 +9856,18 @@ export interface components {
             scopes: string[];
             /** User Id */
             user_id: string;
+        };
+        /** ProgressBody */
+        ProgressBody: {
+            /**
+             * App
+             * @enum {string}
+             */
+            app: "admin" | "nurse";
+            /** Key */
+            key: string;
+            /** Version */
+            version: number;
         };
         /** PublicSiteSettings */
         PublicSiteSettings: {
@@ -20534,6 +20563,37 @@ export interface operations {
                         [key: string]: boolean;
                     };
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_progress_api_v1_auth_guide_progress_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgressBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

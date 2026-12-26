@@ -31,3 +31,18 @@ class GuideClosure(Document):
 
     class Settings:
         name = "guide_closures"
+
+
+class GuideProgress(Document):
+    """A section one person has finished. The id is "user|app|key"."""
+
+    id: str
+    user_id: str
+    app: str
+    key: str
+    version: int
+    done_at: datetime
+
+    class Settings:
+        name = "guide_progress"
+        indexes = ["user_id"]

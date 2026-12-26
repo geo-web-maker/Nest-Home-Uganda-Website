@@ -4,6 +4,7 @@ import { useDemoAccess } from '../shared/guide/useDemoAccess';
 import { apiRequest } from '../lib/api/client';
 import { DEMO_COPY as HOST_COPY } from '../shared/guide/copy';
 import { confirmDemoSwitch } from '../shared/guide/confirmSwitch';
+import { guideProgress } from '../shared/guide/progress';
 import { Link } from 'react-router-dom';
 import { Card } from '../ui/Card';
 import { PillButton } from '../ui/PillButton';
@@ -22,8 +23,10 @@ export function GuideScreen({ scopes, sosEnabled = false, name = 'Demo Nurse', u
   const [query, setQuery] = useState('');
   const [activeTour, setActiveTour] = useState<string | null>(null);
   const [demoError, setDemoError] = useState('');
-  const { canLaunch, testing, record, recordError, isClosed, blocked } = useDemoAccess(guideApi, 'nurse');
+  const { canLaunch, testing, record, recordError, isClosed, blocked, done, updated, progressError } = useDemoAccess(guideApi, 'nurse');
   const topics = useMemo(() => visibleNurseGuideTopics(scopes), [scopes]);
+  const overall = guideProgress(topics.map((topic) => topic.key), done, blocked);
+  const nextTopic = topics.find((topic) => topic.key === overall.next);
   const normalized = query.trim().toLocaleLowerCase();
   const filtered = topics.filter((topic) => `${topic.title} ${topic.summary} ${topic.group}`.toLocaleLowerCase().includes(normalized));
   const groups = [...new Set(filtered.map((topic) => topic.group))];
@@ -44,20 +47,28 @@ export function GuideScreen({ scopes, sosEnabled = false, name = 'Demo Nurse', u
         <PillButton type="button" tone="ghost" size="full" showArrow={false} disabled={!canLaunch || topics.every((topic) => blocked.includes(topic.key))} onClick={() => startDemo('all')}>{copy.fullTour}</PillButton>
       </ButtonRow>
       {!canLaunch && <p className="nurse-guide__gate" role="note">{HOST_COPY.notAvailable}</p>}
-      {testing && <p className="nurse-guide__gate" role="note">Test mode: each section you finish is recorded for sign-off in the admin app under Diagnostics.</p>}
       {recordError && <p role="alert">{recordError}</p>}
+      {overall.total > 0 && <div className="nurse-guide__progress">
+        <p>{overall.complete ? `All ${overall.total} sections done.` : `${overall.finished} of ${overall.total} sections done`}</p>
+        <progress aria-label="Practice progress" max={overall.total} value={overall.finished} />
+        {nextTopic && <ButtonRow flush>
+          <PillButton type="button" size="full" showArrow={false} disabled={!canLaunch} onClick={() => startDemo(nextTopic.key)}>{`${overall.finished ? 'Continue' : 'Start'}: ${nextTopic.title}`}</PillButton>
+        </ButtonRow>}
+      </div>}
+      {progressError && <p role="alert">{progressError}</p>}
     </Card>
     <label className="nurse-guide__search">
       <span>{copy.searchLabel}</span>
       <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.searchPlaceholder} />
     </label>
-    {filtered.length === 0 ? <p role="status">{copy.noResults}</p> : groups.map((group) => (
-      <section className="nurse-guide__group" key={group} aria-label={group}>
-        <h2>{group}</h2>
+    {filtered.length === 0 ? <p role="status">{copy.noResults}</p> : groups.map((group) => {
+      const inGroup = guideProgress(topics.filter((topic) => topic.group === group).map((topic) => topic.key), done, blocked);
+      return <section className="nurse-guide__group" key={group} aria-label={group}>
+        <h2>{group}<span className="nurse-guide__count">{inGroup.complete ? 'Complete' : `${inGroup.finished} of ${inGroup.total}`}</span></h2>
         <div className="nurse-guide__topics">
           {filtered.filter((topic) => topic.group === group).map((topic) => (
             <details className="nurse-guide__topic" key={topic.key}>
-              <summary><span><strong>{topic.title}</strong><small>{topic.summary}</small></span></summary>
+              <summary><span><strong>{topic.title}</strong><small>{topic.summary}</small></span>{(done.includes(topic.key) || updated.includes(topic.key)) && <span className="nurse-guide__count">{done.includes(topic.key) ? 'Done' : 'Updated'}</span>}</summary>
               <ol>{topic.steps.map((step, index) => <li key={`${topic.key}-${index}`}>{step}</li>)}</ol>
               {topic.tip && <p className="nurse-guide__tip"><strong>{copy.tip}</strong> {topic.tip}</p>}
               {isClosed(topic.key) && <p className="nurse-guide__gate" role="note">{testing ? HOST_COPY.closedForOthers : HOST_COPY.closed}</p>}
@@ -68,8 +79,8 @@ export function GuideScreen({ scopes, sosEnabled = false, name = 'Demo Nurse', u
             </details>
           ))}
         </div>
-      </section>
-    ))}
+      </section>;
+    })}
     {demoError && <p role="alert">{demoError}</p>}
     {activeTour && canLaunch && <DemoHost onSection={record} app="nurse" userId={userId} tour={activeTour} scopes={scopes} name={name} closed={blocked} onExit={() => setActiveTour(null)} onFail={setDemoError}
       emergency={sosEnabled ? { label: 'Real emergency', alert: 'Practice is not an emergency channel. Exit to use the live SOS confirmation.', open: () => window.dispatchEvent(new CustomEvent('nest:open-sos')) } : undefined} />}

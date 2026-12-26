@@ -7937,6 +7937,36 @@
         "title": "Principal",
         "type": "object"
       },
+      "ProgressBody": {
+        "properties": {
+          "app": {
+            "enum": [
+              "admin",
+              "nurse"
+            ],
+            "title": "App",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "app",
+          "key",
+          "version"
+        ],
+        "title": "ProgressBody",
+        "type": "object"
+      },
       "PublicSiteSettings": {
         "properties": {
           "about": {
@@ -27377,6 +27407,45 @@
         "summary": "Update My Auto Sso Settings",
         "tags": [
           "auth-auto-sso"
+        ]
+      }
+    },
+    "/api/v1/auth/guide-progress": {
+      "post": {
+        "operationId": "record_progress_api_v1_auth_guide_progress_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Record Progress",
+        "tags": [
+          "guide"
         ]
       }
     },

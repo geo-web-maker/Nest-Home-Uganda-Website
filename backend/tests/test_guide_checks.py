@@ -87,11 +87,26 @@ def store(monkeypatch: pytest.MonkeyPatch) -> dict:
         return False
 
     checks = SimpleNamespace(find_all=lambda: SimpleNamespace(to_list=_list({})))
+    saved: dict = {}
+
+    class Progress:
+        def __init__(self, **data) -> None:
+            self.__dict__.update(data)
+
+        async def save(self) -> None:
+            saved[self.id] = self
+
+        @staticmethod
+        def find(query: dict):
+            mine = {k: v for k, v in saved.items() if v.user_id == query["user_id"]}
+            return SimpleNamespace(to_list=_list(mine))
+
+    monkeypatch.setattr(service, "GuideProgress", Progress)
     monkeypatch.setattr(service, "GuideClosure", Closure)
     monkeypatch.setattr(service, "GuideCheck", checks)
     monkeypatch.setattr(service.audit, "record", record)
     monkeypatch.setattr(service, "can_test", not_a_tester)
-    return {"closures": closures, "audited": audited}
+    return {"closures": closures, "audited": audited, "progress": saved}
 
 
 async def test_sections_are_open_until_closed_and_can_be_reopened(store: dict) -> None:
@@ -114,3 +129,16 @@ async def test_an_unknown_section_cannot_be_closed(store: dict) -> None:
     with pytest.raises(AppError):
         await service.set_open(owner, app="admin", key="/nope", is_open=False)
     assert store["closures"] == {}
+
+
+async def test_each_person_sees_only_their_own_progress(store: dict) -> None:
+    one, two = SimpleNamespace(user_id="one"), SimpleNamespace(user_id="two")
+    version = catalogue.ADMIN_TOUR_VERSION
+    await service.record_progress(one, app="admin", key="/mail", version=version)
+    assert (await service.status(one))["done"] == ["admin|/mail"]
+    assert (await service.status(two))["done"] == []
+
+    store["progress"]["one|admin|/mail"].version = version - 1
+    assert await service.progress(one) == {"done": [], "updated": ["admin|/mail"]}
+    with pytest.raises(AppError):
+        await service.record_progress(one, app="admin", key="/mail", version=version - 1)

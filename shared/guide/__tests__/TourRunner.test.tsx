@@ -70,7 +70,7 @@ describe('GuideTourRunner', () => {
       { anchor: 'not-rendered', title: 'Unavailable section', body: 'Continue when ready.', advance: { event: 'click' } },
     ] };
     render(<MemoryRouter><GuideTourRunner tours={[missing]} initialTour="missing" scopes={[]} onFinish={onFinish} /></MemoryRouter>);
-    expect(await screen.findByText(/This target is not on the current screen/, {}, { timeout: ANCHOR_WAIT_MS + 1000 })).toBeTruthy();
+    expect(await screen.findByText(/This item is not on this screen/, {}, { timeout: ANCHOR_WAIT_MS + 1000 })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(onFinish).toHaveBeenCalledWith('complete');
   });

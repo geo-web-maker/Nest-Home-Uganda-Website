@@ -60,6 +60,8 @@ PUBLIC_WRITES: frozenset[tuple[str, str]] = frozenset(
         ("PATCH", "/api/v1/auth/auto-sso"),
         # Records a practice-tour run. Signed in as the super administrator or a test account.
         ("POST", "/api/v1/auth/guide-runs"),
+        # A signed-in user records their own finished practice section.
+        ("POST", "/api/v1/auth/guide-progress"),
         # Checks a signed practice test link. Rate limited; changes nothing.
         ("POST", "/api/v1/auth/guide-test-link"),
         # CI publishes app releases with a release key.

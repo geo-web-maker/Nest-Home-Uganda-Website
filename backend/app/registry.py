@@ -59,7 +59,7 @@ from app.modules.field_ops import router as field_ops_router
 from app.modules.field_ops.models import SyncPushReceipt
 from app.modules.flags.models import VisitFlag
 from app.modules.guide_checks import router as guide_checks_router
-from app.modules.guide_checks.models import GuideCheck, GuideClosure
+from app.modules.guide_checks.models import GuideCheck, GuideClosure, GuideProgress
 from app.modules.jobs import router as jobs_router
 from app.modules.jobs.models import Job
 from app.modules.mail import router as mail_router
@@ -141,6 +141,7 @@ DOCUMENT_MODELS: list[type[Document]] = [
     Payment,
     GuideCheck,
     GuideClosure,
+    GuideProgress,
 ]
 
 CARE_DOCUMENT_MODELS: list[type[Document]] = [

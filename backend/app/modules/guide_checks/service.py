@@ -5,7 +5,7 @@ from app.core.deps import Principal
 from app.core.errors import AppError, Forbidden
 from app.modules.audit import service as audit
 from app.modules.guide_checks import catalogue, rules
-from app.modules.guide_checks.models import GuideCheck, GuideClosure
+from app.modules.guide_checks.models import GuideCheck, GuideClosure, GuideProgress
 
 
 def _id(target: str, app: str, key: str) -> str:
@@ -21,6 +21,35 @@ async def closed_sections() -> list[str]:
     return sorted(row.id for row in await GuideClosure.find_all().to_list())
 
 
+async def progress(principal: Principal) -> dict:
+    """This person's own sections: finished, and finished before the tour last changed."""
+    rows = await GuideProgress.find({"user_id": principal.user_id}).to_list()
+    done, updated = [], []
+    for row in rows:
+        current = catalogue.sections(row.app).get(row.key)
+        if current is not None:
+            (done if row.version == current else updated).append(f"{row.app}|{row.key}")
+    return {"done": sorted(done), "updated": sorted(updated)}
+
+
+async def record_progress(principal: Principal, *, app: str, key: str, version: int) -> None:
+    expected = catalogue.sections(app).get(key)
+    if expected is None:
+        raise AppError("guide_section_unknown", "That tour section does not exist.", 422)
+    if version != expected:
+        raise AppError(
+            "guide_version_old", "This app is out of date. Update it, then run the tour again.", 409
+        )
+    await GuideProgress(
+        id=f"{principal.user_id}|{app}|{key}",
+        user_id=principal.user_id,
+        app=app,
+        key=key,
+        version=version,
+        done_at=datetime.now(UTC),
+    ).save()
+
+
 async def status(principal: Principal) -> dict:
     """Tours are open to everyone, apart from the sections listed in "closed"."""
     rows = await GuideCheck.find_all().to_list()
@@ -32,6 +61,7 @@ async def status(principal: Principal) -> dict:
         # locked unless everything is signed off and nothing is closed.
         "released": rules.released(rows) and not closed,
         "can_test": await can_test(principal),
+        **await progress(principal),
     }
 
 

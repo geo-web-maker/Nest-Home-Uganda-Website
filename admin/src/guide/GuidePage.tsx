@@ -14,6 +14,8 @@ import { apiClient } from '@shared/lib/api/client';
 import { DEMO_COPY } from '../shared/guide/copy';
 import { dialogs } from '@shared/lib/dialogs';
 import { confirmDemoSwitch } from '../shared/guide/confirmSwitch';
+import { guideProgress } from '../shared/guide/progress';
+import { ADMIN_TOURS } from './tours';
 import { hasScopes } from '../features/admin/auth/hasScopes';
 import { ADMIN_NAV } from '../features/admin/nav';
 import { useOpenSosPriority } from '../features/admin/care/useOpenSosCount';
@@ -29,7 +31,7 @@ export function GuidePage() {
   const [query, setQuery] = useState('');
   const [activeTour, setActiveTour] = useState<string | null>(null);
   const [demoError, setDemoError] = useState('');
-  const { canLaunch, testing, record, recordError, isClosed, blocked } = useDemoAccess(apiClient, 'admin');
+  const { canLaunch, testing, record, recordError, isClosed, blocked, done, updated, progressError } = useDemoAccess(apiClient, 'admin');
   const canReadSos = hasScopes(user, ['alerts:read']);
   const demoScopes = useMemo(() => user?.is_superadmin
     ? [...new Set(ADMIN_NAV.filter((item) => !item.superadminOnly).flatMap((item) => [
@@ -44,6 +46,12 @@ export function GuidePage() {
     void confirmDemoSwitch(() => setActiveTour(tour), (message) => dialogs.confirm(message));
   };
   const topics = useMemo(() => adminGuideTopicsForUser(user), [user]);
+  const tourKeys = useMemo(() => {
+    const withTour = new Set(ADMIN_TOURS.map((tour) => tour.key));
+    return topics.map((topic) => topic.path).filter((path) => withTour.has(path));
+  }, [topics]);
+  const overall = guideProgress(tourKeys, done, blocked);
+  const nextTopic = topics.find((topic) => topic.path === overall.next);
   const normalized = query.trim().toLocaleLowerCase();
   const filtered = topics.filter((topic) => {
     const title = t(`nav.${topic.titleKey}`);
@@ -69,19 +77,25 @@ export function GuidePage() {
       </div>
       <Button variant="outline" type="button" className={styles.disabledAction} disabled={!canLaunch || liveSosPending || topics.every((topic) => blocked.includes(topic.path))} onClick={() => startDemo('all')}>{copy.fullTour}</Button>
       {!canLaunch && <p className={styles.gate} role="note">{DEMO_COPY.notAvailable}</p>}
-      {testing && <p className={styles.gate} role="note">Test mode: each section you finish is recorded. Tick it under <Link to="/diagnostics">Diagnostics, Practice tours</Link>.</p>}
       {recordError && <Notice tone="error">{recordError}</Notice>}
+      {overall.total > 0 && <div className={styles.progress}>
+        <p>{overall.complete ? `All ${overall.total} sections done.` : `${overall.finished} of ${overall.total} sections done`}</p>
+        <progress aria-label="Practice progress" max={overall.total} value={overall.finished} />
+        {nextTopic && <Button type="button" disabled={!canLaunch || liveSosPending} onClick={() => startDemo(nextTopic.path)}>{`${overall.finished ? 'Continue' : 'Start'}: ${t(`nav.${nextTopic.titleKey}`)}`}</Button>}
+      </div>}
+      {progressError && <Notice tone="error">{progressError}</Notice>}
     </section>
     <Field className={styles.search} label={copy.searchLabel} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.searchPlaceholder} />
     {filtered.length === 0 ? <p className={styles.empty} role="status">{copy.noResults}</p> : GROUPS.map((group) => {
       const groupTopics = filtered.filter((topic) => topic.group === group);
       if (!groupTopics.length) return null;
+      const inGroup = guideProgress(topics.filter((topic) => topic.group === group && tourKeys.includes(topic.path)).map((topic) => topic.path), done, blocked);
       return <section className={styles.group} key={group} aria-label={t(`groups.${group}`)}>
-        <h2>{t(`groups.${group}`)}</h2>
+        <h2>{t(`groups.${group}`)}{inGroup.total > 0 && <span className={styles.count}>{inGroup.complete ? 'Complete' : `${inGroup.finished} of ${inGroup.total}`}</span>}</h2>
         <div className={styles.topics}>
           {groupTopics.map((topic) => (
             <details className={styles.topic} key={topic.key}>
-              <summary><span><strong>{t(`nav.${topic.titleKey}`)}</strong><small>{topic.summary}</small></span></summary>
+              <summary><span><strong>{t(`nav.${topic.titleKey}`)}</strong><small>{topic.summary}</small></span>{(done.includes(topic.path) || updated.includes(topic.path)) && <span className={styles.count}>{done.includes(topic.path) ? 'Done' : 'Updated'}</span>}</summary>
               <ol>{topic.steps.map((step, index) => <li key={`${topic.key}-${index}`}>{step}</li>)}</ol>
               {topic.warning && <p className={styles.warning}><strong>{copy.important}</strong> {topic.warning}</p>}
               {isClosed(topic.path) && <p className={styles.gate} role="note">{testing ? DEMO_COPY.closedForOthers : DEMO_COPY.closed}</p>}

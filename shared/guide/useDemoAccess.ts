@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { DEMO_CAN_LAUNCH } from './releaseGate';
 import { demoTarget, type DemoSection } from './sections';
 
-type Status = { open: boolean; released: boolean; can_test: boolean; closed: string[] };
+type Status = { open: boolean; released: boolean; can_test: boolean; closed: string[]; done: string[]; updated: string[] };
 type Api = {
   get: (path: string) => Promise<unknown>;
   post: (path: string, body: unknown) => Promise<unknown>;
@@ -14,8 +14,9 @@ type Api = {
  * server cannot be asked.
  */
 export function useDemoAccess(api: Api, app: 'nurse' | 'admin') {
-  const [status, setStatus] = useState<Status>({ open: false, released: false, can_test: false, closed: [] });
+  const [status, setStatus] = useState<Status>({ open: false, released: false, can_test: false, closed: [], done: [], updated: [] });
   const [recordError, setRecordError] = useState('');
+  const [progressError, setProgressError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -28,6 +29,8 @@ export function useDemoAccess(api: Api, app: 'nurse' | 'admin') {
             released: next?.released === true,
             can_test: next?.can_test === true,
             closed: Array.isArray(next?.closed) ? next.closed : [],
+            done: Array.isArray(next?.done) ? next.done : [],
+            updated: Array.isArray(next?.updated) ? next.updated : [],
           });
         }
       } catch { /* Stay locked. */ }
@@ -36,6 +39,19 @@ export function useDemoAccess(api: Api, app: 'nurse' | 'admin') {
   }, [api]);
 
   const record = useCallback((section: DemoSection) => {
+    // A section with a skipped action is not finished.
+    if (section.skipped === 0) {
+      const id = `${app}|${section.key}`;
+      void (async () => {
+        try {
+          await api.post('/auth/guide-progress', { app, key: section.key, version: section.version });
+          setStatus((previous) => ({ ...previous, done: [...new Set([...previous.done, id])], updated: previous.updated.filter((item) => item !== id) }));
+          setProgressError('');
+        } catch {
+          setProgressError('Your progress was not saved. Check the connection and try the section again.');
+        }
+      })();
+    }
     const target = demoTarget(app);
     if (!status.can_test || !target) return;
     void (async () => {
@@ -48,15 +64,19 @@ export function useDemoAccess(api: Api, app: 'nurse' | 'admin') {
     })();
   }, [api, app, status.can_test]);
 
-  const closed = status.closed
+  const mine = (list: string[]) => list
     .filter((section) => section.startsWith(`${app}|`))
     .map((section) => section.slice(app.length + 1));
+  const closed = mine(status.closed);
 
   return {
     canLaunch: DEMO_CAN_LAUNCH || status.open || status.released || status.can_test,
     testing: status.can_test,
     record,
     recordError,
+    progressError,
+    done: mine(status.done),
+    updated: mine(status.updated),
     /** Closed to ordinary users. */
     isClosed: (key: string) => closed.includes(key),
     /** The sections this person may not run. Testers can run everything. */
