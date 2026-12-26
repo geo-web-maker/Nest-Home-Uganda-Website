@@ -17,7 +17,7 @@
 .radius { display: grid; gap: 6px; }
 .radius input { width: 100%; min-height: 44px; accent-color: var(--forest); }
 .radius small, .status { color: var(--mut); font-size: .85rem; }
-.advanced summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--forest); }
+.advanced summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--leaf); }
 .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
 .error { margin: 0; color: var(--danger, var(--ink)); }
 /* Leaflet creates this icon outside React; the class name is passed in through styles.pinIcon. */

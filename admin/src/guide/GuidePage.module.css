@@ -35,11 +35,11 @@
   gap: 14px;
   margin: 16px 0;
   padding: 14px 16px;
-  border: 1px solid var(--color-danger, #b42318);
+  border: 1px solid var(--danger);
   border-radius: 12px;
-  background: var(--surface-danger, #fff4f2);
-  color: var(--text-primary, #24332c);
+  background: color-mix(in srgb, var(--danger) 6%, var(--surf));
+  color: var(--ink);
 }
 .liveSosPriority > div { display: grid; gap: 4px; }
-.liveSosPriority button { min-height: 44px; padding: 0 14px; border: 1px solid var(--color-danger, #b42318); border-radius: 999px; background: var(--color-danger, #b42318); color: #fff; font: inherit; font-weight: 700; }
+.liveSosPriority button { min-height: 44px; padding: 0 14px; border: 1px solid var(--danger); border-radius: 999px; background: var(--danger); color: var(--bg); font: inherit; font-weight: 700; }
 @media (max-width: 600px) { .liveSosPriority { align-items: stretch; flex-direction: column; } }

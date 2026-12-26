@@ -14,7 +14,7 @@
  */
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,8 +33,33 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' };
-const lines = [];
-const log = (text) => { console.log(text); lines.push(text); };
+// Written line by line, so stopping the run with Ctrl+C keeps what was found so far.
+const log = (text) => { console.log(text); appendFileSync(join(out, 'report.txt'), `${text}\n`); };
+
+/** The screens each app has. Detail screens are added as links to them turn up. */
+function screensFor(app) {
+  if (app === 'nurse') return ['/', '/history', '/timesheets', '/profile', '/documents', '/sync', '/mail', '/app-center', '/guide', '/audit'];
+  const nav = readFileSync(join(root, 'admin/src/features/admin/nav.ts'), 'utf8');
+  return [...new Set(['/', '/profile', ...[...nav.matchAll(/path: '([^']+)'/g)].map((m) => m[1])])];
+}
+
+/**
+ * Changes screen through the app's own router. Clicking menu links is unreliable: menus close and panels cover them.
+ * Runs inside the practice frame.
+ */
+function goTo(path) {
+  const host = document.getElementById('root');
+  const key = Object.keys(host).find((k) => k.startsWith('__reactContainer'));
+  const stack = [host[key].stateNode.current];
+  while (stack.length) {
+    const fiber = stack.pop();
+    const navigator = fiber.memoizedProps?.navigator;
+    if (navigator?.push) { navigator.push(path); return; }
+    if (fiber.sibling) stack.push(fiber.sibling);
+    if (fiber.child) stack.push(fiber.child);
+  }
+  throw new Error('no router found');
+}
 
 function scopesFor(app) {
   if (app === 'nurse') return ['field:use', 'mail:use', 'sos:send'];
@@ -99,7 +124,9 @@ async function audit(browser, app, theme, width, url, problems) {
       await page.screenshot({ path: join(out, shot) });
       for (const b of bad) {
         const key = `${app} ${theme}: ${b.data?.fgColor} on ${b.data?.bgColor}, ${b.data?.contrastRatio}:1, ${b.target.replace(/:nth-child\(\d+\)/g, '')}`;
-        if (!problems.has(key)) problems.set(key, `"${b.text}" (${shot})`);
+        if (problems.has(key)) continue;
+        problems.set(key, `"${b.text}" (${shot})`);
+        log(`  PROBLEM ${key} "${b.text}" (${shot})`);
       }
     };
 
@@ -118,23 +145,24 @@ async function audit(browser, app, theme, width, url, problems) {
       }
     }
 
-    // Every screen that can be reached by following links.
-    const seen = new Set(['/', '/admin']);
-    for (let i = 0; i < 90; i += 1) {
-      for (const more of await frame.getByRole('button', { name: /^(more|menu|open menu)$/i }).filter({ visible: true }).all()) {
-        if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click({ timeout: 1000 }).catch(() => {});
-      }
-      const hrefs = await frame.locator('a[href^="/"]').filter({ visible: true }).evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-      const next = hrefs.find((href) => !seen.has(href));
-      if (!next) break;
-      seen.add(next);
+    // Every screen, then one detail screen of each kind that is linked from them.
+    const queue = screensFor(app);
+    const kind = (path) => path.replace(/[^/]*(DEMO|\d)[^/]*/g, ':id');
+    const seen = new Set(queue.map(kind));
+    for (let i = 0; i < queue.length; i += 1) {
+      const path = queue[i];
       try {
-        await frame.locator(`a[href="${next}"]`).filter({ visible: true }).first().click({ timeout: 2000 });
-        await page.waitForTimeout(500);
-        await check(next);
+        await frame.evaluate(goTo, path);
+        await page.waitForTimeout(600);
+        await check(path);
+        const hrefs = await frame.locator('a[href^="/"]').evaluateAll((els) => els.map((e) => e.getAttribute('href').split(/[?#]/)[0]));
+        for (const href of hrefs) {
+          if (seen.has(kind(href)) || href.startsWith('/admin')) continue;
+          seen.add(kind(href));
+          queue.push(href);
+        }
       } catch (error) {
-        log(`  could not check ${app} ${theme} ${width} ${next}: ${error.message.split('\n')[0]}`);
-        await page.keyboard.press('Escape');
+        log(`  could not check ${app} ${theme} ${width} ${path}: ${error.message.split('\n')[0]}`);
       }
     }
   } finally {
@@ -158,14 +186,12 @@ for (const app of apps) {
 }
 await browser.close();
 
-log(`\nContrast problems: ${problems.size}`);
-for (const [key, where] of problems) log(`  ${key} ${where}`);
+log(`\nContrast problems: ${problems.size} (listed above as PROBLEM)`);
 for (const app of apps) {
   const missing = undefinedColours(app);
   if (!missing.length) continue;
   log(`\nColour names ${app} uses but never defines. Check these by eye, some have a safe fallback:`);
   for (const item of missing) log(`  ${item}`);
 }
-writeFileSync(join(out, 'report.txt'), `${lines.join('\n')}\n`);
 log('\nReport: contrast-report/report.txt');
 process.exit(problems.size || failed ? 1 : 0);

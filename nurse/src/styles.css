@@ -840,7 +840,7 @@ html[data-theme="dark"] .mk-timesheet-total { background: var(--mk-dark-timeshee
 .mk-arrival-location { display:flex; align-items:center; gap:.75rem; padding:.85rem; margin:.9rem 0; border:1px solid var(--line); border-radius:1.1rem; background:var(--surf-soft, var(--surf)); }
 .mk-arrival-location-icon { width:2.5rem; height:2.5rem; flex:0 0 auto; display:grid; place-items:center; border-radius:50%; background:var(--surf); color:var(--leaf); }
 .mk-arrival-location-copy { min-width:0; display:grid; gap:.2rem; flex:1; }
-.mk-arrival-location-label { color:var(--muted); font-size:.75rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+.mk-arrival-location-label { color:var(--mut); font-size:.75rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
 .mk-arrival-location-copy [role="status"] { font-size:.88rem; font-weight:650; }
 .mk-safety-toggle { display:grid; grid-template-columns:2.8rem minmax(0,1fr); align-items:center; gap:.25rem .7rem; padding:.8rem; border:1px solid var(--line); border-radius:1rem; }
 .mk-safety-toggle input[role="switch"] { position:absolute; width:1px; height:1px; opacity:0; }
@@ -1258,7 +1258,6 @@ button .mk-spinner, .mk-banner .mk-spinner { vertical-align: -0.12em; margin-inl
 
 
 /* Shared presentation for update gates, error fallback and theme controls. */
-.mk-update-installed-version { opacity: 0.7; }
 .update-gate__supervisor-note { margin-top: 8px; color: var(--mut); font-size: 0.82rem; }
 .nurse-error-boundary { max-width: 560px; margin: 2rem auto; padding: 1rem; }
 .theme-switch__icon { margin-inline-end: 8px; vertical-align: middle; }

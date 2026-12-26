@@ -3,6 +3,7 @@
 .stage-page h2 { margin-bottom: .35rem; font-size: 1.12rem; }
 .stage-page h3 { margin-bottom: .5rem; font-size: .98rem; }
 .stage-muted, .stage-page small { color: var(--mut); }
+.stage-text-action { display: grid; justify-items: start; gap: 2px; min-height: 44px; padding: 4px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .stage-panel { min-width: 0; padding: 1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surf); }
 .stage-toolbar { display: flex; align-items: end; gap: .75rem; flex-wrap: wrap; }
 .stage-toolbar > * { flex: 1 1 11rem; max-width: 22rem; }
