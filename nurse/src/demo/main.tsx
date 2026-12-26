@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { readHostMessage, type FrameMessage } from '../../../shared/guide/protocol';
+import { FREE_ROAM, readHostMessage, type FrameMessage } from '../../../shared/guide/protocol';
 import { hasOpenDialog } from '../../../shared/guide/dialogOpen';
 import { seedNurseDemoData } from './server';
 import './styles.css';
@@ -42,7 +42,7 @@ async function start(): Promise<void> {
         import('../app/App'), import('../components/ClientErrorBoundary'), import('../styles.css'), import('../features/careforms/careforms.css'),
       ]);
       createRoot(document.getElementById('root')!).render(
-        <StrictMode><ClientErrorBoundary><><App demoTour={{ tour: command.tour, scopes: command.scopes, closed: command.closed, onFinish: (result) => frameMessage('tour-ended', result), onSection: (section) => frameMessage('section-done', undefined, section) }} /><DemoNotice /></></ClientErrorBoundary></StrictMode>,
+        <StrictMode><ClientErrorBoundary><><App demoTour={command.tour === FREE_ROAM ? undefined : { tour: command.tour, scopes: command.scopes, closed: command.closed, onFinish: (result) => frameMessage('tour-ended', result), onSection: (section) => frameMessage('section-done', undefined, section) }} /><DemoNotice /></></ClientErrorBoundary></StrictMode>,
       );
       // Not requestAnimationFrame: a browser may pause it while the frame is still hidden.
       await new Promise<void>((resolve) => window.setTimeout(resolve, 0));

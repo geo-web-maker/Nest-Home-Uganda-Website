@@ -1,4 +1,6 @@
 export const READY_TIMEOUT_MS = 45_000;
+/** A tour key that opens the practice app with no tour card. */
+export const FREE_ROAM = 'free';
 export type FrameMessage = {
   source: 'nest-demo';
   session: string;

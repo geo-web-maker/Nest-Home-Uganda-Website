@@ -115,4 +115,8 @@ export const nurseDemoFetch = createDemoFetch(routes, (message) => {
   const target = window as Window & { __nestDemoIssues?: string[] };
   target.__nestDemoIssues ??= [];
   target.__nestDemoIssues.push(message);
+  // Say so on screen, so a gap in the practice data is not mistaken for a bug.
+  if (message.startsWith('GET ') && message.endsWith('(unknown route)')) {
+    window.dispatchEvent(new CustomEvent('nest-demo:disabled', { detail: 'Part of this screen is not available in practice.' }));
+  }
 });

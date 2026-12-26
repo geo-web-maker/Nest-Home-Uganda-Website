@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { readHostMessage } from '../../../shared/guide/protocol';
+import { FREE_ROAM, readHostMessage } from '../../../shared/guide/protocol';
 import { hasOpenDialog } from '../../../shared/guide/dialogOpen';
 import { createQueryClient } from '@shared/lib/queries/queryClient';
 import { DemoNotice } from './DemoNotice';
@@ -34,7 +34,7 @@ function DemoAdminRoot({ command }: { command: HostMessage }) {
   const permittedTours = ADMIN_TOURS.filter((tour) => tourPaths.has(tour.path));
   return <>
     <Routes><Route path="admin/*" element={<LegacyAdminRedirect />} /><Route path="/*" element={<AdminApp />} /></Routes>
-    <GuideTourRunner tours={permittedTours} initialTour={command.tour} scopes={command.scopes} isSuperadmin={Boolean(command.isSuperadmin)} closed={command.closed} onFinish={onFinish} onSection={(section) => frameMessage('section-done', undefined, section)} />
+    {command.tour !== FREE_ROAM && <GuideTourRunner tours={permittedTours} initialTour={command.tour} scopes={command.scopes} isSuperadmin={Boolean(command.isSuperadmin)} closed={command.closed} onFinish={onFinish} onSection={(section) => frameMessage('section-done', undefined, section)} />}
   </>;
 }
 

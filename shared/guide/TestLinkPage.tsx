@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DemoHost } from './DemoHost';
+import { FREE_ROAM } from './protocol';
 import './test-link.css';
 
 type Tour = { key: string; label?: string; group?: string; scopes?: readonly string[] };
@@ -44,6 +45,10 @@ export function TestLinkPage({ app, tours, verify }: Props) {
       {expires ? (
         <>
           <p className="test-link__note">Choose a section. It uses made-up data only. This link works until {new Date(expires * 1000).toLocaleTimeString()}.</p>
+          <h2>Explore</h2>
+          <ul className="test-link__grid">
+            <li><button type="button" onClick={() => { setMessage(''); setTour(FREE_ROAM); }}>Explore freely</button></li>
+          </ul>
           {groups.map((group) => (
             <section key={group}>
               <h2>{group}</h2>
