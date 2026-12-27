@@ -13,6 +13,10 @@ type PasswordChangeResponse = { password_change_required: true; set_password_tok
 export class PasswordChangeRequiredError extends Error {
   constructor(readonly token: string, readonly purpose: 'invite' | 'reset') { super('password_change_required'); }
 }
+/** The password was right but this phone is new: a code has been sent to the account owner. */
+export class DeviceCodeRequiredError extends Error {
+  constructor(readonly sentTo: string) { super('device_code_required'); }
+}
 export type SessionCallbacks = {
   onAuthenticated?: (token: string) => Promise<void> | void;
   onMessage?: (message: string) => void;
@@ -25,9 +29,10 @@ export function useSession(callbacks: SessionCallbacks = {}) {
   /** True when the phone holds a stored refresh token and a cached account but has no live access token yet
    *  (cold start without a network). The app opens signed in and the token is refreshed in the background. */
   const [offlineTrusted, setOfflineTrusted] = useState(false);
-  const signIn = useCallback(async (identifier: string, password: string, turnstileToken?: string) => {
+  const signIn = useCallback(async (identifier: string, password: string, turnstileToken?: string, deviceCode?: string) => {
     const path = Capacitor.isNativePlatform() ? '/auth/native/login' : '/auth/login';
-    const result = await apiRequest<SessionResponse | PasswordChangeResponse>(path, { method: 'POST', body: JSON.stringify({ email: identifier, password }), ...(turnstileToken ? { headers: { 'X-Turnstile-Token': turnstileToken } } : {}) });
+    const result = await apiRequest<SessionResponse | PasswordChangeResponse | { device_code_required: true; sent_to: string }>(path, { method: 'POST', body: JSON.stringify({ email: identifier, password, ...(deviceCode ? { device_code: deviceCode } : {}) }), ...(turnstileToken ? { headers: { 'X-Turnstile-Token': turnstileToken } } : {}) });
+    if ('device_code_required' in result) throw new DeviceCodeRequiredError(result.sent_to);
     if ('password_change_required' in result && result.password_change_required) throw new PasswordChangeRequiredError(result.set_password_token, result.purpose);
     const body = result as SessionResponse;
     sessionStorage.setItem('nurse_access_token', body.access_token);

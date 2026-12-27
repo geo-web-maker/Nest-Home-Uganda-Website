@@ -68,6 +68,7 @@ class Settings(BaseSettings):
     cookie_samesite: str = "lax"  # "none" for a cross-site frontend (needs Secure)
     turnstile_secret: str = ""
     turnstile_site_key: str = ""
+    login_device_approval: bool = False  # ask for a code on a third or removed device
     login_turnstile: bool = False  # require the check on browser sign-in (/auth/login)
     sms_provider: str = Field(default="console")  # "console" or "mambosms"
     mambosms_base_url: str = "https://api-mongolia.mambosms.com/v1"

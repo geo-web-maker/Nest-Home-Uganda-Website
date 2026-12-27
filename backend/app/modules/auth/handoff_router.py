@@ -17,6 +17,7 @@ from app.core.errors import AppError, Unauthorised
 from app.core.rate_limit import client_ip, rate_limit
 from app.core.security import constant_time_equal, hash_ip, hash_token, new_opaque_token
 from app.modules.audit import service as audit
+from app.modules.auth import devices
 from app.modules.auth import service as auth_service
 from app.modules.auth.app_access import admin_app_allowed, nurse_app_state
 from app.modules.auth.auto_sso import auto_sso_state
@@ -347,11 +348,15 @@ async def redeem_handoff(
     user.last_failed_at = None
     user.locked_until = None
     await user.save()
+    device_hash = auth_service.hash_device(request.headers.get("x-device-id"))
+    if device_hash and not user.is_test:
+        # The handoff comes from a signed-in session of the same person, so this app is trusted too.
+        await devices.trust(user, device_hash, request.headers.get("user-agent"), now)
     session = await auth_service._issue_session(
         user,
         request.headers.get("user-agent"),
         now,
-        device_hash=auth_service.hash_device(request.headers.get("x-device-id")),
+        device_hash=device_hash,
     )
     await audit.record(
         auth_service._principal(user),

@@ -14,7 +14,7 @@ import { Field } from '@shared/components/ui/Field';
 import { ApiError } from '@shared/lib/api/client';
 import styles from './LoginPage.module.css';
 import { firstReachablePath, navItemFor, visibleNav } from '../nav';
-import { PasswordChangeRequiredError } from './session';
+import { DeviceCodeRequiredError, PasswordChangeRequiredError } from './session';
 import { useAuth } from './useAuth';
 import { startPull } from '../../../admin-native/appSwitch';
 import { isNativeAppSwitchAvailable, requestOtherAppHandoff } from '../../../admin-native/nativeAppSwitch';
@@ -49,6 +49,8 @@ export function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [formError, setFormError] = useState<string | null>(null);
+  const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
+  const [deviceCode, setDeviceCode] = useState('');
   useEffect(() => {
     const notice = window.sessionStorage.getItem('nhc.handoff.notice');
     if (notice) {
@@ -91,9 +93,20 @@ export function LoginPage() {
   const onValid = async ({ email, password }: LoginValues) => {
     setFormError(null);
     try {
-      await (turnstile.token ? login(email, password, turnstile.token) : login(email, password));
+      const token = turnstile.token || undefined;
+      if (codeSentTo !== null && deviceCode) await login(email, password, token, deviceCode);
+      else await (token ? login(email, password, token) : login(email, password));
     } catch (error) {
       turnstile.reset();
+      if (error instanceof DeviceCodeRequiredError) {
+        setCodeSentTo(error.sentTo);
+        setDeviceCode('');
+        return;
+      }
+      if (error instanceof ApiError && error.status === 422 && codeSentTo !== null) {
+        setFormError('That code is wrong or has expired. Clear the box and sign in again to get a new one.');
+        return;
+      }
       if (error instanceof PasswordChangeRequiredError) {
         // Temporary password accepted: choose a real one before getting in.
         const query = new URLSearchParams({
@@ -154,6 +167,19 @@ export function LoginPage() {
           error={errors.password?.message}
           {...bind('password')}
         />
+        {codeSentTo !== null && (
+          <>
+            <Notice tone="warning">This is a new device. Enter the 6-digit code sent to {codeSentTo}.</Notice>
+            <Field
+              label="Sign-in code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={deviceCode}
+              onChange={(event) => setDeviceCode(event.target.value.replace(/\D/g, ''))}
+            />
+          </>
+        )}
         {formError && (
           <Notice tone="error">
             {formError}

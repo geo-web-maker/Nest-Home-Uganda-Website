@@ -30,7 +30,7 @@ async def require_turnstile(x_turnstile_token: str | None = Header(default=None,
 
 
 async def require_login_turnstile(x_turnstile_token: str | None = Header(default=None, max_length=2048)) -> None:
-    """Browser sign-in only. Off until LOGIN_TURNSTILE=true, so older web builds keep working."""
+    """Browser sign-in only. Off until NEST_LOGIN_TURNSTILE=true, so older web builds keep working."""
     if not get_settings().login_turnstile:
         return
     try:

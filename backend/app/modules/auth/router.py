@@ -10,8 +10,10 @@ from app.core.errors import Forbidden, Unauthorised
 from app.core.rate_limit import client_ip, rate_limit
 from app.core.turnstile import require_login_turnstile
 from app.core.security import constant_time_equal, hash_ip
-from app.modules.auth import service
+from app.modules.auth import devices, service
 from app.modules.auth.schemas import (
+    DeviceCodeRequiredResponse,
+    DeviceOut,
     LoginRequest,
     NativeLoginResponse,
     NativeRefreshRequest,
@@ -84,19 +86,22 @@ def _must_change(result: service.PasswordChangeRequired) -> PasswordChangeRequir
 
 @router.post(
     "/login",
-    response_model=TokenResponse | PasswordChangeRequiredResponse,
+    response_model=TokenResponse | PasswordChangeRequiredResponse | DeviceCodeRequiredResponse,
     dependencies=[Depends(rate_limit("login", 10, 900)), Depends(require_login_turnstile)],
 )
 async def login(
     body: LoginRequest, request: Request, response: Response
-) -> TokenResponse | PasswordChangeRequiredResponse:
+) -> TokenResponse | PasswordChangeRequiredResponse | DeviceCodeRequiredResponse:
     session = await service.login(
         body.email,
         body.password,
         hash_ip(client_ip(request)),
         request.headers.get("user-agent"),
         device_id=request.headers.get("x-device-id"),
+        device_code=body.device_code,
     )
+    if isinstance(session, service.DeviceCodeRequired):
+        return DeviceCodeRequiredResponse(sent_to=session.sent_to)
     if isinstance(session, service.PasswordChangeRequired):
         return _must_change(session)
     _set_cookies(response, session)
@@ -105,14 +110,14 @@ async def login(
 
 @router.post(
     "/native/login",
-    response_model=NativeLoginResponse | PasswordChangeRequiredResponse,
+    response_model=NativeLoginResponse | PasswordChangeRequiredResponse | DeviceCodeRequiredResponse,
     dependencies=[Depends(rate_limit("native_login", 10, 900))],
 )
 async def native_login(
     body: LoginRequest,
     request: Request,
     x_client: Annotated[str | None, Header(alias="X-Client")] = None,
-) -> NativeLoginResponse | PasswordChangeRequiredResponse:
+) -> NativeLoginResponse | PasswordChangeRequiredResponse | DeviceCodeRequiredResponse:
     if x_client != "native":
         raise HTTPException(400, detail="Native client header required")
     session = await service.login(
@@ -121,7 +126,10 @@ async def native_login(
         hash_ip(client_ip(request)),
         request.headers.get("user-agent"),
         device_id=request.headers.get("x-device-id"),
+        device_code=body.device_code,
     )
+    if isinstance(session, service.DeviceCodeRequired):
+        return DeviceCodeRequiredResponse(sent_to=session.sent_to)
     if isinstance(session, service.PasswordChangeRequired):
         return _must_change(session)
     return NativeLoginResponse(
@@ -199,6 +207,22 @@ async def logout(
 @router.get("/me", response_model=UserPublic)
 async def me(principal: Annotated[Principal, Depends(get_principal)]) -> UserPublic:
     return _user_public(await service.get_active_user(principal.user_id))
+
+
+@router.get("/devices", response_model=list[DeviceOut])
+async def my_devices(
+    request: Request, principal: Annotated[Principal, Depends(get_principal)]
+) -> list[DeviceOut]:
+    current = service.hash_device(request.headers.get("x-device-id"))
+    return [
+        DeviceOut(id=str(d.id), label=d.label, last_seen_at=d.last_seen_at, current=d.device_hash == current)
+        for d in await devices.list_for(principal.user_id)
+    ]
+
+
+@router.delete("/devices/{device_id}", status_code=204)
+async def remove_my_device(device_id: str, principal: Annotated[Principal, Depends(get_principal)]) -> None:
+    await devices.remove(principal.user_id, device_id)
 
 
 @admin_router.get("/scope-presets")

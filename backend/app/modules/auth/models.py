@@ -50,6 +50,33 @@ class RefreshToken(TimestampedDocument):
         name = "refresh_tokens"
 
 
+class TrustedDevice(TimestampedDocument):
+    """A device that may sign in with the password alone. Rows are never deleted, only revoked."""
+
+    user_id: PydanticObjectId
+    device_hash: str
+    label: str | None = None  # user agent at first sign-in
+    last_seen_at: datetime
+    revoked_at: datetime | None = None
+
+    class Settings:
+        name = "trusted_devices"
+
+
+class DeviceCode(TimestampedDocument):
+    """The one-time code for one new device. Replaced when a newer one is sent."""
+
+    user_id: PydanticObjectId
+    device_hash: str
+    code_hash: str
+    sent_at: datetime
+    expires_at: datetime  # TTL index (migration)
+    attempts: int = 0
+
+    class Settings:
+        name = "device_codes"
+
+
 class PasswordReset(TimestampedDocument):
     user_id: PydanticObjectId
     token_hash: str

@@ -9,6 +9,7 @@ import { useAuth } from './auth/useAuth';
 import { hasScopes } from './auth/hasScopes';
 import './care/nurses/nurse-detail.css';
 import './ProfilePage.css';
+import { TrustedDevices } from './TrustedDevices';
 import { LoadingNote } from '../../components/admin/LoadingNote';
 import { fetchAppAccess, pushToApp, type AppAccess } from '../../admin-native/appSwitch';
 import { isNativeAppSwitchAvailable, isOtherAppInstalled, launchOtherApp } from '../../admin-native/nativeAppSwitch';
@@ -112,6 +113,7 @@ export function ProfilePage() {
       </> : <p>Automatic sign-in settings are unavailable. Refresh this page or contact an administrator.</p>}
       {autoSsoError ? <Notice tone="error">{autoSsoError}</Notice> : null}
     </article>
+    <TrustedDevices />
     <article className="care-form"><h2>Permissions</h2><ul>{(user?.scopes ?? []).map((scope) => <li key={scope}><code>{scope}</code></li>)}</ul></article>
   </section>;
 }

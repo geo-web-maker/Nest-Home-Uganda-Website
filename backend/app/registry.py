@@ -27,7 +27,14 @@ from app.modules.audit.models import AuditLog, ContentVersion
 from app.modules.auth import router as auth_router
 from app.modules.auth import handoff_router as auth_handoff_router
 from app.modules.auth import auto_sso_router
-from app.modules.auth.models import AppHandoff, PasswordReset, RefreshToken, User
+from app.modules.auth.models import (
+    AppHandoff,
+    DeviceCode,
+    PasswordReset,
+    RefreshToken,
+    TrustedDevice,
+    User,
+)
 from app.modules.care_admin import router as care_admin_router
 from app.modules.care_clients.models import CareClient
 from app.modules.care_forms import router as care_forms_router
@@ -109,6 +116,8 @@ DOCUMENT_MODELS: list[type[Document]] = [
     MailUnread,
     User,
     RefreshToken,
+    TrustedDevice,
+    DeviceCode,
     PasswordReset,
     AppHandoff,
     AuditLog,

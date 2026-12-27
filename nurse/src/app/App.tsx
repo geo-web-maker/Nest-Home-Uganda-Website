@@ -40,7 +40,7 @@ import { createVisitRouteViews } from './visitRouteViews';
 import { NurseAccessGate } from './NurseAccessGate';
 import { VisitActionSheets } from './VisitActionSheets';
 import { createPrimaryRouteViews } from './primaryRouteViews';
-import { PasswordChangeRequiredError } from './useSession';
+import { DeviceCodeRequiredError, PasswordChangeRequiredError } from './useSession';
 import { SafetyTimerPrompt } from '../screens/SafetyTimerPrompt';
 import { CareFormsProvider, useCareForms } from '../features/careforms/useCareForms';
 import { SsoRelay } from './SsoRelay';
@@ -74,6 +74,7 @@ function loginFailureMessage(error: unknown): string {
 
   if (status === 0) return copy.login.offlineServer;
   if (status === 401) return copy.login.invalidCredentials;
+  if (status === 422) return copy.login.wrongDeviceCode;
   if (code === 'security_check') return copy.login.securityCheck;
   if (code === 'nurse_profile_inactive') return copy.login.nurseProfileInactive;
   if (status === 403 || status === 404) return copy.login.notNurse;
@@ -124,6 +125,8 @@ function NurseWorkspace({ demoTour }: { demoTour?: NurseDemoTourLaunch }) {
   const [sosSmsHref, setSosSmsHref] = useState(() => buildSosSmsHref(buildSosSmsBody()));
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
+  const [deviceCode, setDeviceCode] = useState('');
   const [loginError, setLoginError] = useState('');
   const [clients, setClients] = useState<CachedClient[]>([]);
   const [adhocAllowed, setAdhocAllowed] = useState(false);
@@ -305,11 +308,20 @@ function NurseWorkspace({ demoTour }: { demoTour?: NurseDemoTourLaunch }) {
     setBusy(true);
     setMessage(copy.messages.signInProgress);
     try {
-      await session.signIn(identifier, password, turnstileToken);
+      await session.signIn(identifier, password, turnstileToken, deviceCode || undefined);
       setPassword('');
+      setCodeSentTo(null);
+      setDeviceCode('');
       setLoginError('');
       await completeSignIn();
     } catch (error: unknown) {
+      if (error instanceof DeviceCodeRequiredError) {
+        setCodeSentTo(error.sentTo);
+        setDeviceCode('');
+        setLoginError('');
+        setMessage('');
+        return;
+      }
       if (error instanceof PasswordChangeRequiredError) {
         // Temporary password accepted: choose a real one before signing in.
         setPassword('');
@@ -481,6 +493,9 @@ function NurseWorkspace({ demoTour }: { demoTour?: NurseDemoTourLaunch }) {
         busy,
         online,
         errorMessage: loginError,
+        codeSentTo,
+        deviceCode,
+        onDeviceCode: (value) => { setDeviceCode(value); setLoginError(''); },
         showContinueWithAdmin: localStorage.getItem('nhc.dual_access') === '1' || import.meta.env.VITE_SHOW_PULL_SSO === 'true',
         onContinueWithAdmin: () => {
           void startPull(
@@ -495,7 +510,7 @@ function NurseWorkspace({ demoTour }: { demoTour?: NurseDemoTourLaunch }) {
               : undefined,
           ).catch(() => setLoginError(copy.appSwitch.unavailable));
         },
-        onIdentifier: (value) => { setIdentifier(value); setLoginError(''); },
+        onIdentifier: (value) => { setIdentifier(value); setLoginError(''); setCodeSentTo(null); setDeviceCode(''); },
         onPassword: (value) => { setPassword(value); setLoginError(''); },
         onSubmit: signIn,
       },

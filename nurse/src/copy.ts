@@ -59,6 +59,9 @@ export const copy = {
     },
   },
   login: {
+    newDevice: 'This is a new phone. Enter the 6-digit code sent to',
+    deviceCode: 'Sign-in code',
+    wrongDeviceCode: 'That code is wrong or has expired. Clear the box and sign in again to get a new one.',
     securityCheck: 'The security check did not pass. Please try again.',
     heading: 'Welcome back',
     subtitle: 'Sign in to see your day',

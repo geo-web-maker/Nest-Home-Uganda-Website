@@ -18,7 +18,7 @@ import { installAuthHooks, installOfflineRecovery, login, logout, restoreSession
 type AuthValue = {
   status: 'loading' | 'signedIn' | 'signedOut';
   user: UserPublic | null;
-  login: (email: string, password: string, turnstileToken?: string) => Promise<void>;
+  login: (email: string, password: string, turnstileToken?: string, deviceCode?: string) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -51,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       status: state.status,
       user: state.user,
-      login: (e, p, token) => (token ? login(e, p, undefined, token) : login(e, p)),
+      login: (e, p, token, code) => (token || code ? login(e, p, undefined, token, code) : login(e, p)),
       logout: () => logout(),
     }),
     [state.status, state.user],

@@ -152,7 +152,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (token) headers.set(BUILD_HEADER, String(CLIENT_BUILD));
   if (Capacitor.isNativePlatform() && (path.startsWith('/auth/native/') || path === '/auth/handoff/redeem')) headers.set('X-Client','native');
-  if (path === '/auth/login' || path.startsWith('/auth/native/')) headers.set(DEVICE_HEADER, deviceId());
+  if (path === '/auth/login' || path === '/auth/devices' || path.startsWith('/auth/native/')) headers.set(DEVICE_HEADER, deviceId());
   // Only a web build without VITE_API_URL on a real host depends on the Worker. Local development and native builds do not.
   const sameOriginOnRealHost = !apiBase && !Capacitor.isNativePlatform() && !isLocalHostname(typeof location !== 'undefined' ? location.hostname : '');
   let response: Response;

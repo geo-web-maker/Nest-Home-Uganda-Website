@@ -91,6 +91,20 @@ function isPasswordChange(body: unknown): body is PasswordChangeRequired {
     (body as { password_change_required?: unknown }).password_change_required === true
   );
 }
+/** The password was right but this device is new: a code has been sent to the account owner. */
+export class DeviceCodeRequiredError extends Error {
+  constructor(readonly sentTo: string) {
+    super('device_code_required');
+  }
+}
+
+type DeviceCodeRequired = { device_code_required: true; sent_to: string };
+
+function throwIfDeviceCode(body: unknown): void {
+  const result = body as Partial<DeviceCodeRequired> | null;
+  if (result?.device_code_required) throw new DeviceCodeRequiredError(result.sent_to ?? '');
+}
+
 type NativeSession = {
   access_token: string;
   refresh_token: string;
@@ -217,13 +231,16 @@ export async function login(
   password: string,
   client: ApiClient = apiClient,
   turnstileToken?: string,
+  deviceCode?: string,
 ): Promise<void> {
+  const body = { email, password, ...(deviceCode ? { device_code: deviceCode } : {}) };
   if (Capacitor.isNativePlatform()) {
     const session = await client.post<NativeSession | PasswordChangeRequired>(
       '/auth/native/login',
-      { email, password },
+      body,
       { retryOn401: false, headers: { 'X-Client': 'native', [DEVICE_HEADER]: deviceId() } },
     );
+    throwIfDeviceCode(session);
     if (isPasswordChange(session))
       throw new PasswordChangeRequiredError(session.set_password_token, session.purpose);
     await saveNativeRefreshToken(session.refresh_token);
@@ -236,12 +253,13 @@ export async function login(
   }
   const session = await client.post<TokenResponse | PasswordChangeRequired>(
     '/auth/login',
-    { email, password },
+    body,
     {
       retryOn401: false,
       headers: { [DEVICE_HEADER]: deviceId(), ...(turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : {}) },
     },
   );
+  throwIfDeviceCode(session);
   if (isPasswordChange(session))
     throw new PasswordChangeRequiredError(session.set_password_token, session.purpose);
   authStore.setSession(session);

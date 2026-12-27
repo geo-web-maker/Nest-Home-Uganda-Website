@@ -16,6 +16,7 @@ from app.core.security import (
     verify_password,
 )
 from app.modules.audit import service as audit
+from app.modules.auth import devices
 from app.modules.auth import repository as repo
 from app.modules.auth.models import RefreshToken, User
 from app.modules.auth.scopes import ALL_SCOPE_IDS, SUPERADMIN_ONLY_SCOPES
@@ -36,6 +37,13 @@ class PasswordChangeRequired:
     token: str  # one-time set-password token, redeemed at /auth/set-password or /auth/accept-invite
     purpose: str  # "invite" (first sign-in) or "reset"
     expires_in: int  # seconds
+
+
+@dataclass(frozen=True)
+class DeviceCodeRequired:
+    """The password was right but the device is new: no session until the code is entered."""
+
+    sent_to: str
 
 
 @dataclass(frozen=True)
@@ -86,7 +94,8 @@ async def login(
     user_agent: str | None,
     now: datetime | None = None,
     device_id: str | None = None,
-) -> Session | PasswordChangeRequired:
+    device_code: str | None = None,
+) -> Session | PasswordChangeRequired | DeviceCodeRequired:
     now = now or datetime.now(UTC)
     from app.core.phone import normalise_e164
     from app.modules.settings.care_env import env_value
@@ -162,6 +171,18 @@ async def login(
         )  # fmt: skip
         return PasswordChangeRequired(token, purpose, TEMP_LINK_MINUTES * 60)
 
+    device_hash = hash_device(device_id)
+    if not user.is_test:  # sandbox accounts cannot receive real messages
+        if get_settings().login_device_approval:
+            device_hash = devices.require_device_id(device_hash)
+            if device_code:
+                await devices.check_code(user, device_hash, device_code, user_agent, now)
+            elif not await devices.recognise(user, device_hash, user_agent, now):
+                await user.save()
+                return DeviceCodeRequired(await devices.send_code(user, device_hash, now))
+        elif device_hash:
+            await devices.recognise(user, device_hash, user_agent, now)  # learn devices, block nothing
+
     user.last_login_at = now
     if password_needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
@@ -169,7 +190,7 @@ async def login(
     await audit.record(
         _principal(user), "auth.login", "user", str(user.id), user.email, ip_hash=ip_hash
     )
-    return await _issue_session(user, user_agent, now, device_hash=hash_device(device_id))
+    return await _issue_session(user, user_agent, now, device_hash=device_hash)
 
 
 async def _end_sign_in(stored, now: datetime) -> None:
