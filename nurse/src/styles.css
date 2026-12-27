@@ -738,9 +738,9 @@ html[data-theme="dark"] .mk-photo-add, html[data-theme="dark"] .mk-quick-note { 
 .mk-profile-identity small { display: block; margin-top: 4px; font-size: 11px; }
 .mk-profile-staff { align-self: flex-start; padding: 5px 8px; border-radius: 999px; background: var(--mint); color: var(--mk-forest-text); font-size: 11px; font-weight: 700; }
 .mk-profile-shortcuts { display: grid; gap: 7px; }
-.mk-profile-shortcuts a { display: flex; min-height: 56px; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 17px; background: var(--surf); color: var(--ink); font-size: 12px; font-weight: 650; text-decoration: none; }
-.mk-profile-shortcuts a > svg:first-child { width: 19px; height: 19px; color: var(--mk-moss-text); }
-.mk-profile-shortcuts a > svg:last-child { width: 15px; height: 15px; margin-left: auto; color: var(--mut); }
+.mk-profile-shortcuts a, .mk-profile-shortcuts button { display: flex; min-height: 56px; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 17px; background: var(--surf); color: var(--ink); font-size: 12px; font-weight: 650; text-decoration: none; font-family: inherit; text-align: left; cursor: pointer; }
+.mk-profile-shortcuts :is(a, button) > svg:first-child { width: 19px; height: 19px; color: var(--mk-moss-text); }
+.mk-profile-shortcuts :is(a, button) > svg:last-child { width: 15px; height: 15px; margin-left: auto; color: var(--mut); }
 .mk-profile-section .mk-card__in { display: grid; gap: 10px; padding: 17px; }
 .mk-profile-section h3 { margin: 0; color: var(--ink); font-family: var(--serif); font-size: 1.1rem; font-weight: 600; }
 .mk-profile-section p { margin: 0; color: var(--mut); font-size: 12px; line-height: 1.5; }
@@ -751,8 +751,6 @@ html[data-theme="dark"] .mk-photo-add, html[data-theme="dark"] .mk-quick-note { 
 .mk-profile-detail-list .mk-row:first-child { border-top: 1px solid var(--line); }
 .mk-profile-logout .mk-btn { width: 100%; }
 .mk-profile-logout p { margin: 8px 4px 0; color: var(--mut); font-size: 12px; line-height: 1.5; text-align: center; }
-.mk-profile-shortcuts { gap: 0; }
-.mk-profile-section .mk-profile-shortcuts a { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; padding-inline: 2px; }
 
 .mk-sync-screen .screen-heading { align-items: center; }
 .mk-sync-overview .mk-card__in { display: grid; gap: 12px; padding: 16px; }
@@ -797,7 +795,7 @@ html[data-theme="dark"] .mk-photo-add, html[data-theme="dark"] .mk-quick-note { 
 .location-icon { display: grid; width: 54px; height: 54px; place-items: center; border-radius: 50%; background: var(--mint); color: var(--mk-forest-text); }
 
 @media (min-width: 700px) {
-  .mk-profile-shortcuts { grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 20px; }
+  .mk-profile-shortcuts { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

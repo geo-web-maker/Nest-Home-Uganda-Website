@@ -1,6 +1,6 @@
 import { ProfileCareSection } from '../features/careforms/ProfileCareSection';
 import { LoadingNote } from '../ui/Loading';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useState, useCallback, useEffect } from 'react';
 import type { FieldProfile } from '../app/useFieldProfile';
 import type { CachedVisit } from '../offline/db';
@@ -17,7 +17,7 @@ import { Chip } from '../ui/Chip';
 import { initials } from '../ui/greeting';
 import { friendlyError } from '../lib/friendlyError';
 import { ButtonRow } from '../ui/ButtonRow';
-import { openSection } from './openSection';
+import { useCareFormsContext } from '../features/careforms/useCareForms';
 import { TrustedDevices } from './TrustedDevices';
 
 type MailLogEntry = {
@@ -28,13 +28,6 @@ type MailLogEntry = {
   sent_at: string;
   error?: string | null;
 };
-
-/** A shortcut that opens its section and scrolls to it. Without script it still jumps to the #id. */
-function SectionShortcut({ target, icon, children }: { target: string; icon: 'user' | 'doc'; children: React.ReactNode }) {
-  return <a href={`#${target}`} onClick={(event) => { if (openSection(target)) event.preventDefault(); }}>
-    <Icon name={icon} /><span>{children}</span><Icon name="arrow-up-right" />
-  </a>;
-}
 
 function MailLogsDisclosure() {
   const [open, setOpen] = useState(false);
@@ -124,116 +117,150 @@ export function ProfileScreen(props: Props) {
     catch (error) { setAutoSsoError(friendlyError(error, 'Automatic sign-in preference could not be saved.')); }
     finally { setAutoSsoSaving(false); }
   }
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const care = useCareFormsContext();
+  const sections: { id: string; label: string; icon: 'user' | 'doc'; guide?: string }[] = [
+    { id: 'updates', label: `${copy.profile.updates} (${props.appVersion})`, icon: 'doc' },
+    { id: 'devices', label: 'My devices', icon: 'user', guide: 'profile.open-devices' },
+    { id: 'device', label: copy.profile.deviceDetails, icon: 'doc' },
+    { id: 'permissions', label: copy.profile.privacy, icon: 'user' },
+    { id: 'reminders', label: copy.profile.reminders, icon: 'doc' },
+    { id: 'inbox', label: copy.profile.inbox, icon: 'doc' },
+    { id: 'saved', label: copy.profile.savedWork, icon: 'doc', guide: 'profile.saved-work' },
+    ...(care ? [{ id: 'registration', label: 'Clinical registration and apps', icon: 'user' as const }] : []),
+    { id: 'sso', label: 'Automatic sign-in', icon: 'user' },
+    { id: 'appearance', label: copy.theme.heading, icon: 'user' },
+  ];
+  const section = sections.find((item) => item.id === params.get('section'))?.id;
+  useEffect(() => { window.scrollTo?.(0, 0); }, [section]);
+  function open(id: string) { setParams({ section: id }, { state: { fromMenu: true } }); }
+  function back() {
+    if ((location.state as { fromMenu?: boolean } | null)?.fromMenu) navigate(-1);
+    else setParams({}, { replace: true });
+  }
   return <section className="screen mk-profile-screen" aria-labelledby="profile-heading">
     <header className="screen-heading"><div><p className="eyebrow">{copy.profile.eyebrow}</p><h2 id="profile-heading">{copy.profile.title}</h2></div></header>
-    <Card className="mk-profile-identity" data-guide="profile.identity">
-      <div className="mk-profile-identity__row"><Avatar initials={initials(props.profile?.display_name, props.profile?.staff_number)} label={props.profile?.display_name || undefined} /><div><h3>{name}</h3><p>{props.profile?.email || copy.profile.unavailable}</p>{props.profile?.supervisor_name && <small>{copy.profile.supervisor}: {props.profile.supervisor_name}</small>}</div></div>
-      {props.profile?.staff_number && <span className="mk-profile-staff">{props.profile.staff_number}</span>}
-    </Card>
-
-    <Card className="mk-profile-section" data-guide="profile.settings">
-    <h3>Shortcuts</h3>
-    <nav className="mk-profile-shortcuts" aria-label={copy.profile.quickSettings}>
-      <Link to="/sync"><Icon name="sync" /><span>{copy.profile.syncTitle}</span><Icon name="arrow-up-right" /></Link>
-      <SectionShortcut target="profile-permissions" icon="user">{copy.profile.permissionsHelp}</SectionShortcut>
-      <Link to="/app-center"><Icon name="check" /><span>App Center</span><Icon name="arrow-up-right" /></Link>
-      <SectionShortcut target="profile-device" icon="doc">{copy.profile.appVersion} {props.appVersion}</SectionShortcut>
-    </nav>
-    </Card>
-
-    <Card className="mk-profile-section" id="profile-update" data-guide="profile.updates">
-      <h3>{copy.profile.updates}</h3>
-      <Row label={copy.profile.appVersion} value={props.appVersion} />
-      {props.versionInfo
-        ? <UpdateNotice currentVersion={props.appVersion} latestVersion={props.versionInfo.latest} minimumVersion={props.versionInfo.min_supported} downloadPath={props.versionInfo.download_path} apkInfo={props.versionInfo.apk_info} hasReleases={props.versionInfo.has_releases ?? true} />
-        : <UpdateNotice currentVersion={props.appVersion} latestVersion={null} minimumVersion="0.0.0" hasReleases={false} />
-      }
-      <PillButton tone="ghost" onClick={props.onCheckUpdate}>{copy.profile.checkUpdate}</PillButton>
-    </Card>
-
-    <Card className="mk-profile-section">
-    <h3>This device</h3>
-    <details className="mk-profile-disclosure" id="profile-device">
-      <summary>{copy.profile.deviceDetails}</summary>
-      <div className="mk-profile-detail-list">
-        <Row label={copy.profile.accountRef} value={props.profile?.user_id ?? copy.profile.unavailable} />
-        <Row label={copy.profile.staffNumber} value={props.profile?.staff_number ?? copy.profile.notSupplied} />
-        <Row label={copy.profile.platform} value={platform} />
+    {!section && <>
+      <Card className="mk-profile-identity" data-guide="profile.identity">
+        <div className="mk-profile-identity__row"><Avatar initials={initials(props.profile?.display_name, props.profile?.staff_number)} label={props.profile?.display_name || undefined} /><div><h3>{name}</h3><p>{props.profile?.email || copy.profile.unavailable}</p>{props.profile?.supervisor_name && <small>{copy.profile.supervisor}: {props.profile.supervisor_name}</small>}</div></div>
+        {props.profile?.staff_number && <span className="mk-profile-staff">{props.profile.staff_number}</span>}
+      </Card>
+      <nav className="mk-profile-shortcuts" data-guide="profile.settings" aria-label={copy.profile.quickSettings}>
+        <Link to="/sync"><Icon name="sync" /><span>{copy.profile.syncTitle}</span><Icon name="arrow-up-right" /></Link>
+        <Link to="/app-center"><Icon name="check" /><span>App Center</span><Icon name="arrow-up-right" /></Link>
+        {sections.map((item) => <button key={item.id} type="button" data-guide={item.guide} onClick={() => open(item.id)}>
+          <Icon name={item.icon} /><span>{item.label}</span><Icon name="arrow-up-right" />
+        </button>)}
+      </nav>
+      {props.sosEnabled === false && <Card className="mk-profile-section"><h3>{copy.shell.safetyAlert}</h3><p>{copy.shell.sosDisabled}</p></Card>}
+      <div className="mk-profile-logout" data-guide="profile.sign-out">
+        <PillButton tone="ghost" size="full" onClick={props.onLogout} showArrow={false}>{copy.profile.signOut}</PillButton>
+        <p>{copy.profile.signOutHint}</p>
+      </div>
+    </>}
+    {section && <div data-guide="profile.back"><PillButton tone="ghost" onClick={back} showArrow={false}>Back to Profile</PillButton></div>}
+    {section === 'updates' && <>
+      <Card className="mk-profile-section" id="profile-update" data-guide="profile.updates">
+        <h3>{copy.profile.updates}</h3>
         <Row label={copy.profile.appVersion} value={props.appVersion} />
-        {props.profile?.team_id && <Row label={copy.profile.teamRef} value={props.profile.team_id} />}
-      </div>
-    </details>
-    </Card>
-
-    <Card className="mk-profile-section" id="profile-auto-sso">
-      <h3>Automatic sign-in between apps</h3>
-      <p><strong>Disabled by default.</strong> When enabled and permitted by Superadmin, an eligible automatic handoff may sign you into the other authorised Nest app. Only enable this on devices you trust. It never grants additional app permissions.</p>
-      {autoSsoLoading ? <LoadingNote>Loading automatic sign-in preference…</LoadingNote> : autoSso ? <>
-        <label className="mk-profile-auto-sso-toggle"><input type="checkbox" checked={autoSso.user_enabled} disabled={autoSsoSaving || !autoSso.admin_allowed} onChange={(event) => void saveAutoSso(event.target.checked)} /> Allow automatic sign-in between the admin and nurse apps</label>
-        <p>{autoSso.master_enabled ? 'The Superadmin master switch is ON.' : 'The Superadmin master switch is OFF. Your preference is saved, but automatic sign-in cannot become active until Superadmin enables it.'}</p>
-        <p>Effective status: <strong>{autoSso.effective_enabled ? 'ON' : 'OFF'}</strong>.</p>
-      </> : <p>Automatic sign-in settings are unavailable.</p>}
-      {autoSsoError ? <p role="alert">{autoSsoError}</p> : null}
-    </Card>
-
-    <Card className="mk-profile-section"><h3>{copy.profile.reminders}</h3><p>{copy.profile.reminderPrivacy}</p>
-      <ButtonRow flush>
-        {props.remindersEnabled ? <PillButton tone="ghost" onClick={props.onDisableReminders}>{copy.profile.disableReminders}</PillButton> : <PillButton onClick={props.onEnableReminders}>{copy.profile.enableReminders}</PillButton>}
-      </ButtonRow>
-    </Card>
-
-    <Card className="mk-profile-section" id="profile-permissions">
-      <h3>{copy.profile.privacy}</h3><p>{copy.profile.locationPrivacy}</p><p>{copy.profile.notePrivacy}</p>
-      <details className="device-help mk-profile-disclosure"><summary>{copy.profile.permissionsHelp}</summary>
-        <div className="device-help-content">
-          <h4>{copy.profile.allowLocation}</h4><p>{copy.profile.locationPermissionHelp}</p>
-          <h4>{copy.photos.choose}</h4><p>{copy.profile.cameraPermissionHelp}</p>
-          <h4>{copy.profile.reminders}</h4><p>{copy.profile.notificationPermissionHelp}</p>
-          <h4>{copy.profile.deviceHelp}</h4><p>{copy.profile.batteryPermissionHelp}</p><p>{copy.profile.settingsManual}</p>
+        {props.versionInfo
+          ? <UpdateNotice currentVersion={props.appVersion} latestVersion={props.versionInfo.latest} minimumVersion={props.versionInfo.min_supported} downloadPath={props.versionInfo.download_path} apkInfo={props.versionInfo.apk_info} hasReleases={props.versionInfo.has_releases ?? true} />
+          : <UpdateNotice currentVersion={props.appVersion} latestVersion={null} minimumVersion="0.0.0" hasReleases={false} />
+        }
+        <PillButton tone="ghost" onClick={props.onCheckUpdate}>{copy.profile.checkUpdate}</PillButton>
+      </Card>
+    </>}
+    {section === 'device' && <>
+      <Card className="mk-profile-section">
+      <h3>{copy.profile.deviceDetails}</h3>
+        <div className="mk-profile-detail-list">
+          <Row label={copy.profile.accountRef} value={props.profile?.user_id ?? copy.profile.unavailable} />
+          <Row label={copy.profile.staffNumber} value={props.profile?.staff_number ?? copy.profile.notSupplied} />
+          <Row label={copy.profile.platform} value={platform} />
+          <Row label={copy.profile.appVersion} value={props.appVersion} />
+          {props.profile?.team_id && <Row label={copy.profile.teamRef} value={props.profile.team_id} />}
         </div>
-      </details>
-    </Card>
-
-    <Card className="mk-profile-section" id="profile-inbox">
-      <div className="mk-profile-section__heading">
-        <h3>{copy.profile.inbox}</h3>
-        <Chip kind={props.inboxEnabled ? 'ok' : 'sc'}>{props.inboxEnabled ? copy.profile.inboxEnabled : copy.profile.notConfigured}</Chip>
-      </div>
-      {!props.inboxEnabled
-        ? <p>{copy.profile.inboxUnavailable}</p>
-        : props.inboxMessage
-          ? <p role="status">{props.inboxMessage}</p>
-          : props.inbox.length === 0
-            ? <p>{copy.profile.noNotifications}</p>
-            : <ul className="inbox-list" role="list">
-                {props.inbox.map((item) => (
-                  <li key={item.id}>
-                    <article className="inbox-item">
-                      <div className="inbox-item__body">
-                        <h4 className="inbox-item__title">{item.title}</h4>
-                        <p className="inbox-item__text">{item.body}</p>
-                      </div>
-                      {item.created_at && (
-                        <time className="inbox-item__time" dateTime={item.created_at}>
-                          {new Date(item.created_at).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}
-                        </time>
-                      )}
-                    </article>
-                  </li>
-                ))}
-              </ul>
-      }
-      <MailLogsDisclosure />
-    </Card>
-
-    <Card className="mk-profile-section" data-guide="profile.saved-work"><h3>{copy.profile.savedWork}</h3><Row icon={<Icon name="clock" />} label={copy.profile.cachedActiveLabel} value={`${activeVisits} ${copy.profile.activeCached}`} /><PillButton tone="ghost" onClick={props.onSync} disabled={props.busy}>{props.busy ? copy.today.syncing : copy.profile.syncNow}</PillButton></Card>
-    <ProfileCareSection profile={props.profile} suppressSuggestion={activeVisits > 0} />
-    <TrustedDevices />
-    <ThemeSwitch />
-    {props.sosEnabled === false && <Card className="mk-profile-section"><h3>{copy.shell.safetyAlert}</h3><p>{copy.shell.sosDisabled}</p></Card>}
-    <div className="mk-profile-logout" data-guide="profile.sign-out">
-      <PillButton tone="ghost" size="full" onClick={props.onLogout} showArrow={false}>{copy.profile.signOut}</PillButton>
-      <p>{copy.profile.signOutHint}</p>
-    </div>
+      </Card>
+    </>}
+    {section === 'permissions' && <>
+      <Card className="mk-profile-section" id="profile-permissions">
+        <h3>{copy.profile.privacy}</h3><p>{copy.profile.locationPrivacy}</p><p>{copy.profile.notePrivacy}</p>
+        <div className="device-help">
+          <h4>{copy.profile.permissionsHelp}</h4>
+          <div className="device-help-content">
+            <h4>{copy.profile.allowLocation}</h4><p>{copy.profile.locationPermissionHelp}</p>
+            <h4>{copy.photos.choose}</h4><p>{copy.profile.cameraPermissionHelp}</p>
+            <h4>{copy.profile.reminders}</h4><p>{copy.profile.notificationPermissionHelp}</p>
+            <h4>{copy.profile.deviceHelp}</h4><p>{copy.profile.batteryPermissionHelp}</p><p>{copy.profile.settingsManual}</p>
+          </div>
+        </div>
+      </Card>
+    </>}
+    {section === 'reminders' && <>
+      <Card className="mk-profile-section"><h3>{copy.profile.reminders}</h3><p>{copy.profile.reminderPrivacy}</p>
+        <ButtonRow flush>
+          {props.remindersEnabled ? <PillButton tone="ghost" onClick={props.onDisableReminders}>{copy.profile.disableReminders}</PillButton> : <PillButton onClick={props.onEnableReminders}>{copy.profile.enableReminders}</PillButton>}
+        </ButtonRow>
+      </Card>
+    </>}
+    {section === 'inbox' && <>
+      <Card className="mk-profile-section" id="profile-inbox">
+        <div className="mk-profile-section__heading">
+          <h3>{copy.profile.inbox}</h3>
+          <Chip kind={props.inboxEnabled ? 'ok' : 'sc'}>{props.inboxEnabled ? copy.profile.inboxEnabled : copy.profile.notConfigured}</Chip>
+        </div>
+        {!props.inboxEnabled
+          ? <p>{copy.profile.inboxUnavailable}</p>
+          : props.inboxMessage
+            ? <p role="status">{props.inboxMessage}</p>
+            : props.inbox.length === 0
+              ? <p>{copy.profile.noNotifications}</p>
+              : <ul className="inbox-list" role="list">
+                  {props.inbox.map((item) => (
+                    <li key={item.id}>
+                      <article className="inbox-item">
+                        <div className="inbox-item__body">
+                          <h4 className="inbox-item__title">{item.title}</h4>
+                          <p className="inbox-item__text">{item.body}</p>
+                        </div>
+                        {item.created_at && (
+                          <time className="inbox-item__time" dateTime={item.created_at}>
+                            {new Date(item.created_at).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}
+                          </time>
+                        )}
+                      </article>
+                    </li>
+                  ))}
+                </ul>
+        }
+        <MailLogsDisclosure />
+      </Card>
+    </>}
+    {section === 'saved' && <>
+      <Card className="mk-profile-section"><h3>{copy.profile.savedWork}</h3><Row icon={<Icon name="clock" />} label={copy.profile.cachedActiveLabel} value={`${activeVisits} ${copy.profile.activeCached}`} /><PillButton tone="ghost" onClick={props.onSync} disabled={props.busy}>{props.busy ? copy.today.syncing : copy.profile.syncNow}</PillButton></Card>
+    </>}
+    {section === 'registration' && <>
+      <ProfileCareSection profile={props.profile} suppressSuggestion={activeVisits > 0} />
+    </>}
+    {section === 'sso' && <>
+      <Card className="mk-profile-section" id="profile-auto-sso">
+        <h3>Automatic sign-in between apps</h3>
+        <p><strong>Disabled by default.</strong> When enabled and permitted by Superadmin, an eligible automatic handoff may sign you into the other authorised Nest app. Only enable this on devices you trust. It never grants additional app permissions.</p>
+        {autoSsoLoading ? <LoadingNote>Loading automatic sign-in preference…</LoadingNote> : autoSso ? <>
+          <label className="mk-profile-auto-sso-toggle"><input type="checkbox" checked={autoSso.user_enabled} disabled={autoSsoSaving || !autoSso.admin_allowed} onChange={(event) => void saveAutoSso(event.target.checked)} /> Allow automatic sign-in between the admin and nurse apps</label>
+          <p>{autoSso.master_enabled ? 'The Superadmin master switch is ON.' : 'The Superadmin master switch is OFF. Your preference is saved, but automatic sign-in cannot become active until Superadmin enables it.'}</p>
+          <p>Effective status: <strong>{autoSso.effective_enabled ? 'ON' : 'OFF'}</strong>.</p>
+        </> : <p>Automatic sign-in settings are unavailable.</p>}
+        {autoSsoError ? <p role="alert">{autoSsoError}</p> : null}
+      </Card>
+    </>}
+    {section === 'devices' && <>
+      <TrustedDevices />
+    </>}
+    {section === 'appearance' && <>
+      <ThemeSwitch />
+    </>}
   </section>;
 }

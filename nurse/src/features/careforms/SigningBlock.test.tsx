@@ -25,7 +25,7 @@ describe('SigningBlock', () => {
   });
   it('nurse signing is replaced by a Profile prompt when UNMC details are missing', () => {
     render(<MemoryRouter><SigningBlock mode="nurse" formId="03" online problem={{ message: 'Add your UNMC number to your profile before signing.' }} onSubmit={() => undefined} /></MemoryRouter>);
-    expect(screen.getByText(/UNMC number/)).toBeTruthy(); expect(screen.getByRole('link', { name: 'Open Profile' }).getAttribute('href')).toBe('/profile');
+    expect(screen.getByText(/UNMC number/)).toBeTruthy(); expect(screen.getByRole('link', { name: 'Open Profile' }).getAttribute('href')).toBe('/profile?section=registration');
     expect(screen.queryByRole('button', { name: 'Sign as clinician' })).toBeNull();
   });
   it('nurse account password is offered and needs a connection', async () => {

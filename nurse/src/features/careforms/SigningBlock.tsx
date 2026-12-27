@@ -93,7 +93,7 @@ function NurseBlock({ online, problem, busy, onSubmit, formId }: NurseProps) {
       await onSubmit({ method, evidence, image: method === 'drawn' ? image : null });
     } catch (e) { setError(friendlyError(e, 'Signing failed.')); }
   }
-  if (problem) return <div className="cf-sign"><Banner tone="warn">{problem.message}</Banner><Link className="cf-link" to="/profile">Open Profile</Link></div>;
+  if (problem) return <div className="cf-sign"><Banner tone="warn">{problem.message}</Banner><Link className="cf-link" to="/profile?section=registration">Open Profile</Link></div>;
   return <div className="cf-sign">
     <h3>Clinician signs here</h3>
     <SignatureMethodPicker mode="staff" method={method} onMethod={(m) => { setMethod(m); setError(''); }} biometricAvailable={bio} password={pass} onPassword={setPass} confirm="" onConfirm={() => undefined}

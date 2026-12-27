@@ -66,12 +66,14 @@ export const NURSE_TOURS: readonly GuideTourDefinition[] = [
     { title: 'Real emergency', body: 'The host bar remains outside the demo data. Use its emergency action to close practice and open the live SOS confirmation sheet. Follow your organisation emergency procedure.' },
     { title: 'After an emergency alert', body: 'Keep the live SOS sheet open until the real alert has been reviewed. Use its cancellation period only when the alert was raised accidentally, and follow the organisation procedure.' },
   ] },
-  { key: 'profile', version: 3, path: '/profile', scopes: FIELD, steps: [
+  { key: 'profile', version: 4, path: '/profile', scopes: FIELD, steps: [
     { anchor: 'profile.identity', title: 'Your profile', body: 'Check the name and account details shown for your signed-in account.' },
-    { anchor: 'profile.settings', title: 'Shortcuts', body: 'Jump to Sync, permissions help, App Center or your app version.' },
-    { anchor: 'profile.devices', title: 'My devices', body: 'Your first two app devices and first two browsers sign in with your password. A later or removed one may ask for a 6-digit code sent to you. Remove any device you no longer use or do not recognise.' },
-    { anchor: 'profile.saved-work', title: 'Saved work', body: 'Open Sync to review work waiting to send. Keep the app installed until queued work has been sent or resolved.' },
-    { anchor: 'profile.sign-out', title: 'Sign out', body: 'Sign out is at the bottom of the page. If saved work is waiting, you are asked to confirm first.' },
+    { anchor: 'profile.settings', title: 'Profile menu', body: 'Each button opens one section. Use Back to Profile to return here.' },
+    { anchor: 'profile.saved-work', title: 'Saved work', body: 'This opens your saved work. Keep the app installed until queued work has been sent or resolved.' },
+    { anchor: 'profile.sign-out', title: 'Sign out', body: 'Sign out is below the menu. If saved work is waiting, you are asked to confirm first.' },
+    { anchor: 'profile.open-devices', title: 'Open My devices', body: 'Tap My devices to see where your account is signed in.', advance: { event: 'click' } },
+    { anchor: 'profile.devices', title: 'My devices', body: 'Your first two app devices and first two browsers sign in with your password. A later or removed one may ask for a 6-digit code sent to you. Remove any you do not use or recognise.' },
+    { anchor: 'profile.back', title: 'Go back', body: 'Use Back to Profile to return to the menu.', advance: { event: 'click' } },
   ] },
   { key: 'device-help', version: 2, path: '/app-center', scopes: FIELD, steps: [
     { anchor: 'app-center.version', title: 'Installed version', body: 'Check the version currently installed on this device and the update information shown.' },
