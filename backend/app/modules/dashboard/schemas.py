@@ -28,8 +28,16 @@ class ApplicationsWaitingByJob(BaseModel):
     count: int
 
 
+class LabelCount(BaseModel):
+    label: str
+    count: int
+
+
 class DashboardOut(BaseModel):
     stats: DashboardStats
     enquiries_per_day: list[EnquiriesPerDay]
     needs_reply: list[NeedsReplyItem]
     applications_waiting_by_job: list[ApplicationsWaitingByJob]
+    enquiries_by_status: list[LabelCount] = []  # all time, spam excluded
+    top_services: list[LabelCount] = []  # last 30 days
+    top_areas: list[LabelCount] = []  # last 30 days

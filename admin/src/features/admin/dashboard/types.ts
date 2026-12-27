@@ -1,4 +1,6 @@
 // TODO(gen-types): replace with generated types
+type LabelCount = { label: string; count: number };
+
 export type DashboardData = {
   stats: {
     new_enquiries_this_week: number;
@@ -10,4 +12,7 @@ export type DashboardData = {
   enquiries_per_day: Array<{ date: string; count: number }>;
   needs_reply: Array<{ id: string; name: string; service: string; area: string; status: string }>;
   applications_waiting_by_job: Array<{ job_id: string; job_title: string; count: number }>;
+  enquiries_by_status?: LabelCount[];
+  top_services?: LabelCount[];
+  top_areas?: LabelCount[];
 };

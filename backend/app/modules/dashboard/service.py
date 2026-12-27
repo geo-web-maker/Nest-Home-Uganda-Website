@@ -14,6 +14,7 @@ from app.modules.dashboard.schemas import (
     DashboardOut,
     DashboardStats,
     EnquiriesPerDay,
+    LabelCount,
     NeedsReplyItem,
 )
 from app.modules.enquiries.models import Enquiry
@@ -28,6 +29,19 @@ async def _aggregate(collection: Any, pipeline: list[dict]) -> list[dict]:
     if inspect.isawaitable(cursor):
         cursor = await cursor
     return [item async for item in cursor]
+
+
+async def _count_by(field: str, match: dict, limit: int, unwind: str | None = None) -> list[LabelCount]:
+    pipeline: list[dict] = [{"$match": match}]
+    if unwind:
+        pipeline.append({"$unwind": unwind})
+    pipeline += [
+        {"$group": {"_id": f"${field}", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1, "_id": 1}},
+        {"$limit": limit},
+    ]
+    rows = await _aggregate(Enquiry.get_pymongo_collection(), pipeline)
+    return [LabelCount(label=str(row["_id"]), count=int(row["count"])) for row in rows if row["_id"]]
 
 
 async def get_dashboard(now: datetime | None = None) -> DashboardOut:
@@ -149,7 +163,13 @@ async def get_dashboard(now: datetime | None = None) -> DashboardOut:
             ApplicationsWaitingByJob(job_id=job_id, job_title=title, count=int(group["count"]))
         )
 
+    not_spam = {"status": {"$ne": "spam"}}
+    recent = {**not_spam, "created_at": {"$gte": start_of_local_day(today - timedelta(days=29)), "$lt": tomorrow}}
+
     return DashboardOut(
+        enquiries_by_status=await _count_by("status", not_spam, 10),
+        top_services=await _count_by("services.name_snapshot", recent, 5, unwind="$services"),
+        top_areas=await _count_by("area", recent, 5),
         stats=DashboardStats(
             new_enquiries_this_week=new_this_week,
             unanswered_over_reminder_minutes=unanswered,

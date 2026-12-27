@@ -58,6 +58,9 @@
   gap: 0.5rem;
   font-size: 0.85rem;
 }
+.extra {
+  display: none;
+}
 .track {
   height: 0.55rem;
   background: var(--bg);
@@ -93,6 +96,16 @@
   font-size: 0.88rem;
 }
 @media (min-width: 700px) {
+  .extra {
+    display: block;
+    margin-block-start: 1.5rem;
+  }
+  .columns {
+    align-items: start;
+  }
+  .chart li.wideRow {
+    grid-template-columns: minmax(0, 9rem) minmax(2rem, 1fr) 2rem;
+  }
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

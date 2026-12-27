@@ -12,6 +12,30 @@ import { friendlyError } from '../../../admin-native/connection';
 import { LoadingNote } from '../../../components/admin/LoadingNote';
 import { ButtonGroup } from '@shared/components/dialogs/ButtonGroup';
 
+function Breakdown({ title, rows }: { title: string; rows: Array<{ label: string; count: number }> }) {
+  const largest = Math.max(1, ...rows.map((row) => row.count));
+  return (
+    <>
+      <h2>{title}</h2>
+      {rows.length ? (
+        <ul className={styles.chart} aria-label={title}>
+          {rows.map((row) => (
+            <li key={row.label} className={styles.wideRow}>
+              <span>{row.label}</span>
+              <span className={styles.track}>
+                <span className={styles.bar} style={{ width: `${(row.count / largest) * 100}%` }} />
+              </span>
+              <strong>{row.count}</strong>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Nothing to show yet.</p>
+      )}
+    </>
+  );
+}
+
 export function DashboardPage() {
   const { t } = useTranslation('admin');
   const data = useQuery({
@@ -80,6 +104,16 @@ export function DashboardPage() {
                   </li>
                 ))}
               </ul>
+              {data.data.enquiries_by_status ? (
+                <div className={styles.extra}>
+                  <Breakdown
+                    title="Enquiry pipeline"
+                    rows={data.data.enquiries_by_status.map((row) => ({ ...row, label: t(`enquiries.statuses.${row.label}`) }))}
+                  />
+                  <Breakdown title="Services, last 30 days" rows={data.data.top_services ?? []} />
+                  <Breakdown title="Areas, last 30 days" rows={data.data.top_areas ?? []} />
+                </div>
+              ) : null}
             </section>
             <section className={styles.panel} data-guide="admin.record">
               <h2>{t('dashboard.needsReply')}</h2>
