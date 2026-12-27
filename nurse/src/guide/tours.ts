@@ -69,7 +69,7 @@ export const NURSE_TOURS: readonly GuideTourDefinition[] = [
   { key: 'profile', version: 3, path: '/profile', scopes: FIELD, steps: [
     { anchor: 'profile.identity', title: 'Your profile', body: 'Check the name and account details shown for your signed-in account.' },
     { anchor: 'profile.settings', title: 'Shortcuts', body: 'Jump to Sync, permissions help, App Center or your app version.' },
-    { anchor: 'profile.devices', title: 'My devices', body: 'Your first two devices sign in with your password. A later or removed device may ask for a 6-digit code sent to you. Remove any device you no longer use or do not recognise.' },
+    { anchor: 'profile.devices', title: 'My devices', body: 'Your first two app devices and first two browsers sign in with your password. A later or removed one may ask for a 6-digit code sent to you. Remove any device you no longer use or do not recognise.' },
     { anchor: 'profile.saved-work', title: 'Saved work', body: 'Open Sync to review work waiting to send. Keep the app installed until queued work has been sent or resolved.' },
     { anchor: 'profile.sign-out', title: 'Sign out', body: 'Sign out is at the bottom of the page. If saved work is waiting, you are asked to confirm first.' },
   ] },

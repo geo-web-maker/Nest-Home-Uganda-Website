@@ -95,6 +95,7 @@ async def login(
     now: datetime | None = None,
     device_id: str | None = None,
     device_code: str | None = None,
+    device_kind: str = "browser",
 ) -> Session | PasswordChangeRequired | DeviceCodeRequired:
     now = now or datetime.now(UTC)
     from app.core.phone import normalise_e164
@@ -176,12 +177,12 @@ async def login(
         if get_settings().login_device_approval:
             device_hash = devices.require_device_id(device_hash)
             if device_code:
-                await devices.check_code(user, device_hash, device_code, user_agent, now)
-            elif not await devices.recognise(user, device_hash, user_agent, now):
+                await devices.check_code(user, device_hash, device_code, user_agent, now, device_kind)
+            elif not await devices.recognise(user, device_hash, user_agent, now, device_kind):
                 await user.save()
                 return DeviceCodeRequired(await devices.send_code(user, device_hash, now))
         elif device_hash:
-            await devices.recognise(user, device_hash, user_agent, now)  # learn devices, block nothing
+            await devices.recognise(user, device_hash, user_agent, now, device_kind)  # learn devices, block nothing
 
     user.last_login_at = now
     if password_needs_rehash(user.password_hash):

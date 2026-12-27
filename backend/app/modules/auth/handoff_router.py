@@ -351,7 +351,9 @@ async def redeem_handoff(
     device_hash = auth_service.hash_device(request.headers.get("x-device-id"))
     if device_hash and not user.is_test:
         # The handoff comes from a signed-in session of the same person, so this app is trusted too.
-        await devices.trust(user, device_hash, request.headers.get("user-agent"), now)
+        await devices.trust(
+            user, device_hash, request.headers.get("user-agent"), now, "app" if x_client == "native" else "browser"
+        )
     session = await auth_service._issue_session(
         user,
         request.headers.get("user-agent"),

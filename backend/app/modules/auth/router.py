@@ -127,6 +127,7 @@ async def native_login(
         request.headers.get("user-agent"),
         device_id=request.headers.get("x-device-id"),
         device_code=body.device_code,
+        device_kind="app",
     )
     if isinstance(session, service.DeviceCodeRequired):
         return DeviceCodeRequiredResponse(sent_to=session.sent_to)

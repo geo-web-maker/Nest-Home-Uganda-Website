@@ -28,16 +28,16 @@ async def user(mongo, monkeypatch):
 
 
 async def test_third_device_needs_a_code(user):
-    assert await devices.recognise(user, "one", None, NOW)
-    assert await devices.recognise(user, "two", None, NOW)
-    assert not await devices.recognise(user, "three", None, NOW)
+    assert await devices.recognise(user, "one", None, NOW, "app")
+    assert await devices.recognise(user, "two", None, NOW, "app")
+    assert not await devices.recognise(user, "three", None, NOW, "app")
     await devices.send_code(user, "three", NOW)
     await devices.send_code(user, "three", NOW + timedelta(seconds=5))  # cooldown: nothing new
     assert len(user._sent) == 1
-    await devices.check_code(user, "three", user._sent[0], None, NOW)
-    assert await devices.recognise(user, "three", None, NOW)
+    await devices.check_code(user, "three", user._sent[0], None, NOW, "app")
+    assert await devices.recognise(user, "three", None, NOW, "app")
     with pytest.raises(ValidationFailed):
-        await devices.check_code(user, "three", user._sent[0], None, NOW)  # works once
+        await devices.check_code(user, "three", user._sent[0], None, NOW, "app")  # works once
 
 
 async def test_attempts_run_out(user):
@@ -45,18 +45,18 @@ async def test_attempts_run_out(user):
     wrong = "000000" if user._sent[0] != "000000" else "111111"
     for _ in range(devices.MAX_ATTEMPTS):
         with pytest.raises(ValidationFailed):
-            await devices.check_code(user, "d", wrong, None, NOW)
+            await devices.check_code(user, "d", wrong, None, NOW, "app")
     with pytest.raises(ValidationFailed):
-        await devices.check_code(user, "d", user._sent[0], None, NOW)
+        await devices.check_code(user, "d", user._sent[0], None, NOW, "app")
 
 
 async def test_removed_device_keeps_its_place_and_needs_a_code(user):
-    await devices.recognise(user, "one", None, NOW)
-    await devices.recognise(user, "two", None, NOW)
+    await devices.recognise(user, "one", None, NOW, "app")
+    await devices.recognise(user, "two", None, NOW, "app")
     first = await TrustedDevice.find_one(TrustedDevice.device_hash == "one")
     await devices.remove(str(user.id), str(first.id))
-    assert not await devices.recognise(user, "one", None, NOW)
-    assert not await devices.recognise(user, "three", None, NOW)  # no free place reopens
+    assert not await devices.recognise(user, "one", None, NOW, "app")
+    assert not await devices.recognise(user, "three", None, NOW, "app")  # no free place reopens
 
 
 async def test_sign_in_asks_for_the_code(user, monkeypatch):
@@ -74,3 +74,12 @@ async def test_sign_in_asks_for_the_code(user, monkeypatch):
     assert isinstance(await sign_in("c"), service.DeviceCodeRequired)
     assert isinstance(await sign_in("c", user._sent[-1]), service.Session)
     assert isinstance(await sign_in("c"), service.Session)
+
+
+async def test_apps_and_browsers_have_their_own_places(user):
+    for device in ("a1", "a2"):
+        assert await devices.recognise(user, device, None, NOW, "app")
+    for device in ("b1", "b2"):
+        assert await devices.recognise(user, device, None, NOW, "browser")
+    assert not await devices.recognise(user, "a3", None, NOW, "app")
+    assert not await devices.recognise(user, "b3", None, NOW, "browser")

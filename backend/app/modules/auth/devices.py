@@ -1,6 +1,7 @@
 """New-device check at sign-in.
 
-The first two devices an account ever uses are trusted on the password alone. Any later device,
+The first two app installs and the first two browsers an account ever uses are trusted on the
+password alone. Any later one,
 or one the owner removed, needs a code sent to the owner's email (and phone, if set).
 """
 
@@ -18,7 +19,7 @@ from app.modules.auth.models import DeviceCode, RefreshToken, TrustedDevice, Use
 
 log = logging.getLogger("app.auth.devices")
 
-FREE_DEVICES = 2
+FREE_DEVICES = 2  # per kind
 CODE_MINUTES = 10
 RESEND_SECONDS = 60
 MAX_ATTEMPTS = 5
@@ -35,11 +36,11 @@ async def _find(user_id, device_hash: str) -> TrustedDevice | None:
     )
 
 
-async def trust(user: User, device_hash: str, user_agent: str | None, now: datetime) -> None:
+async def trust(user: User, device_hash: str, user_agent: str | None, now: datetime, kind: str) -> None:
     row = await _find(user.id, device_hash)
     if row is None:
         await TrustedDevice(
-            user_id=user.id, device_hash=device_hash, label=(user_agent or "")[:200] or None, last_seen_at=now
+            user_id=user.id, device_hash=device_hash, kind=kind, label=(user_agent or "")[:200] or None, last_seen_at=now
         ).insert()
         return
     row.revoked_at = None
@@ -47,15 +48,16 @@ async def trust(user: User, device_hash: str, user_agent: str | None, now: datet
     await row.save()
 
 
-async def recognise(user: User, device_hash: str, user_agent: str | None, now: datetime) -> bool:
+async def recognise(user: User, device_hash: str, user_agent: str | None, now: datetime, kind: str) -> bool:
     """True when the password is enough for this device. Fills the free places as it goes."""
     row = await _find(user.id, device_hash)
     if row is None:
-        if await TrustedDevice.find(TrustedDevice.user_id == user.id).count() >= FREE_DEVICES:
+        used = TrustedDevice.find(TrustedDevice.user_id == user.id, TrustedDevice.kind == kind)
+        if await used.count() >= FREE_DEVICES:
             return False
     elif row.revoked_at is not None:
         return False
-    await trust(user, device_hash, user_agent, now)
+    await trust(user, device_hash, user_agent, now, kind)
     return True
 
 
@@ -111,7 +113,9 @@ async def send_code(user: User, device_hash: str, now: datetime) -> str:
     return " and ".join(sent)
 
 
-async def check_code(user: User, device_hash: str, code: str, user_agent: str | None, now: datetime) -> None:
+async def check_code(
+    user: User, device_hash: str, code: str, user_agent: str | None, now: datetime, kind: str
+) -> None:
     """Spend one attempt, then trust the device if the code matches. Each code works once."""
     codes = DeviceCode.get_pymongo_collection()
     key = {"user_id": user.id, "device_hash": device_hash}
@@ -119,7 +123,7 @@ async def check_code(user: User, device_hash: str, code: str, user_agent: str | 
     row = await codes.find_one_and_update(live, {"$inc": {"attempts": 1}})
     if row and hmac.compare_digest(row["code_hash"], _code_hash(user.id, device_hash, code)):
         if (await codes.delete_one({"_id": row["_id"]})).deleted_count == 1:
-            await trust(user, device_hash, user_agent, now)
+            await trust(user, device_hash, user_agent, now, kind)
             return
     raise ValidationFailed("That code is wrong or has expired.", {"device_code": "Wrong or expired code"})
 

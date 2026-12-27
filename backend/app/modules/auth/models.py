@@ -56,6 +56,7 @@ class TrustedDevice(TimestampedDocument):
     user_id: PydanticObjectId
     device_hash: str
     label: str | None = None  # user agent at first sign-in
+    kind: str = "app"  # "app" or "browser": each has its own free places
     last_seen_at: datetime
     revoked_at: datetime | None = None
 

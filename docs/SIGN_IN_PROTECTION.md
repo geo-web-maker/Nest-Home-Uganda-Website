@@ -17,8 +17,8 @@ To switch it off, for example if Cloudflare is unreachable, set `NEST_LOGIN_TURN
 
 ## Phase 2: trusted devices (built, off by default)
 
-- The first two devices an account uses sign in with the password alone.
-- A third device, or one the owner removed, needs a 6-digit code sent by email, and by SMS if the account has a number. It lasts 10 minutes and allows 5 tries.
+- The first two app installs and the first two browsers an account uses sign in with the password alone.
+- A third app or browser, or one the owner removed, needs a 6-digit code sent by email, and by SMS if the account has a number. It lasts 10 minutes and allows 5 tries.
 - The owner lists and removes their own devices on the profile screen. Removing one signs it out and does not reopen a free place.
 - The admin app, the nurse app and each browser count as separate devices. Switching apps through the in-app handoff needs no code.
 - Test accounts are exempt.
