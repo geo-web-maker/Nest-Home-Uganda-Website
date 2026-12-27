@@ -1,6 +1,7 @@
 import { Notice } from '@shared/components/dialogs/Notice';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LoadingScreen } from '../../../components/admin/LoadingScreen';
+import { useTurnstile } from '../../../components/admin/useTurnstile';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -85,11 +86,14 @@ export function LoginPage() {
     catch { setFormError(t('login.errors.handoffUnavailable')); }
   }
 
+  const turnstile = useTurnstile();
+
   const onValid = async ({ email, password }: LoginValues) => {
     setFormError(null);
     try {
-      await login(email, password);
+      await (turnstile.token ? login(email, password, turnstile.token) : login(email, password));
     } catch (error) {
+      turnstile.reset();
       if (error instanceof PasswordChangeRequiredError) {
         // Temporary password accepted: choose a real one before getting in.
         const query = new URLSearchParams({
@@ -155,8 +159,9 @@ export function LoginPage() {
             {formError}
           </Notice>
         )}
+        {turnstile.widget}
         <ButtonGroup flush>
-        <Button type="submit" fullWidth arrow disabled={isSubmitting}>
+        <Button type="submit" fullWidth arrow disabled={isSubmitting || turnstile.blocked}>
           {isSubmitting ? t('login.submitting') : t('login.submit')}
         </Button>
         {showPull && <Button type="button" fullWidth variant="outline" onClick={() => void continueWithNurseApp()}>{t('login.continueWithNurseApp')}</Button>}

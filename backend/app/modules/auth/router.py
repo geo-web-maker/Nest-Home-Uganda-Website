@@ -8,6 +8,7 @@ from app.core.config import get_settings
 from app.core.deps import Principal, get_principal, require_scopes
 from app.core.errors import Forbidden, Unauthorised
 from app.core.rate_limit import client_ip, rate_limit
+from app.core.turnstile import require_login_turnstile
 from app.core.security import constant_time_equal, hash_ip
 from app.modules.auth import service
 from app.modules.auth.schemas import (
@@ -84,7 +85,7 @@ def _must_change(result: service.PasswordChangeRequired) -> PasswordChangeRequir
 @router.post(
     "/login",
     response_model=TokenResponse | PasswordChangeRequiredResponse,
-    dependencies=[Depends(rate_limit("login", 10, 900))],
+    dependencies=[Depends(rate_limit("login", 10, 900)), Depends(require_login_turnstile)],
 )
 async def login(
     body: LoginRequest, request: Request, response: Response
@@ -105,7 +106,7 @@ async def login(
 @router.post(
     "/native/login",
     response_model=NativeLoginResponse | PasswordChangeRequiredResponse,
-    dependencies=[Depends(rate_limit("auth_native", 10, 60))],
+    dependencies=[Depends(rate_limit("native_login", 10, 900))],
 )
 async def native_login(
     body: LoginRequest,

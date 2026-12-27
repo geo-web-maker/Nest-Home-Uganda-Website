@@ -16,3 +16,5 @@ prosemirror.net
 # Reserved, non-resolvable domain (RFC 2606) used only as the base when parsing links outside a browser
 # (shared/mail-rich/core/links.ts). Never fetched.
 nest.invalid
+# Turnstile on the browser sign-in pages. Fetched only there.
+challenges.cloudflare.com

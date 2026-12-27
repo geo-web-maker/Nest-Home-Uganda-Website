@@ -59,6 +59,7 @@ export const copy = {
     },
   },
   login: {
+    securityCheck: 'The security check did not pass. Please try again.',
     heading: 'Welcome back',
     subtitle: 'Sign in to see your day',
     identifier: 'Email or phone',

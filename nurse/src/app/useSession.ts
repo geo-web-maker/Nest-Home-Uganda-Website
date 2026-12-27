@@ -25,9 +25,9 @@ export function useSession(callbacks: SessionCallbacks = {}) {
   /** True when the phone holds a stored refresh token and a cached account but has no live access token yet
    *  (cold start without a network). The app opens signed in and the token is refreshed in the background. */
   const [offlineTrusted, setOfflineTrusted] = useState(false);
-  const signIn = useCallback(async (identifier: string, password: string) => {
+  const signIn = useCallback(async (identifier: string, password: string, turnstileToken?: string) => {
     const path = Capacitor.isNativePlatform() ? '/auth/native/login' : '/auth/login';
-    const result = await apiRequest<SessionResponse | PasswordChangeResponse>(path, { method: 'POST', body: JSON.stringify({ email: identifier, password }) });
+    const result = await apiRequest<SessionResponse | PasswordChangeResponse>(path, { method: 'POST', body: JSON.stringify({ email: identifier, password }), ...(turnstileToken ? { headers: { 'X-Turnstile-Token': turnstileToken } } : {}) });
     if ('password_change_required' in result && result.password_change_required) throw new PasswordChangeRequiredError(result.set_password_token, result.purpose);
     const body = result as SessionResponse;
     sessionStorage.setItem('nurse_access_token', body.access_token);

@@ -27,3 +27,14 @@ async def require_turnstile(x_turnstile_token: str | None = Header(default=None,
         raise Forbidden("The security check is temporarily unavailable") from exc
     if not passed:
         raise Forbidden("The security check could not be verified")
+
+
+async def require_login_turnstile(x_turnstile_token: str | None = Header(default=None, max_length=2048)) -> None:
+    """Browser sign-in only. Off until LOGIN_TURNSTILE=true, so older web builds keep working."""
+    if not get_settings().login_turnstile:
+        return
+    try:
+        await require_turnstile(x_turnstile_token)
+    except Forbidden as exc:
+        exc.code = "security_check"
+        raise

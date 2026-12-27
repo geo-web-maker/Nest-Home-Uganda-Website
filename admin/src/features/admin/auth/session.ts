@@ -216,6 +216,7 @@ export async function login(
   email: string,
   password: string,
   client: ApiClient = apiClient,
+  turnstileToken?: string,
 ): Promise<void> {
   if (Capacitor.isNativePlatform()) {
     const session = await client.post<NativeSession | PasswordChangeRequired>(
@@ -236,7 +237,10 @@ export async function login(
   const session = await client.post<TokenResponse | PasswordChangeRequired>(
     '/auth/login',
     { email, password },
-    { retryOn401: false, headers: { [DEVICE_HEADER]: deviceId() } },
+    {
+      retryOn401: false,
+      headers: { [DEVICE_HEADER]: deviceId(), ...(turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : {}) },
+    },
   );
   if (isPasswordChange(session))
     throw new PasswordChangeRequiredError(session.set_password_token, session.purpose);

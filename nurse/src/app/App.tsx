@@ -74,6 +74,7 @@ function loginFailureMessage(error: unknown): string {
 
   if (status === 0) return copy.login.offlineServer;
   if (status === 401) return copy.login.invalidCredentials;
+  if (code === 'security_check') return copy.login.securityCheck;
   if (code === 'nurse_profile_inactive') return copy.login.nurseProfileInactive;
   if (status === 403 || status === 404) return copy.login.notNurse;
   if (status === 429) return copy.login.tooManyAttempts;
@@ -299,12 +300,12 @@ function NurseWorkspace({ demoTour }: { demoTour?: NurseDemoTourLaunch }) {
     signOutLocal: session.signOutLocal,
   });
 
-  async function signIn(event: FormEvent) {
+  async function signIn(event: FormEvent, turnstileToken?: string) {
     event.preventDefault();
     setBusy(true);
     setMessage(copy.messages.signInProgress);
     try {
-      await session.signIn(identifier, password);
+      await session.signIn(identifier, password, turnstileToken);
       setPassword('');
       setLoginError('');
       await completeSignIn();
