@@ -22,7 +22,7 @@ export function TrustedDevices() {
       setError('The device could not be removed.');
     }
   }
-  return <Card className="mk-profile-section">
+  return <Card className="mk-profile-section" data-guide="profile.devices">
     <h3>My devices</h3>
     <p>Removing a device signs it out. It will need a sign-in code next time.</p>
     {devices.map((device) => <div key={device.id}>

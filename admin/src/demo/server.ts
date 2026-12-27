@@ -461,6 +461,7 @@ const routes: DemoRoute[] = [
   { method: 'GET', path: /^\/mail\/attachments\/([^/]+)\/download$/, handle: () => new Response('Demo attachment', { headers: { 'Content-Type': 'text/plain' } }) },
   { method: 'DELETE', path: /^\/mail\/settings\/mail\.provider\/reset$/, handle: () => accepted() },
   { method: 'POST', path: /^\/mail\/totp\/reset$/, handle: () => accepted() },
+  { method: 'GET', path: /^\/auth\/devices$/, handle: () => [{ id: 'DEMO-DEVICE-1', label: 'Practice browser', last_seen_at: new Date().toISOString(), current: true }] },
   { method: 'GET', path: /^\/auth\/auto-sso$/, handle: () => ({ master_enabled: false, user_enabled: false, admin_allowed: false, effective_enabled: false }) },
   { method: 'GET', path: /^\/ok$/, handle: () => ({ ok: true, practice: true }) },
   { method: 'GET', path: /^\/admin\/care\/audit$/, handle: () => ({ items: activity, total: activity.length }) },

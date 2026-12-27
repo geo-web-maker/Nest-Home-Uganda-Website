@@ -131,14 +131,17 @@ export function ProfileScreen(props: Props) {
       {props.profile?.staff_number && <span className="mk-profile-staff">{props.profile.staff_number}</span>}
     </Card>
 
-    <nav className="mk-profile-shortcuts" data-guide="profile.settings" aria-label={copy.profile.quickSettings}>
+    <Card className="mk-profile-section" data-guide="profile.settings">
+    <h3>Shortcuts</h3>
+    <nav className="mk-profile-shortcuts" aria-label={copy.profile.quickSettings}>
       <Link to="/sync"><Icon name="sync" /><span>{copy.profile.syncTitle}</span><Icon name="arrow-up-right" /></Link>
       <SectionShortcut target="profile-permissions" icon="user">{copy.profile.permissionsHelp}</SectionShortcut>
       <Link to="/app-center"><Icon name="check" /><span>App Center</span><Icon name="arrow-up-right" /></Link>
       <SectionShortcut target="profile-device" icon="doc">{copy.profile.appVersion} {props.appVersion}</SectionShortcut>
     </nav>
+    </Card>
 
-    <Card className="mk-profile-section" id="profile-update">
+    <Card className="mk-profile-section" id="profile-update" data-guide="profile.updates">
       <h3>{copy.profile.updates}</h3>
       <Row label={copy.profile.appVersion} value={props.appVersion} />
       {props.versionInfo
@@ -148,6 +151,8 @@ export function ProfileScreen(props: Props) {
       <PillButton tone="ghost" onClick={props.onCheckUpdate}>{copy.profile.checkUpdate}</PillButton>
     </Card>
 
+    <Card className="mk-profile-section">
+    <h3>This device</h3>
     <details className="mk-profile-disclosure" id="profile-device">
       <summary>{copy.profile.deviceDetails}</summary>
       <div className="mk-profile-detail-list">
@@ -158,6 +163,7 @@ export function ProfileScreen(props: Props) {
         {props.profile?.team_id && <Row label={copy.profile.teamRef} value={props.profile.team_id} />}
       </div>
     </details>
+    </Card>
 
     <Card className="mk-profile-section" id="profile-auto-sso">
       <h3>Automatic sign-in between apps</h3>
@@ -225,6 +231,9 @@ export function ProfileScreen(props: Props) {
     <TrustedDevices />
     <ThemeSwitch />
     {props.sosEnabled === false && <Card className="mk-profile-section"><h3>{copy.shell.safetyAlert}</h3><p>{copy.shell.sosDisabled}</p></Card>}
-    <Card className="mk-profile-section mk-profile-logout"><h3>{copy.profile.signOutHeading}</h3><p>{copy.profile.signOutHint}</p><ButtonRow flush><PillButton tone="ghost" size="full" onClick={props.onLogout} showArrow={false}>{copy.profile.signOut}</PillButton></ButtonRow></Card>
+    <div className="mk-profile-logout" data-guide="profile.sign-out">
+      <PillButton tone="ghost" size="full" onClick={props.onLogout} showArrow={false}>{copy.profile.signOut}</PillButton>
+      <p>{copy.profile.signOutHint}</p>
+    </div>
   </section>;
 }

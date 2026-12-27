@@ -101,10 +101,10 @@ export const NURSE_GUIDE_TOPICS: readonly NurseGuideTopic[] = [
     tip: 'This guide does not replace your organisation emergency procedure.',
   },
   {
-    version: 1,
+    version: 2,
     key: 'profile', group: 'Messages and support', title: 'Profile and device settings',
     summary: 'Review your account details and the settings available on your device.',
-    steps: ['Open Profile.', 'Review the account and notification settings shown.', 'Use App Center to check for an app update when advised.'],
+    steps: ['Open Profile.', 'Review the account and notification settings shown.', 'On a new phone, enter the 6-digit sign-in code if asked. It is sent to your email, and by SMS if your number is on file.', 'Check My devices and remove any you no longer use or do not recognise. If you do not recognise one, also tell your supervisor.', 'Use App Center to check for an app update when advised.'],
     path: '/profile', scopes: ['field:use'],
   },
   {

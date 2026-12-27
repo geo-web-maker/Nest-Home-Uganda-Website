@@ -45,6 +45,7 @@ const routes: DemoRoute[] = [
   { method: 'GET', path: /^\/field\/app\/version$/, handle: () => ({ latest: null, min_supported: '0.0.0', has_releases: false }) },
   { method: 'GET', path: /^\/field\/app\/apk$/, handle: () => ({ url: '', sha256: null, version: '0.0.0' }) },
   { method: 'GET', path: /^\/auth\/app-access$/, handle: () => ({ nurse: { allowed: false, url: null }, admin: { allowed: false, url: null }, handoff_enabled: false, automatic_sso: { effective_enabled: false } }) },
+  { method: 'GET', path: /^\/auth\/devices$/, handle: () => [{ id: 'DEMO-DEVICE-1', label: 'Practice phone', last_seen_at: new Date().toISOString(), current: true }] },
   { method: 'GET', path: /^\/auth\/auto-sso$/, handle: () => autoSso },
   { method: 'PATCH', path: /^\/auth\/auto-sso$/, handle: (_match, body) => ({ ...autoSso, user_enabled: Boolean((body as Record<string, unknown> | undefined)?.enabled) }) },
   { method: 'GET', path: /^\/field\/sync\/pull$/, handle: () => ({ items: visits.map(({ updatedAt, ...visit }) => ({ ...visit, updated_at: updatedAt })), cursor: 'DEMO-CURSOR', has_more: false }) },
