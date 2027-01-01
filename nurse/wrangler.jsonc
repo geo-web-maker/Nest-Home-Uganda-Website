@@ -11,6 +11,7 @@
   },
   "vars": {
     // Backend base URL including its mount prefix, no trailing slash. Same value as the other apps.
-    "BACKEND_URL": "https://multi-site-hosting.onrender.com/nest"
+    "BACKEND_URL": "https://multi-site-hosting.onrender.com/nest",
+    "VITE_TURNSTILE_SITE_KEY": "0x4AAAAAAF21PAgpPmUGm1FM"
   }
 }
